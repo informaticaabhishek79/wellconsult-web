@@ -1,213 +1,82 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { LayoutDashboard, ShieldCheck, Percent, Stethoscope, Users, FileText } from 'lucide-react';
 import LegalPagesAdmin from './LegalPagesAdmin';
 import DoctorManagementAdmin from './DoctorManagementAdmin';
 import AgentManagementAdmin from './AgentManagementAdmin';
 import LegalPage from './LegalPage';
+import AdminReview from './AdminReview';
+import AdminCommission from './AdminCommission';
 import { api } from '../api';
 
+type Tab = 'overview' | 'verify' | 'commission' | 'doctors' | 'agents' | 'legal';
+
 export default function AdminPage() {
-  const [tab, setTab] = useState<'pending'|'kyc'|'doctors'|'agents'|'legal'|'stats'>('pending');
+  const [tab, setTab] = useState<Tab>('overview');
   const [adminLegalSlug, setAdminLegalSlug] = useState<string | null>(null);
-  const [selectedDoc, setSelectedDoc] = useState<any>(null);
-  const [docUrl, setDocUrl] = useState('');
-  const [deciding, setDeciding] = useState<string | null>(null);
 
-  const viewDocument = async (doctorId: string, docType: string) => {
-    try {
-      const { data } = await api.get(`/verification/document/${doctorId}/${docType}`);
-      setDocUrl(data.data.url);
-      setSelectedDoc({ doctorId, docType });
-    } catch { alert('Could not load document.'); }
-  };
-
-  const handleDecision = async (doctorId: string, decision: 'approved'|'rejected', reason?: string) => {
-    setDeciding(doctorId);
-    try {
-      await api.patch(`/verification/${doctorId}/decision`, { decision, reason });
-      qc.invalidateQueries({ queryKey: ['kyc-pending'] });
-      alert(`Doctor ${decision} successfully!`);
-    } catch (err: any) {
-      alert(err.response?.data?.error?.message || 'Failed.');
-    } finally { setDeciding(null); }
-  };
-  const qc = useQueryClient();
-
-  const { data: pending, isLoading } = useQuery({
-    queryKey: ['admin-pending'],
-    queryFn: async () => { const { data } = await api.get('/admin/doctors/pending'); return data.data || []; },
+  const { data: o } = useQuery({
+    queryKey: ['admin-overview'],
+    queryFn: async () => (await api.get('/admin/overview')).data.data,
+    refetchInterval: 60_000,
   });
 
-  const { data: stats } = useQuery({
-    queryKey: ['admin-stats'],
-    queryFn: async () => { const { data } = await api.get('/admin/stats'); return data.data; },
-  });
+  const TABS: { id: Tab; label: string; Icon: any; count?: number }[] = [
+    { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
+    { id: 'verify', label: 'Verify doctors', Icon: ShieldCheck, count: o?.awaiting_review },
+    { id: 'commission', label: 'Commission', Icon: Percent },
+    { id: 'doctors', label: 'Manage doctors', Icon: Stethoscope },
+    { id: 'agents', label: 'Agents', Icon: Users },
+    { id: 'legal', label: 'Legal pages', Icon: FileText },
+  ];
 
-  const { data: kycPending } = useQuery({
-    queryKey: ['kyc-pending'],
-    queryFn: async () => { const { data } = await api.get('/verification/pending'); return data.data || []; },
-  });
-
-  const verify = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'verify'|'reject' }) =>
-      api.patch(`/admin/doctors/${id}/${action}`, { notes: 'Reviewed by admin' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-pending'] }),
-  });
+  const rupees = (paise: any) => `₹${Math.round(Number(paise || 0) / 100).toLocaleString('en-IN')}`;
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 24px' }}>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, marginBottom: 24 }}>Admin Panel</h1>
+    <div className="page-bg">
+      <div style={{ maxWidth: 1180, margin: '0 auto', padding: '28px 24px 48px' }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 800, color: '#0F1F4B', marginBottom: 4 }}>Admin</h1>
+        <p style={{ fontSize: 14, color: '#64748B', marginBottom: 20 }}>Verify and onboard doctors, set platform commission, and manage Deemona Doctors.</p>
 
-      <div style={{ display: 'flex', borderBottom: '2px solid var(--border)', marginBottom: 24 }}>
-        {([['pending',`Verify (${pending?.length||0})`],['kyc',`KYC Docs (${kycPending?.length||0})`],['doctors','Manage Doctors'],['agents','Agents'],['legal','Legal Pages'],['stats','Platform stats']] as const).map(([key,label]) => (
-          <button key={key} onClick={() => setTab(key)} style={{
-            padding: '10px 20px', border: 'none', background: 'none',
-            borderBottom: tab===key ? '2px solid var(--primary)' : '2px solid transparent',
-            marginBottom: -2, fontSize: 14, fontWeight: tab===key ? 700 : 500,
-            color: tab===key ? 'var(--primary)' : 'var(--text-secondary)', cursor: 'pointer',
-          }}>{label}</button>
-        ))}
-      </div>
-
-      {tab === 'stats' && stats && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-          {[
-            ['👥','Total users', stats.total_users],
-            ['🩺','Verified doctors', stats.verified_doctors],
-            ['📅','Total appointments', stats.total_appointments],
-            ['✅','Completed', stats.completed_appointments],
-            ['⏳','Pending doctors', stats.pending_doctors],
-            ['💰','Revenue (₹)', (stats.total_revenue/100).toFixed(0)],
-          ].map(([icon,label,val]) => (
-            <div key={String(label)} style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
-              <div style={{ fontSize: 24, marginBottom: 8 }}>{icon}</div>
-              <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--primary)', fontFamily: 'var(--font-display)' }}>{val?.toLocaleString()}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{label}</div>
-            </div>
+        <div style={{ display: 'flex', gap: 6, padding: 5, borderRadius: 16, background: '#fff', border: '1px solid #E6ECF5', marginBottom: 22, overflowX: 'auto' }}>
+          {TABS.map(t => (
+            <button key={t.id} onClick={() => setTab(t.id)} style={{
+              display: 'flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 12, border: 'none', whiteSpace: 'nowrap',
+              background: tab === t.id ? 'var(--primary-light)' : 'transparent', color: tab === t.id ? 'var(--primary)' : '#3B4A6B',
+              fontSize: 14, fontWeight: tab === t.id ? 700 : 500, cursor: 'pointer',
+            }}>
+              <t.Icon size={16} />{t.label}
+              {!!t.count && <span style={{ background: '#F97316', color: '#fff', borderRadius: 999, fontSize: 11, fontWeight: 800, padding: '1px 7px' }}>{t.count}</span>}
+            </button>
           ))}
         </div>
-      )}
 
-      {tab === 'pending' && (
-        isLoading ? <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading...</div> :
-        !pending?.length ? (
-          <div style={{ textAlign: 'center', padding: 60 }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
-            <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>All caught up!</div>
-            <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6 }}>No doctors awaiting verification</div>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {pending.map((doc: any) => (
-              <div key={doc.doctor_id} style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                  <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, color: 'var(--primary)', flexShrink: 0 }}>
-                    {doc.full_name?.split(' ').map((w: string) => w[0]).slice(0,2).join('')}
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{doc.full_name}</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2, textTransform: 'capitalize' }}>
-                      {doc.degree} · {doc.medical_system} · {doc.city}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginBottom: 14, padding: '10px', background: 'var(--bg)', borderRadius: 'var(--r-md)' }}>
-                  {[['Reg. number', doc.reg_number],['Reg. body', doc.reg_body],['Experience', `${doc.experience_years} years`]].map(([k,v]) => (
-                    <div key={String(k)}>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{k}: </span>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>{v}</span>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => verify.mutate({ id: doc.doctor_id, action: 'reject' })} style={{ flex: 1, padding: '9px', borderRadius: 'var(--r-md)', border: '1.5px solid var(--error)', background: 'var(--error-light)', color: 'var(--error)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-                    ✕ Reject
-                  </button>
-                  <button onClick={() => {
-                    alert('⚠️ Please review documents in the KYC Docs tab before verifying. Go to KYC Docs tab → view all 3 required documents → click Approve.');
-                  }} style={{ flex: 2, padding: '9px', borderRadius: 'var(--r-md)', border: 'none', background: '#9CA3AF', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'not-allowed' }}>
-                    ⚠️ Review KYC Docs First
-                  </button>
-                </div>
+        {tab === 'overview' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))', gap: 14 }}>
+            {[
+              ['Doctors awaiting review', o?.awaiting_review, '#F97316', () => setTab('verify')],
+              ['Verified doctors', o?.verified_doctors, '#0A7B6C'],
+              ['Declined commission', o?.declined_commission, '#DC2626', () => setTab('commission')],
+              ['Suspended doctors', o?.suspended_doctors, '#64748B', () => setTab('doctors')],
+              ['Patients', o?.patients, '#2563EB'],
+              ['Appointments', o?.appointments, '#7C3AED'],
+              ['Completed consultations', o?.completed, '#16A34A'],
+              ['Payments received', o ? rupees(o.revenue_paise) : undefined, '#0F1F4B'],
+              ['Platform commission earned', o ? rupees(o.commission_paise) : undefined, '#0A7B6C'],
+            ].map(([label, value, color, onClick]: any) => (
+              <div key={label} onClick={onClick} className={onClick ? 'soft-hover' : ''} style={{ background: '#fff', border: '1px solid #E6ECF5', borderRadius: 16, padding: 18, boxShadow: '0 2px 10px rgba(30,64,120,.05)' }}>
+                <div style={{ fontSize: 28, fontWeight: 800, color, fontFamily: 'var(--font-display)' }}>{value ?? '—'}</div>
+                <div style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>{label}</div>
               </div>
             ))}
           </div>
-        )
-      )}
-      {tab === 'doctors' && <DoctorManagementAdmin />}
-      {tab === 'agents' && <AgentManagementAdmin />}
-      {tab === 'legal' && (adminLegalSlug ? <LegalPage slug={adminLegalSlug} onBack={() => setAdminLegalSlug(null)} /> : <LegalPagesAdmin onView={(slug) => setAdminLegalSlug(slug)} />)}
-
-      {tab === 'kyc' && (
-        <div>
-          {selectedDoc && docUrl && (
-            <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }} onClick={() => { setSelectedDoc(null); setDocUrl(''); }}>
-              <div style={{ background:'#fff', borderRadius:'var(--r-xl)', overflow:'hidden', maxWidth:700, maxHeight:'85vh', width:'100%' }} onClick={e => e.stopPropagation()}>
-                <div style={{ padding:'12px 16px', borderBottom:'1px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-                  <span style={{ fontWeight:600 }}>Document: {selectedDoc.docType.replace(/_/g,' ')}</span>
-                  <button onClick={() => { setSelectedDoc(null); setDocUrl(''); }} style={{ background:'none', border:'none', cursor:'pointer', fontSize:20 }}>✕</button>
-                </div>
-                {docUrl.includes('.pdf') ? (
-                  <iframe src={docUrl} style={{ width:'100%', height:'70vh', border:'none' }}/>
-                ) : (
-                  <img src={docUrl} style={{ width:'100%', maxHeight:'70vh', objectFit:'contain' }} alt="Document"/>
-                )}
-              </div>
-            </div>
-          )}
-
-          {!kycPending?.length ? (
-            <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:'var(--r-xl)', border:'1px solid var(--border)' }}>
-              <div style={{ fontSize:48, marginBottom:12 }}>✅</div>
-              <div style={{ fontSize:17, fontWeight:600 }}>No pending KYC documents</div>
-            </div>
-          ) : (
-            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-              {kycPending.map((doc: any) => (
-                <div key={doc.id} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:20, boxShadow:'var(--shadow-sm)' }}>
-                  <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:14 }}>
-                    <div>
-                      <div style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)' }}>{doc.full_name}</div>
-                      <div style={{ fontSize:13, color:'var(--text-secondary)', marginTop:2 }}>
-                        {doc.email} · {doc.medical_system} · {doc.degree} · {doc.city}
-                      </div>
-                      <div style={{ fontSize:12, color:'var(--text-muted)', marginTop:2 }}>
-                        Reg: {doc.reg_number} · Specialization: {doc.specialization || 'N/A'}
-                      </div>
-                    </div>
-                    <div style={{ padding:'3px 10px', borderRadius:'var(--r-full)', background:'#FEF3C7', color:'#92400E', fontSize:11, fontWeight:600, flexShrink:0 }}>
-                      {doc.profile_status}
-                    </div>
-                  </div>
-
-                  {/* Documents */}
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginBottom:14 }}>
-                    {(doc.documents || []).map((d: any) => (
-                      <button key={d.document_type} onClick={() => viewDocument(doc.id, d.document_type)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                        👁️ {d.document_type.replace(/_/g,' ')}
-                      </button>
-                    ))}
-                    {(!doc.documents || doc.documents.length === 0) && (
-                      <span style={{ fontSize:13, color:'var(--text-muted)' }}>No documents uploaded yet</span>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div style={{ display:'flex', gap:10 }}>
-                    <button onClick={() => handleDecision(doc.id, 'approved')} disabled={deciding === doc.id} style={{ padding:'8px 20px', borderRadius:'var(--r-md)', background:'#16A34A', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
-                      ✓ Approve
-                    </button>
-                    <button onClick={() => { const r = prompt('Rejection reason:'); if (r) handleDecision(doc.id, 'rejected', r); }} disabled={deciding === doc.id} style={{ padding:'8px 20px', borderRadius:'var(--r-md)', background:'#EF4444', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
-                      ✕ Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
+        )}
+        {tab === 'verify' && <AdminReview />}
+        {tab === 'commission' && <AdminCommission />}
+        {tab === 'doctors' && <DoctorManagementAdmin />}
+        {tab === 'agents' && <AgentManagementAdmin />}
+        {tab === 'legal' && (adminLegalSlug ? <LegalPage slug={adminLegalSlug} onBack={() => setAdminLegalSlug(null)} /> : <LegalPagesAdmin onView={(slug) => setAdminLegalSlug(slug)} />)}
+      </div>
     </div>
   );
 }

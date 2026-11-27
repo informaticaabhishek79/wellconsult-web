@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../store';
 
@@ -23,6 +23,15 @@ const LANGUAGES = ['English','Hindi','Bengali','Telugu','Tamil','Marathi','Gujar
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const SLOTS = ['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30','19:00','19:30','20:00'];
 
+const COUNCILS: Record<string, string[]> = {
+  allopathy:   ['National Medical Commission (NMC)', 'Andhra Pradesh Medical Council', 'Bihar Medical Council', 'Delhi Medical Council', 'Gujarat Medical Council', 'Karnataka Medical Council', 'Kerala (TCMC)', 'Madhya Pradesh Medical Council', 'Maharashtra Medical Council', 'Punjab Medical Council', 'Rajasthan Medical Council', 'Tamil Nadu Medical Council', 'Telangana State Medical Council', 'Uttar Pradesh Medical Council', 'West Bengal Medical Council'],
+  ayurveda:    ['NCISM — Central Register of Indian Medicine', 'State Board of Ayurvedic & Unani Medicine'],
+  unani:       ['NCISM — Central Register of Indian Medicine', 'State Board of Ayurvedic & Unani Medicine'],
+  homeopathy:  ['NCH — National Commission for Homoeopathy', 'State Homoeopathic Medical Council'],
+  naturopathy: ['State Naturopathy / Yoga Board', 'NCISM'],
+  yoga:        ['State Naturopathy / Yoga Board', 'Yoga Certification Board (Ministry of AYUSH)'],
+};
+
 const DAY_MAP: Record<string, number> = { Monday:1, Tuesday:2, Wednesday:3, Thursday:4, Friday:5, Saturday:6, Sunday:0 };
 
 interface Step {
@@ -37,6 +46,7 @@ const STEPS: Step[] = [
   { title: 'Consultation types', subtitle: 'How do you consult?' },
   { title: 'Your fees',          subtitle: 'Set your consultation fees' },
   { title: 'Availability',       subtitle: 'Set your working hours' },
+  { title: 'Platform commission', subtitle: 'Review and accept the Deemona Doctors commission' },
 ];
 
 export default function DoctorOnboarding({ onComplete }: { onComplete: () => void }) {
@@ -50,6 +60,9 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
     degree:            '',
     reg_number:        '',
     reg_body:          '',
+    reg_year:          '',
+    practice_license_no: '',
+    practice_license_authority: '',
     experience_years:  '',
     specialization:    '',
     city:              '',
@@ -85,7 +98,15 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
     }));
   };
 
-  const handleSave = async () => {
+  const [agreed, setAgreed] = useState(false);
+  const { data: commission } = useQuery({
+    queryKey: ['my-commission'],
+    queryFn: async () => (await api.get('/onboarding/doctors/commission')).data.data,
+  });
+  const pct: number | undefined = commission?.offered_pct;
+
+  const handleSave = async (accept: boolean) => {
+    if (!accept && !window.confirm(`If you decline the ${pct}% platform commission you cannot be verified or listed on Deemona Doctors. You can accept later from the Verification page. Decline?`)) return;
     setSaving(true); setError('');
     try {
       // Update doctor profile
@@ -100,6 +121,11 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
         bio:              form.bio,
         languages:        form.languages,
         consult_types:    form.consult_types,
+      });
+
+      await api.post('/onboarding/doctors/credentials', {
+        reg_number: form.reg_number, reg_body: form.reg_body, reg_year: form.reg_year,
+        practice_license_no: form.practice_license_no, practice_license_authority: form.practice_license_authority,
       });
 
       // Save fees
@@ -131,6 +157,8 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
         }
       }
 
+      await api.post('/onboarding/doctors/commission', { accept, pct });
+
       onComplete();
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Failed to save. Please try again.');
@@ -141,7 +169,7 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
 
   const canNext = () => {
     if (step === 0) return !!form.medical_system;
-    if (step === 1) return !!(form.degree && form.reg_number && form.reg_body && form.experience_years);
+    if (step === 1) return !!(form.degree && form.reg_number && form.reg_body && form.reg_year && form.practice_license_no && form.experience_years);
     if (step === 2) return !!(form.city && form.languages.length > 0);
     if (step === 3) return form.consult_types.length > 0;
     if (step === 4) return form.consult_types.every(t => !!(form.fees as any)[t]);
@@ -212,14 +240,17 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
             <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
               {[
                 { key:'degree',           label:'Degree / Qualification', ph:'e.g. MBBS, MD or BAMS' },
-                { key:'reg_number',       label:'Registration number',    ph:'e.g. NMC-MH-12345' },
-                { key:'reg_body',         label:'Registration body',      ph:'e.g. NMC, State Medical Council' },
+                { key:'reg_number',       label:'Medical council registration number', ph:'As printed on your registration certificate' },
+                { key:'reg_body',         label:'Registering council', ph:'Choose or type your council', list:'councils' },
+                { key:'reg_year',         label:'Year of registration', ph:'e.g. 2014', type:'number' },
+                { key:'practice_license_no', label:'Private practice licence / approval number', ph:'e.g. clinic or practice registration no.' },
+                { key:'practice_license_authority', label:'Licence issued by (optional)', ph:'e.g. District Health Authority, State Council' },
                 { key:'experience_years', label:'Years of experience',    ph:'e.g. 10', type:'number' },
               ].map(f => (
                 <div key={f.key}>
                   <label style={{ display:'block', fontSize:13, fontWeight:500, color:'var(--text-primary)', marginBottom:5 }}>{f.label}</label>
                   <input
-                    type={f.type || 'text'} placeholder={f.ph}
+                    type={f.type || 'text'} placeholder={f.ph} list={(f as any).list}
                     value={(form as any)[f.key]}
                     onChange={e => setField(f.key, e.target.value)}
                     style={{ width:'100%', padding:'10px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', fontSize:14, outline:'none', boxSizing:'border-box' as any }}
@@ -228,6 +259,10 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
                   />
                 </div>
               ))}
+              <datalist id="councils">{(COUNCILS[form.medical_system] || COUNCILS.allopathy).map(c => <option key={c} value={c} />)}</datalist>
+              <div style={{ fontSize:12.5, color:'var(--text-muted)', lineHeight:1.5, background:'var(--primary-light)', padding:'10px 12px', borderRadius:'var(--r-md)' }}>
+                Our team checks these details against the official register (NMC Indian Medical Register, NCISM or NCH). You will upload your degree, council registration certificate, practice licence and ID next, from the Verification page.
+              </div>
             </div>
           )}
 
@@ -363,6 +398,38 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
             </div>
           )}
 
+          {/* Step 6 — Commission */}
+          {step === 6 && (
+            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+              <div style={{ padding:'18px 20px', borderRadius:'var(--r-lg)', background:'linear-gradient(135deg,#E6F4F1,#fff)', border:'1px solid #9ADBCF' }}>
+                <div style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:4 }}>Deemona Doctors platform commission</div>
+                <div style={{ fontSize:36, fontWeight:800, color:'var(--primary)', fontFamily:'var(--font-display)' }}>{pct == null ? '…' : `${pct}%`}</div>
+                <div style={{ fontSize:13, color:'var(--text-secondary)' }}>of each consultation fee you receive through the app</div>
+              </div>
+              {pct != null && form.consult_types.length > 0 && (
+                <div style={{ border:'1px solid var(--border)', borderRadius:'var(--r-lg)', overflow:'hidden' }}>
+                  {form.consult_types.map(t => {
+                    const fee = parseFloat((form.fees as any)[t]) || 0;
+                    const cut = Math.round(fee * pct) / 100;
+                    return (
+                      <div key={t} style={{ display:'flex', justifyContent:'space-between', padding:'10px 14px', fontSize:13.5, borderBottom:'1px solid var(--border)', textTransform:'capitalize' }}>
+                        <span>{t} · ₹{fee}</span>
+                        <span>Commission ₹{cut.toFixed(0)} · <strong>You receive ₹{(fee - cut).toFixed(0)}</strong></span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <label style={{ display:'flex', gap:10, alignItems:'flex-start', fontSize:13.5, color:'var(--text-primary)', lineHeight:1.5, cursor:'pointer' }}>
+                <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop:3 }} />
+                I agree that Deemona Doctors will keep {pct ?? '…'}% of each consultation fee as platform commission. I understand that I can only be verified and listed on the platform if I accept this commission.
+              </label>
+              <button type="button" disabled={saving} onClick={() => handleSave(false)} style={{ alignSelf:'flex-start', background:'none', border:'none', color:'#B91C1C', fontSize:13, cursor:'pointer', padding:0, textDecoration:'underline' }}>
+                I do not accept this commission
+              </button>
+            </div>
+          )}
+
           {/* Navigation */}
           <div style={{ display:'flex', gap:10, marginTop:28 }}>
             {step === 0 && (
@@ -385,13 +452,13 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
                 Continue →
               </button>
             ) : (
-              <button onClick={handleSave} disabled={saving} style={{
+              <button onClick={() => handleSave(true)} disabled={saving || !agreed || pct == null} style={{
                 flex:1, padding:'12px', borderRadius:'var(--r-md)', border:'none',
-                background: saving ? 'var(--border)' : 'var(--primary)',
-                color: saving ? 'var(--text-muted)' : '#fff',
-                fontSize:15, fontWeight:600, cursor: saving ? 'not-allowed' : 'pointer',
+                background: saving || !agreed ? 'var(--border)' : 'var(--primary)',
+                color: saving || !agreed ? 'var(--text-muted)' : '#fff',
+                fontSize:15, fontWeight:600, cursor: saving || !agreed ? 'not-allowed' : 'pointer',
               }}>
-                {saving ? 'Saving...' : 'Complete setup →'}
+                {saving ? 'Saving...' : 'Accept & complete setup →'}
               </button>
             )}
           </div>
