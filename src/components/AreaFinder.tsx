@@ -64,8 +64,9 @@ export default function AreaFinder({ onBook, onViewProfile }: { onBook: (id: str
   const { data: cities } = useQuery({ queryKey: ['geo-cities', country, state], enabled: !!country && !!state, staleTime: Infinity, queryFn: async () => (await api.get('/places/cities', { params: { country, state } })).data.data as any[] });
   const city = useMemo(() => cities?.find(c => c.name === cityName), [cities, cityName]);
 
-  const { data: suggestions, isFetching: suggesting } = useQuery({
+  const { data: suggestions, isFetching: suggesting, error: suggestErr } = useQuery({
     queryKey: ['geo-areas', country, cityName, debouncedQ],
+    retry: false,
     enabled: !!city && debouncedQ.length >= 2 && areaOpen,
     queryFn: async () => (await api.get('/places/areas', { params: { q: `${debouncedQ}${cityName && !debouncedQ.toLowerCase().includes(cityName.toLowerCase()) ? `, ${cityName}` : ''}`, lat: city.lat, lng: city.lng, country, session: session.current } })).data.data as any[],
   });
@@ -147,7 +148,8 @@ export default function AreaFinder({ onBook, onViewProfile }: { onBook: (id: str
           </div>
           {areaOpen && city && debouncedQ.length >= 2 && (
             <div style={{ position:'absolute', zIndex:30, top:'100%', left:0, right:0, marginTop:6, background:'#fff', border:'1px solid #E2E8F0', borderRadius:12, boxShadow:'0 12px 30px rgba(30,64,120,.15)', maxHeight:280, overflowY:'auto' }}>
-              {suggesting && !suggestions ? <div style={{ padding:14, fontSize:13, color:'#64748B' }}>Searching…</div>
+              {suggestErr ? <div style={{ padding:14, fontSize:13, color:'#DC2626' }}>{(suggestErr as any)?.response?.data?.error?.message || 'Area search is unavailable right now.'}</div>
+                : suggesting && !suggestions ? <div style={{ padding:14, fontSize:13, color:'#64748B' }}>Searching…</div>
                 : !suggestions?.length ? <div style={{ padding:14, fontSize:13, color:'#64748B' }}>No matching areas</div>
                 : suggestions.map((s: any) => (
                   <div key={s.place_id} onMouseDown={() => pickArea(s)} style={{ padding:'11px 14px', fontSize:14, color:'#0F1F4B', cursor:'pointer', borderBottom:'1px solid #F1F5F9', display:'flex', gap:8 }}>
