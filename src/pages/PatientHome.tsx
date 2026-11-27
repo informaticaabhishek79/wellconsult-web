@@ -134,11 +134,11 @@ export default function PatientHome({ onNav }: { onNav: (path: string) => void }
   ];
 
   return (
-    <div style={{ background:'var(--bg)', minHeight:'100vh', fontFamily:'var(--font-body)' }}>
+    <div style={{ background:'#FFFFFF', minHeight:'100vh', fontFamily:'var(--font-body)' }}>
       <style>{CSS}</style>
 
       {/* Top bar */}
-      <header style={{ position:'sticky', top:0, zIndex:20, background:'rgba(248,247,244,.92)', backdropFilter:'blur(8px)', borderBottom:'1px solid var(--border)', padding:'12px 28px', display:'flex', alignItems:'center', gap:14 }}>
+      <header style={{ position:'sticky', top:0, zIndex:20, background:'rgba(255,255,255,.95)', backdropFilter:'blur(8px)', borderBottom:'1px solid var(--border)', padding:'12px 28px', display:'flex', alignItems:'center', gap:14 }}>
         <div style={{ position:'relative', flex:1, maxWidth:620 }}>
           <Search size={17} color="var(--text-muted)" style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)' }} />
           <input
