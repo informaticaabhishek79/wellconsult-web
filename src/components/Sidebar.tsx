@@ -1,41 +1,42 @@
 import { useState, useEffect } from 'react';
+import { Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck, Users, Wallet, FileText, ShieldCheck, LogOut } from 'lucide-react';
 import { useAuth } from '../store';
 
 const NAV_PATIENT = [
-  { icon:'🏠', label:'Home',           path:'/home' },
-  { icon:'🟢', label:'Doctors Online',  path:'/online' },
-  { icon:'🤖', label:'Ask Veda AI',      path:'/veda' },
-  { icon:'💎', label:'Subscription',     path:'/subscription' },
-  { icon:'📅', label:'Appointments',   path:'/appointments' },
-  { icon:'🔍', label:'Symptom search', path:'/symptom' },
-  { icon:'💬', label:'Ask a Doctor',   path:'/ask' },
-  { icon:'💊', label:'Prescriptions',  path:'/prescriptions' },
-  { icon:'📁', label:'My Records',     path:'/records' },
-  { icon:'🏥', label:'Medical History', path:'/history' },
-  { icon:'👤', label:'Profile',        path:'/profile' },
+  { Icon:Home, label:'Home',           path:'/home' },
+  { Icon:Stethoscope, label:'Doctors Online',  path:'/online' },
+  { Icon:Bot, label:'Ask Veda AI',      path:'/veda' },
+  { Icon:Gem, label:'Subscription',     path:'/subscription' },
+  { Icon:Calendar, label:'Appointments',   path:'/appointments' },
+  { Icon:Search, label:'Symptom search', path:'/symptom' },
+  { Icon:MessageCircle, label:'Ask a Doctor',   path:'/ask' },
+  { Icon:Pill, label:'Prescriptions',  path:'/prescriptions' },
+  { Icon:FolderOpen, label:'My Records',     path:'/records' },
+  { Icon:ClipboardList, label:'Medical History', path:'/history' },
+  { Icon:User, label:'Profile',        path:'/profile' },
 ];
 
 const NAV_DOCTOR = [
-  { icon:'📊', label:'Dashboard',     path:'/dashboard' },
-  { icon:'📅', label:'Appointments',  path:'/appointments' },
-  { icon:'💬', label:'Patient Q&A',   path:'/questions' },
-  { icon:'💊', label:'Prescriptions', path:'/prescriptions' },
-  { icon:'✅', label:'Verification',  path:'/verification' },
-  { icon:'👥', label:'Patients',      path:'/patients' },
-  { icon:'💰', label:'Earnings',       path:'/earnings' },
-  { icon:'👤', label:'Profile',       path:'/profile' },
+  { Icon:LayoutDashboard, label:'Dashboard',     path:'/dashboard' },
+  { Icon:Calendar, label:'Appointments',  path:'/appointments' },
+  { Icon:MessageCircle, label:'Patient Q&A',   path:'/questions' },
+  { Icon:Pill, label:'Prescriptions', path:'/prescriptions' },
+  { Icon:BadgeCheck, label:'Verification',  path:'/verification' },
+  { Icon:Users, label:'Patients',      path:'/patients' },
+  { Icon:Wallet, label:'Earnings',       path:'/earnings' },
+  { Icon:User, label:'Profile',       path:'/profile' },
 ];
 
 const NAV_AGENT = [
-  { icon:'📊', label:'Dashboard',      path:'/agent' },
-  { icon:'👥', label:'My Referrals',   path:'/agent' },
-  { icon:'📄', label:'Documents',      path:'/agent' },
-  { icon:'💰', label:'Earnings',       path:'/agent' },
-  { icon:'👤', label:'Profile',        path:'/profile' },
+  { Icon:LayoutDashboard, label:'Dashboard',      path:'/agent' },
+  { Icon:Users, label:'My Referrals',   path:'/agent' },
+  { Icon:FileText, label:'Documents',      path:'/agent' },
+  { Icon:Wallet, label:'Earnings',       path:'/agent' },
+  { Icon:User, label:'Profile',        path:'/profile' },
 ];
 
 const NAV_ADMIN = [
-  { icon:'🛡️', label:'Admin Panel', path:'/admin' },
+  { Icon:ShieldCheck, label:'Admin Panel', path:'/admin' },
 ];
 
 export default function Sidebar({ current, onNav }: { current: string; onNav: (path: string) => void }) {
@@ -74,7 +75,7 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
       )}
 
       <div className={`sidebar-container${mobileOpen ? ' open' : ''}`} style={{
-      width: 220, flexShrink: 0, height: '100vh', position: 'sticky', top: 0,
+      width: 248, flexShrink: 0, height: '100vh', position: 'sticky', top: 0,
       background: '#fff', borderRight: '1px solid var(--border)',
       display: 'flex', flexDirection: 'column',
     }}>
@@ -98,20 +99,20 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, padding: '12px 8px', overflowY: 'auto' }}>
+      <nav style={{ flex: 1, padding: '14px 10px', overflowY: 'auto' }}>
         {nav.map(item => {
           const active = current === item.path;
           return (
             <button key={item.path} onClick={() => handleNav(item.path)} style={{
-              width: '100%', padding: '9px 10px', borderRadius: 'var(--r-md)',
+              width: '100%', padding: '11px 12px', borderRadius: 12,
               border: 'none', background: active ? 'var(--primary-light)' : 'transparent',
-              display: 'flex', alignItems: 'center', gap: 10,
-              fontSize: 14, fontWeight: active ? 600 : 400,
+              display: 'flex', alignItems: 'center', gap: 12,
+              fontSize: 14, fontWeight: active ? 600 : 500,
               color: active ? 'var(--primary)' : 'var(--text-secondary)',
               cursor: 'pointer', marginBottom: 2, textAlign: 'left',
               transition: 'all 0.15s',
             }}>
-              <span style={{ fontSize: 16 }}>{item.icon}</span>
+              <item.Icon size={19} strokeWidth={active ? 2.3 : 1.9} />
               {item.label}
               {active && <div style={{ marginLeft: 'auto', width: 5, height: 5, borderRadius: '50%', background: 'var(--primary)' }}/>}
             </button>
@@ -135,7 +136,7 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
           background: 'transparent', fontSize: 13, color: 'var(--text-secondary)',
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
         }}>
-          <span>🚪</span> Sign out
+          <LogOut size={15} /> Sign out
         </button>
       </div>
     </div>
