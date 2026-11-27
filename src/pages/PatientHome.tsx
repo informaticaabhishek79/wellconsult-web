@@ -171,7 +171,7 @@ export default function PatientHome({ onNav }: { onNav: (path: string) => void }
           {/* ───────── Main column ───────── */}
           <div style={{ minWidth:0 }}>
             {/* Hero */}
-            <section className="ph-card" style={{ padding:'24px 28px', marginBottom:16, display:'flex', alignItems:'center', justifyContent:'space-between', gap:16, background:'linear-gradient(120deg,#fff 55%,#E6F4F1)', overflow:'hidden' }}>
+            <section className="ph-card" style={{ padding:'24px 28px', marginBottom:16, display:'flex', alignItems:'center', justifyContent:'space-between', gap:16, background:'#FFFFFF', overflow:'hidden' }}>
               <div style={{ minWidth:0 }}>
                 <h1 style={{ fontFamily:'var(--font-display)', fontSize:30, fontWeight:700, color:'var(--text-primary)', marginBottom:4 }}>
                   {greeting}, {firstName} 👋
