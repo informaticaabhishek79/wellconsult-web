@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { Person } from '../components/Illustrations';
+import AreaFinder from '../components/AreaFinder';
 
 const ORANGE = '#F97316';
 const TEAL = '#0A7B6C';
@@ -35,7 +36,7 @@ const POPULAR = [
 
 const SPECIALITIES = [
   'General Physician', 'Pediatrics', 'Dermatology', 'Gynecology', 'ENT', 'Orthopedics',
-  'Psychiatry', 'Cardiology', 'Dentistry', 'Neurology',
+  'Psychiatry', 'Cardiology', 'Neurology', 'Pulmonology',
 ];
 
 const CONCERNS = [
@@ -285,6 +286,15 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
               )}
             </>
           )}
+        </div>
+      </section>
+
+      {/* ───────── Near you ───────── */}
+      <section style={{ background:'#F2FCFE', padding:'56px 0', borderTop:'1px solid #E0F2F7' }}>
+        <div className="fd-in">
+          <h2 className="fd-h2">Healthcare Near You</h2>
+          <p style={{ fontSize:16, color:'#3B4A6B', margin:'6px 0 22px' }}>Pick your area to find doctors, hospitals, trauma centres, ambulances, chemists and emergency numbers nearby.</p>
+          <AreaFinder onBook={onBook} onViewProfile={onViewProfile} />
         </div>
       </section>
 
