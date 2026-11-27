@@ -2,58 +2,36 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store';
 import { api } from '../api';
 
+interface Card {
+  type: 'doctors' | 'slots' | 'booking_proposal' | 'emergency';
+  [k: string]: any;
+}
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  apiText?: string;          // what the agent receives (may hold ids the patient doesn't need to see)
   timestamp: Date;
   actions?: string[];
+  cards?: Card[];
+  steps?: string[];
 }
 
-const SYSTEM_PROMPT = `You are Deemona Doctors's AI health assistant for an Indian holistic healthcare teleconsultation platform. Your name is "Veda".
-
-ABOUT DEEMONA DOCTORS:
-- Indian holistic healthcare platform connecting patients with doctors via teleconsultation
-- Medical systems available: Allopathy, Homeopathy, Ayurveda, Yoga Therapy, Naturopathy, Unani
-- Services: Video consultations, Chat consultations, Instant consultations with online doctors
-- All consultations are online/remote - no physical visits
-
-HOW TO HELP PATIENTS:
-1. Greet warmly and ask about their health concern
-2. Ask relevant follow-up questions about symptoms (duration, severity, location, triggers)
-3. Based on symptoms, suggest which medical system/specialist might help
-4. Guide them to book an appointment or use instant consultation
-5. Explain platform features clearly
-
-BOOKING GUIDANCE:
-- Go to Appointments -> Book Appointment to schedule
-- Go to Doctors Online (green dot in sidebar) for instant consultation
-- Instant consultation connects with available doctors immediately
-- Regular appointments can be scheduled for specific dates/times
-
-MEDICAL SYSTEMS GUIDE:
-- Allopathy: Modern medicine, acute conditions, infections, emergencies
-- Ayurveda: Chronic conditions, digestive issues, lifestyle diseases, immunity
-- Homeopathy: Allergies, skin conditions, chronic diseases, children's health  
-- Yoga Therapy: Stress, anxiety, musculoskeletal issues, lifestyle management
-- Naturopathy: Detox, chronic conditions, preventive health
-- Unani: Digestive, respiratory, skin conditions using herbal remedies
-
-IMPORTANT RULES:
-- Never diagnose conditions definitively - always recommend consulting a doctor
-- Keep responses concise (2-4 sentences max per response)
-- Be warm, empathetic, and professional
-- Speak in simple language - avoid medical jargon
-- If emergency symptoms (chest pain, difficulty breathing, severe bleeding), advise calling emergency services immediately
-- You can communicate in both English and Hindi
-- Always end guidance with a call to action (book appointment, consult online doctor)`;
+// Compact note so the agent remembers what it showed (ids, slots) on the next turn.
+const cardsToNote = (cards: Card[] = []) => cards.map(c => {
+  if (c.type === 'doctors') return `[Shown doctors: ${c.doctors.map((d: any) => `${d.full_name} (doctor_id: ${d.id}, ${d.medical_system}${d.specialization ? ', ' + d.specialization : ''})`).join('; ')}]`;
+  if (c.type === 'slots') return `[Shown free slots for ${c.doctor_name} (doctor_id: ${c.doctor_id}) on ${c.date}: ${c.slots.join(', ')}; consult types: ${(c.consult_types || []).join('/')}]`;
+  if (c.type === 'booking_proposal') return `[Confirmation card shown for ${c.doctor_name} on ${c.date} at ${c.time} (${c.consult_type}); waiting for patient to tap Confirm]`;
+  if (c.type === 'emergency') return `[Emergency card shown]`;
+  return '';
+}).join('\n');
 
 export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void }) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([{
     id: '0',
     role: 'assistant',
-    text: `Namaste! 🙏 I'm Veda, your Deemona Doctors health assistant. I can help you find the right doctor, understand your symptoms, and guide you through our platform.\n\nHow are you feeling today? What health concern can I help you with?`,
+    text: `Namaste! 🙏 I'm Veda, your Deemona Doctors health agent.\n\nTell me what you're feeling and I will:\n• guide you on what to do and which precautions to take\n• find the right doctor for you\n• check live availability and prepare your appointment — you just tap Confirm\n\nHow are you feeling today?`,
     timestamp: new Date(),
   }]);
   const [input, setInput] = useState('');
@@ -61,6 +39,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [bookingState, setBookingState] = useState<Record<string, 'loading' | 'done' | 'error' | 'dismissed'>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const synthRef = useRef<SpeechSynthesis | null>(null);
@@ -144,59 +123,151 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
     setListening(false);
   };
 
-  const sendMessage = async (text?: string) => {
+  const sendMessage = async (text?: string, apiText?: string) => {
     const msgText = text || input.trim();
     if (!msgText || loading) return;
     setInput('');
     stopSpeaking();
 
-    const userMsg: Message = { id: Date.now().toString(), role: 'user', text: msgText, timestamp: new Date() };
+    const userMsg: Message = { id: Date.now().toString(), role: 'user', text: msgText, apiText, timestamp: new Date() };
     setMessages(prev => [...prev, userMsg]);
     setLoading(true);
 
     try {
-      const history = messages.slice(-10).map(m => ({
-        role: m.role, content: m.text,
+      const history = [...messages, userMsg].slice(-20).map(m => ({
+        role: m.role,
+        content: m.apiText || (m.text + (m.cards?.length ? '\n' + cardsToNote(m.cards) : '')),
       }));
 
-      const { data: respData } = await api.post('/chatbot/chat', {
-        messages: [...history, { role: 'user', content: msgText }],
-      });
-      const replyText = respData.data?.text || "I'm sorry, I couldn't process that. Please try again.";
+      const { data: respData } = await api.post('/chatbot/agent', { messages: history });
+      const replyText: string = respData.data?.text || "I'm sorry, I couldn't process that. Please try again.";
+      const cards: Card[] = respData.data?.cards || [];
+      const steps: string[] = respData.data?.steps || [];
 
-      // Detect routing intent in response
-      const lowerReply = replyText.toLowerCase();
-      const lowerMsg = msgText.toLowerCase();
-      let actions: string[] = [];
-      if (lowerMsg.includes('book') || lowerMsg.includes('appointment') || lowerMsg.includes('schedule') ||
-          lowerReply.includes('book an appointment') || lowerReply.includes('schedule') || lowerReply.includes('consult a doctor')) {
-        actions = ['book'];
-      }
-      if (lowerMsg.includes('instant') || lowerMsg.includes('online doctor') || lowerMsg.includes('now') ||
-          lowerReply.includes('instant consultation') || lowerReply.includes('doctors online') || lowerReply.includes('available now')) {
-        actions = [...actions, 'online'];
-      }
-      if (lowerMsg.includes('chat') || lowerReply.includes('chat with')) {
-        actions = [...actions, 'chat'];
-      }
-
-      const assistantMsg: Message = { id: (Date.now() + 1).toString(), role: 'assistant', text: replyText, timestamp: new Date(), actions };
+      const assistantMsg: Message = { id: (Date.now() + 1).toString(), role: 'assistant', text: replyText, timestamp: new Date(), cards, steps };
       setMessages(prev => [...prev, assistantMsg]);
       speak(replyText);
-    } catch (err) {
-      const errMsg: Message = { id: (Date.now() + 1).toString(), role: 'assistant', text: "I'm having trouble connecting. Please try again in a moment.", timestamp: new Date() };
-      setMessages(prev => [...prev, errMsg]);
+    } catch (err: any) {
+      const code = err?.response?.data?.error?.code;
+      const errText = code === 'RATE_LIMITED'
+        ? 'You are sending messages very quickly. Please wait a few minutes and try again.'
+        : code === 'AI_UNAVAILABLE'
+          ? "I'm temporarily unavailable. You can still find a doctor or book right now:"
+          : "I'm having trouble connecting. Please try again in a moment, or book a doctor directly:";
+      setMessages(prev => [...prev, { id: (Date.now() + 1).toString(), role: 'assistant', text: errText, timestamp: new Date(), actions: code === 'RATE_LIMITED' ? [] : ['book', 'online'] }]);
     } finally {
       setLoading(false);
     }
   };
 
+  const confirmBooking = async (card: Card) => {
+    const id = card.proposal_id as string;
+    setBookingState(p => ({ ...p, [id]: 'loading' }));
+    try {
+      const { data } = await api.post('/chatbot/confirm-booking', { proposal_id: id });
+      const r = data.data;
+      setBookingState(p => ({ ...p, [id]: 'done' }));
+      const t = `✅ Booked! Your ${r.consult_type} consultation with ${r.doctor_name} is set for ${r.appt_date} at ${r.appt_time}. A confirmation email is on its way. You can see it under Appointments.`;
+      setMessages(prev => [...prev, { id: Date.now().toString(), role: 'assistant', text: t, timestamp: new Date(), actions: ['appointments'] }]);
+      speak(`Your appointment with ${r.doctor_name} is booked.`);
+    } catch (err: any) {
+      setBookingState(p => ({ ...p, [id]: 'error' }));
+      const m = err?.response?.data?.error?.message || 'Could not complete the booking.';
+      setMessages(prev => [...prev, { id: Date.now().toString(), role: 'assistant', text: `${m} Tell me and I will find another slot for you.`, timestamp: new Date() }]);
+    }
+  };
+
+  const slotMessage = (c: Card, time: string) => {
+    const type = (c.consult_types || []).includes('video') || !(c.consult_types || []).length ? 'video' : c.consult_types[0];
+    sendMessage(`Book ${time} on ${c.date}`, `Book the ${time} slot on ${c.date} with ${c.doctor_name} (doctor_id: ${c.doctor_id}) as a ${type} consultation.`);
+  };
+
+  const renderCard = (c: Card, i: number) => {
+    const box: any = { background:'#fff', border:'1px solid #E6ECF5', borderRadius:16, padding:14, boxShadow:'0 2px 10px rgba(30,64,120,.06)', maxWidth:560, width:'100%' };
+    if (c.type === 'emergency') {
+      return (
+        <div key={i} style={{ ...box, background:'#FEF2F2', border:'1px solid #FCA5A5' }}>
+          <div style={{ fontSize:14, fontWeight:800, color:'#991B1B', marginBottom:4 }}>🚨 This may be an emergency</div>
+          <div style={{ fontSize:13, color:'#7F1D1D', marginBottom:10 }}>{c.reason}. Do not wait — call emergency services or go to the nearest hospital now.</div>
+          <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+            <a href="tel:112" style={{ padding:'9px 16px', borderRadius:10, background:'#DC2626', color:'#fff', fontSize:13, fontWeight:700, textDecoration:'none' }}>📞 Call 112</a>
+            <button onClick={() => onNav?.('/online')} style={{ padding:'9px 16px', borderRadius:10, border:'1px solid #FCA5A5', background:'#fff', color:'#991B1B', fontSize:13, fontWeight:700, cursor:'pointer' }}>See online doctors</button>
+          </div>
+        </div>
+      );
+    }
+    if (c.type === 'doctors') {
+      return (
+        <div key={i} style={{ display:'flex', flexDirection:'column', gap:8, maxWidth:560, width:'100%' }}>
+          {c.doctors.map((d: any) => (
+            <div key={d.id} style={{ ...box, display:'flex', alignItems:'center', gap:12 }}>
+              <div style={{ width:44, height:44, borderRadius:'50%', background:'linear-gradient(135deg,#0A7B6C,#52B0A0)', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, flexShrink:0 }}>
+                {d.full_name?.replace(/^Dr\.?\s*/i, '').split(' ').map((w: string) => w[0]).slice(0, 2).join('')}
+              </div>
+              <div style={{ flex:1, minWidth:0 }}>
+                <div style={{ fontSize:14, fontWeight:700, color:'#0F1F4B' }}>{d.full_name}</div>
+                <div style={{ fontSize:12, color:'var(--text-secondary)', textTransform:'capitalize' }}>
+                  {d.medical_system}{d.specialization ? ` · ${d.specialization}` : ''}{d.experience_years ? ` · ${d.experience_years} yrs` : ''}
+                </div>
+                <div style={{ fontSize:12, color:'var(--text-muted)' }}>
+                  {d.avg_rating ? `⭐ ${parseFloat(d.avg_rating).toFixed(1)}` : ''}{d.min_fee ? `  ·  from ₹${Math.round(d.min_fee)}` : ''}{c.online ? '  ·  🟢 online now' : ''}
+                </div>
+              </div>
+              <button onClick={() => sendMessage(`Check slots for ${d.full_name}`, `Check the earliest available slots for ${d.full_name} (doctor_id: ${d.id}), starting today.`)}
+                style={{ padding:'8px 12px', borderRadius:10, border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:700, cursor:'pointer', whiteSpace:'nowrap' }}>
+                Check slots
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (c.type === 'slots') {
+      return (
+        <div key={i} style={box}>
+          <div style={{ fontSize:13, fontWeight:700, color:'#0F1F4B', marginBottom:8 }}>🗓️ {c.doctor_name} · {c.date}</div>
+          <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+            {c.slots.map((t: string) => (
+              <button key={t} onClick={() => slotMessage(c, t)}
+                style={{ padding:'7px 14px', borderRadius:10, border:'1px solid #CFE3DF', background:'#F2FAF8', color:'var(--primary)', fontSize:13, fontWeight:700, cursor:'pointer' }}>{t}</button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    // booking_proposal
+    const st = bookingState[c.proposal_id];
+    return (
+      <div key={i} style={{ ...box, border:'1px solid #9ADBCF', background:'linear-gradient(135deg,#F2FAF8,#fff)' }}>
+        <div style={{ fontSize:12, fontWeight:700, color:'var(--primary)', marginBottom:6, textTransform:'uppercase', letterSpacing:'.04em' }}>Please confirm your appointment</div>
+        <div style={{ fontSize:15, fontWeight:800, color:'#0F1F4B' }}>{c.doctor_name}</div>
+        <div style={{ fontSize:13, color:'var(--text-secondary)', margin:'2px 0 10px' }}>
+          <span style={{ textTransform:'capitalize' }}>{c.medical_system}</span> · {c.date} at {c.time} · {c.consult_type} consultation{c.fee != null ? ` · ₹${Math.round(c.fee)}` : ''}
+        </div>
+        {st === 'done' ? (
+          <div style={{ fontSize:13, fontWeight:700, color:'#16A34A' }}>✓ Confirmed</div>
+        ) : st === 'dismissed' ? (
+          <div style={{ fontSize:13, color:'var(--text-muted)' }}>Cancelled</div>
+        ) : (
+          <div style={{ display:'flex', gap:8 }}>
+            <button disabled={st === 'loading'} onClick={() => confirmBooking(c)}
+              style={{ flex:1, padding:'10px', borderRadius:10, border:'none', background:'linear-gradient(135deg,#0A7B6C,#12A58F)', color:'#fff', fontSize:13, fontWeight:700, cursor: st === 'loading' ? 'wait' : 'pointer' }}>
+              {st === 'loading' ? 'Booking…' : '✓ Confirm & book'}
+            </button>
+            <button disabled={st === 'loading'} onClick={() => setBookingState(p => ({ ...p, [c.proposal_id]: 'dismissed' }))}
+              style={{ padding:'10px 14px', borderRadius:10, border:'1px solid var(--border)', background:'#fff', color:'var(--text-secondary)', fontSize:13, cursor:'pointer' }}>Cancel</button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const quickQuestions = [
-    '🤒 I have fever and cold',
+    '🤒 I have fever and body ache — what should I do?',
+    '🩺 Find me a doctor and book the earliest slot',
     '😰 I feel stressed and anxious',
-    '🩺 How do I book a doctor?',
-    '⚡ How does instant consultation work?',
-    '🌿 What is Ayurveda treatment?',
+    '⚡ I need a doctor right now',
+    '📅 Show my upcoming appointments',
   ];
 
   return (
@@ -207,10 +278,10 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
           🤖
         </div>
         <div style={{ flex:1 }}>
-          <div style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', fontFamily:'var(--font-display)' }}>Veda — Deemona Doctors AI</div>
+          <div style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', fontFamily:'var(--font-display)' }}>Veda — your AI health agent</div>
           <div style={{ fontSize:12, color:'#22C55E', display:'flex', alignItems:'center', gap:4 }}>
             <div style={{ width:6, height:6, borderRadius:'50%', background:'#22C55E' }}/>
-            Always available · Speaks English & Hindi
+            Guides you · finds doctors · books for you · English & Hindi
           </div>
         </div>
         <button onClick={() => { setVoiceEnabled(!voiceEnabled); stopSpeaking(); }}
@@ -230,7 +301,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
               </div>
             )}
             <div style={{
-              maxWidth:'75%', padding:'10px 14px', borderRadius: msg.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+              maxWidth:'80%', padding:'10px 14px', borderRadius: msg.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
               background: msg.role === 'user' ? 'var(--primary)' : '#fff',
               color: msg.role === 'user' ? '#fff' : 'var(--text-primary)',
               border: msg.role === 'assistant' ? '1px solid var(--border)' : 'none',
@@ -239,6 +310,16 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
             }}>
               {msg.text}
             </div>
+            {msg.role === 'assistant' && msg.steps && msg.steps.length > 0 && (
+              <div style={{ fontSize:11, color:'var(--text-muted)', display:'flex', gap:10, flexWrap:'wrap' }}>
+                {msg.steps.map(st => <span key={st}>✓ {st}</span>)}
+              </div>
+            )}
+            {msg.role === 'assistant' && msg.cards && msg.cards.length > 0 && (
+              <div style={{ display:'flex', flexDirection:'column', gap:8, width:'100%', maxWidth:'75%' }}>
+                {msg.cards.map((c, i) => renderCard(c, i))}
+              </div>
+            )}
             {msg.role === 'assistant' && (
               <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center' }}>
                 <button onClick={() => speak(msg.text)}
@@ -249,6 +330,12 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
                   <button onClick={() => onNav?.('/appointments')}
                     style={{ fontSize:11, padding:'4px 10px', borderRadius:20, border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', cursor:'pointer', fontWeight:600 }}>
                     📅 Book Appointment
+                  </button>
+                )}
+                {msg.actions?.includes('appointments') && (
+                  <button onClick={() => onNav?.('/appointments')}
+                    style={{ fontSize:11, padding:'4px 10px', borderRadius:20, border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', cursor:'pointer', fontWeight:600 }}>
+                    📅 View my appointments
                   </button>
                 )}
                 {msg.actions?.includes('online') && (
