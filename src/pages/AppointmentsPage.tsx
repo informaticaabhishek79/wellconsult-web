@@ -102,15 +102,15 @@ export default function AppointmentsPage({ onBook, onChat, onVideo }: {
         </div>
       )}
 
-      <div style={{ maxWidth: 720, margin: '0 auto', padding: '28px 24px' }}>
+      <div className="page-bg"><div style={{ maxWidth: 860, margin: '0 auto', padding: '32px 28px 48px' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
-          <h1 style={{ fontFamily:'var(--font-display)', fontSize:28, fontWeight:700, color:'var(--text-primary)' }}>My Appointments</h1>
-          <button onClick={onBook} style={{ padding:'9px 18px', borderRadius:'var(--r-md)', background:'var(--primary)', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
+          <h1 style={{ fontFamily:'var(--font-display)', fontSize:34, fontWeight:800, color:'#0F1F4B', letterSpacing:'-0.02em' }}>My Appointments</h1>
+          <button onClick={onBook} style={{ padding:'12px 20px', borderRadius:14, background:'linear-gradient(135deg,#0A7B6C,#12A58F)', color:'#fff', border:'none', fontSize:14, fontWeight:700, cursor:'pointer', boxShadow:'0 10px 22px rgba(10,123,108,.3)' }}>
             + Book appointment
           </button>
         </div>
 
-        <div onClick={onBook} style={{ padding:'14px 18px', borderRadius:'var(--r-lg)', background:'linear-gradient(135deg, #7F1D1D, #DC2626)', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', gap:12, marginBottom:20, boxShadow:'0 4px 16px rgba(220,38,38,0.2)' }}>
+        <div onClick={onBook} style={{ padding:'16px 20px', borderRadius:20, background:'linear-gradient(135deg, #7F1D1D, #DC2626)', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', gap:12, marginBottom:20, boxShadow:'0 4px 16px rgba(220,38,38,0.2)' }}>
           <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(255,255,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, flexShrink:0 }}>⚡</div>
           <div style={{ flex:1 }}>
             <div style={{ fontSize:14, fontWeight:700 }}>Need immediate consultation?</div>
@@ -119,12 +119,12 @@ export default function AppointmentsPage({ onBook, onChat, onVideo }: {
           <span style={{ fontSize:18 }}>→</span>
         </div>
 
-        <div style={{ display:'flex', borderBottom:'2px solid var(--border)', marginBottom:20 }}>
+        <div style={{ display:'inline-flex', gap:6, padding:5, borderRadius:16, background:'#fff', border:'1px solid #E6ECF5', marginBottom:20 }}>
           {(['upcoming','past'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
-              padding:'10px 20px', border:'none', background:'none',
-              borderBottom: tab===t ? '2px solid var(--primary)' : '2px solid transparent',
-              marginBottom:-2, fontSize:14, fontWeight: tab===t ? 700 : 500,
+              padding:'9px 20px', border:'none', borderRadius:12,
+              background: tab===t ? 'var(--primary-light)' : 'transparent',
+              fontSize:14, fontWeight: tab===t ? 700 : 500,
               color: tab===t ? 'var(--primary)' : 'var(--text-secondary)', cursor:'pointer',
             }}>
               {t === 'upcoming' ? `Upcoming (${upcoming.length})` : `Past (${past.length})`}
@@ -158,7 +158,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo }: {
               const isUpcoming    = tab === 'upcoming';
 
               return (
-                <div key={item.id} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', overflow:'hidden', boxShadow:'var(--shadow-sm)' }}>
+                <div key={item.id} style={{ background:'#fff', borderRadius:20, border:'1px solid #E6ECF5', overflow:'hidden', boxShadow:'0 2px 10px rgba(30,64,120,.06)' }}>
                   <div style={{ display:'flex', alignItems:'stretch' }}>
                     <div style={{ width:4, background: canCancel ? 'var(--primary)' : item.status==='cancelled' ? 'var(--error)' : '#16A34A', flexShrink:0 }}/>
                     <div style={{ flex:1, padding:'14px 16px' }}>
@@ -233,6 +233,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo }: {
             })}
           </div>
         )}
+      </div>
       </div>
     </>
   );
