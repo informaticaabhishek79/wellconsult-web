@@ -6,6 +6,95 @@ import { api } from '../api';
 type Place = { id: string; name: string; address: string; phone: string | null; rating: number | null; reviews: number; open_now: boolean | null; website: string | null; maps_url: string | null; distance_km: number | null };
 type Area = { place_id: string; name: string; address: string; postal_code: string | null; lat: number; lng: number };
 
+
+/* ── Google Places (New), called from the browser with the website-restricted key ── */
+const GKEY: string = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY || '';
+const PLACES = 'https://places.googleapis.com/v1';
+const PLACE_FIELDS = ['id','displayName','formattedAddress','nationalPhoneNumber','internationalPhoneNumber','rating','userRatingCount','googleMapsUri','websiteUri','currentOpeningHours.openNow','location','types','businessStatus'].map(f => `places.${f}`).join(',');
+const DENTAL = /dent|orthodont|endodont|oral\s*surg|maxillofacial/i;
+
+async function google(path: string, body: any | null, fieldMask: string, method: 'GET' | 'POST' = 'POST') {
+  if (!GKEY) throw new Error('Area search is not configured yet.');
+  const res = await fetch(`${PLACES}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': GKEY, 'X-Goog-FieldMask': fieldMask },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json: any = await res.json().catch(() => ({}));
+  if (!res.ok) { console.warn('Google Places error', res.status, json?.error?.message); throw new Error('Could not load places right now.'); }
+  return json;
+}
+
+function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371, r = (x: number) => (x * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10;
+}
+
+function shape(list: any[] | undefined, center: { lat: number; lng: number }, maxKm = 999): Place[] {
+  return (list || [])
+    .filter(p => p.businessStatus !== 'CLOSED_PERMANENTLY')
+    .filter(p => !(p.types || []).some((t: string) => t === 'dentist' || t === 'dental_clinic') && !DENTAL.test(p.displayName?.text || ''))
+    .map(p => ({
+      id: p.id, name: p.displayName?.text, address: p.formattedAddress,
+      phone: p.nationalPhoneNumber || p.internationalPhoneNumber || null,
+      rating: p.rating ?? null, reviews: p.userRatingCount ?? 0,
+      open_now: p.currentOpeningHours?.openNow ?? null,
+      website: p.websiteUri || null, maps_url: p.googleMapsUri || null,
+      distance_km: p.location ? km(center, { lat: p.location.latitude, lng: p.location.longitude }) : null,
+    }))
+    .filter(p => p.distance_km == null || p.distance_km <= maxKm)
+    .sort((a, b) => (a.distance_km ?? 99) - (b.distance_km ?? 99));
+}
+
+const EMERGENCY: Record<string, { label: string; number: string }[]> = {
+  IN: [
+    { label: 'National emergency', number: '112' }, { label: 'Ambulance', number: '108' },
+    { label: 'Ambulance (pregnancy & child)', number: '102' }, { label: 'Police', number: '100' },
+    { label: 'Fire', number: '101' }, { label: 'Women helpline', number: '1091' },
+    { label: 'Child helpline', number: '1098' }, { label: 'Mental health (Tele-MANAS)', number: '14416' },
+  ],
+  US: [{ label: 'Emergency', number: '911' }, { label: 'Suicide & crisis line', number: '988' }],
+  CA: [{ label: 'Emergency', number: '911' }],
+  GB: [{ label: 'Emergency', number: '999' }, { label: 'NHS non-emergency', number: '111' }],
+  AU: [{ label: 'Emergency', number: '000' }],
+  AE: [{ label: 'Ambulance', number: '998' }, { label: 'Police', number: '999' }],
+};
+
+async function loadNearby(lat: number, lng: number, city: string, country: string) {
+  const center = { lat, lng };
+  const circle = (radius: number) => ({ circle: { center: { latitude: lat, longitude: lng }, radius } });
+  const nearby = (types: string[], radius: number, exclude: string[] = []) =>
+    google('/places:searchNearby', { includedTypes: types, excludedTypes: exclude, maxResultCount: 20, rankPreference: 'DISTANCE', locationRestriction: circle(radius) }, PLACE_FIELDS);
+  const text = (q: string, radius: number) =>
+    google('/places:searchText', { textQuery: q, pageSize: 15, locationBias: circle(radius) }, PLACE_FIELDS);
+  const settle = async <T,>(p: Promise<T>) => { try { return await p; } catch { return null; } };
+
+  const [h, t, a, c, docs] = await Promise.all([
+    settle(nearby(['hospital'], 6000, ['dental_clinic', 'dentist'])),
+    settle(text(`trauma centre emergency hospital near ${city}`, 15000)),
+    settle(text(`ambulance service ${city}`, 15000)),
+    settle(nearby(['pharmacy', 'drugstore'], 3000)),
+    settle(api.get('/doctors', { params: { limit: 100 } }).then(r => r.data?.data || [])),
+  ]);
+  if (!h && !t && !a && !c) throw new Error('Could not load places right now.');
+
+  const cityL = city.toLowerCase();
+  const doctors = ((docs as any[]) || []).filter(d =>
+    (!cityL || String(d.city || '').toLowerCase().includes(cityL)) &&
+    !DENTAL.test(`${d.specialization || ''}`) && !/\b(BDS|MDS)\b/i.test(`${d.degree || ''}`));
+
+  return {
+    emergency_numbers: EMERGENCY[country] || [{ label: 'Emergency', number: '112' }],
+    hospitals: h ? shape((h as any).places, center) : null,
+    trauma_centres: t ? shape((t as any).places, center, 25) : null,
+    ambulances: a ? shape((a as any).places, center, 25) : null,
+    chemists: c ? shape((c as any).places, center) : null,
+    doctors,
+  };
+}
+
 const newSession = () => (crypto as any).randomUUID?.() || `${Date.now()}${Math.random().toString(16).slice(2)}`;
 
 const sel: any = { width:'100%', padding:'12px 14px', borderRadius:12, border:'1px solid #E2E8F0', fontSize:14.5, background:'#fff', color:'#0F1F4B', outline:'none', appearance:'auto' };
@@ -68,14 +157,21 @@ export default function AreaFinder({ onBook, onViewProfile }: { onBook: (id: str
     queryKey: ['geo-areas', country, cityName, debouncedQ],
     retry: false,
     enabled: !!city && debouncedQ.length >= 2 && areaOpen,
-    queryFn: async () => (await api.get('/places/areas', { params: { q: `${debouncedQ}${cityName && !debouncedQ.toLowerCase().includes(cityName.toLowerCase()) ? `, ${cityName}` : ''}`, lat: city.lat, lng: city.lng, country, session: session.current } })).data.data as any[],
+    queryFn: async () => {
+      const input = `${debouncedQ}${cityName && !debouncedQ.toLowerCase().includes(cityName.toLowerCase()) ? `, ${cityName}` : ''}`;
+      const body: any = { input, includedPrimaryTypes: ['(regions)'], includedRegionCodes: [country.toLowerCase()], sessionToken: session.current,
+        locationBias: { circle: { center: { latitude: city.lat, longitude: city.lng }, radius: 30000 } } };
+      const data = await google('/places:autocomplete', body, 'suggestions.placePrediction.placeId,suggestions.placePrediction.text.text');
+      return (data.suggestions || []).map((x: any) => x.placePrediction).filter(Boolean).map((p: any) => ({ place_id: p.placeId, text: p.text?.text }));
+    },
   });
 
   const { data: nearby, isLoading: loadingNearby, error: nearbyErr } = useQuery({
     queryKey: ['geo-nearby', area?.place_id],
     enabled: !!area,
     staleTime: 10 * 60 * 1000,
-    queryFn: async () => (await api.get('/places/nearby', { params: { lat: area!.lat, lng: area!.lng, city: cityName, country } })).data.data,
+    retry: false,
+    queryFn: () => loadNearby(area!.lat, area!.lng, cityName, country),
   });
 
   const reset = (level: 'country' | 'state' | 'city') => {
@@ -87,14 +183,16 @@ export default function AreaFinder({ onBook, onViewProfile }: { onBook: (id: str
   const pickArea = async (s: { place_id: string; text: string }) => {
     setAreaOpen(false); setAreaQ(s.text); setAreaErr('');
     try {
-      const { data } = await api.get('/places/area', { params: { place_id: s.place_id, session: session.current } });
-      setArea(data.data); setChemistId(''); setTab('hospitals');
+      const p = await google(`/places/${encodeURIComponent(s.place_id)}?sessionToken=${encodeURIComponent(session.current)}`, null, 'id,displayName,formattedAddress,location,addressComponents', 'GET');
+      const postal = (p.addressComponents || []).find((c: any) => (c.types || []).includes('postal_code'))?.longText || null;
+      setArea({ place_id: p.id, name: p.displayName?.text, address: p.formattedAddress, postal_code: postal, lat: p.location?.latitude, lng: p.location?.longitude });
+      setChemistId(''); setTab('hospitals');
     } catch (e: any) {
-      setAreaErr(e?.response?.data?.error?.message || 'Could not load this area.');
+      setAreaErr(e?.message || 'Could not load this area.');
     } finally { session.current = newSession(); }
   };
 
-  const errMsg = (nearbyErr as any)?.response?.data?.error?.message;
+  const errMsg = (nearbyErr as any)?.message;
   const chemist: Place | undefined = nearby?.chemists?.find((c: Place) => c.id === chemistId);
 
   const TABS = [
@@ -148,7 +246,7 @@ export default function AreaFinder({ onBook, onViewProfile }: { onBook: (id: str
           </div>
           {areaOpen && city && debouncedQ.length >= 2 && (
             <div style={{ position:'absolute', zIndex:30, top:'100%', left:0, right:0, marginTop:6, background:'#fff', border:'1px solid #E2E8F0', borderRadius:12, boxShadow:'0 12px 30px rgba(30,64,120,.15)', maxHeight:280, overflowY:'auto' }}>
-              {suggestErr ? <div style={{ padding:14, fontSize:13, color:'#DC2626' }}>{(suggestErr as any)?.response?.data?.error?.message || 'Area search is unavailable right now.'}</div>
+              {suggestErr ? <div style={{ padding:14, fontSize:13, color:'#DC2626' }}>{(suggestErr as any)?.message || 'Area search is unavailable right now.'}</div>
                 : suggesting && !suggestions ? <div style={{ padding:14, fontSize:13, color:'#64748B' }}>Searching…</div>
                 : !suggestions?.length ? <div style={{ padding:14, fontSize:13, color:'#64748B' }}>No matching areas</div>
                 : suggestions.map((s: any) => (

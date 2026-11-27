@@ -26,6 +26,8 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Build
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: node node_modules/vite/bin/vite.js build
 
       - name: Detect bundle names
