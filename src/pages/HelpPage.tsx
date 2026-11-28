@@ -88,7 +88,25 @@ export default function HelpPage() {
   const sendFeedback = async () => { await api.post('/support/feedback', { score, comment, page: 'help' }).catch(() => {}); setSent(true); };
 
   return (
-    <div className="page-bg" style={{ padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+    <div className="page-bg dd-help" style={{ padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+      
+<style>{`
+.dd-help{--primary:#6D4AE8;--primary-light:#F1EDFF;--primary-dark:#4C3BB0;min-height:100%;padding:32px 24px!important;background:radial-gradient(ellipse at 90% 0%,#e6e4ff 0,transparent 32%),linear-gradient(135deg,#f5f6ff,#f8faff 60%,#f1f5ff)!important;color:#18234b}
+.dd-help>div{max-width:900px!important}
+.dd-help h1{font-size:clamp(28px,4vw,38px)!important;letter-spacing:-1.2px!important;color:#11183e!important;margin-bottom:8px!important}
+.dd-help h1:before{content:"";display:inline-block;width:9px;height:30px;border-radius:8px;background:linear-gradient(180deg,#9b7cff,#4169ef);margin-right:12px;vertical-align:-4px}
+.dd-help>div>div:nth-child(2){color:#667094!important;line-height:1.7!important;margin-bottom:24px!important}
+.dd-help button{transition:transform .18s ease,box-shadow .18s ease!important}
+.dd-help button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 18px #5364bb20}
+.dd-help>div>div[style*="background: rgb(255, 255, 255)"],.dd-help>div>div>div[style*="background: rgb(255, 255, 255)"]{border:1px solid #e4e7fa!important;border-radius:22px!important;box-shadow:0 14px 40px rgba(45,53,120,.07)!important}
+.dd-help input,.dd-help textarea,.dd-help select{border:1px solid #dce1f4!important;border-radius:13px!important;background:#fbfcff!important;padding:12px 14px!important;outline:none!important}
+.dd-help input:focus,.dd-help textarea:focus,.dd-help select:focus{border-color:#7965ed!important;box-shadow:0 0 0 3px #7965ed20!important}
+.dd-help [style*="border-top: 1px solid"]{border-color:#edf0fa!important}
+.dd-help [style*="background: rgb(248, 250, 252)"]{background:#f3f4ff!important;border:1px solid #e7e8fb!important;border-radius:16px!important}
+.dd-help [style*="background: rgb(236, 253, 245)"]{background:#f0edff!important;border:1px solid #e2dcff!important}
+@media(max-width:640px){.dd-help{padding:22px 14px!important}.dd-help textarea{min-width:0}}
+`}</style>
+
       <div style={{ maxWidth: 820, margin: '0 auto' }}>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, color: '#0F1F4B', margin: 0 }}>{t('Help & complaints')}</h1>
         <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 16 }}>Tell us about any problem with a payment, a doctor, a prescription or the app. We reply within 24 hours and aim to resolve every complaint within 15 days. For a medical emergency call <a href="tel:112">112</a>.</div>

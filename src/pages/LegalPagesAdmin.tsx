@@ -103,7 +103,22 @@ export default function LegalPagesAdmin({ onView }: { onView?: (slug: string) =>
   };
 
   return (
-    <div style={{ fontFamily: 'var(--font-body)' }}>
+    <div className="dd-legal-admin" style={{ fontFamily: 'var(--font-body)' }}>
+      
+<style>{`
+.dd-legal-admin{--primary:#6D4AE8;--primary-light:#F1EDFF;--primary-dark:#4C3BB0;color:#1b254e;background:linear-gradient(135deg,#f5f6ff,#fafaff)!important;border-radius:24px;padding:24px!important}
+.dd-legal-admin h2{font-size:28px!important;letter-spacing:-.8px!important;color:#151b45!important}
+.dd-legal-admin button{transition:transform .18s ease,box-shadow .18s ease!important;border-radius:12px!important}
+.dd-legal-admin button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px #4e56a51c}
+.dd-legal-admin>div[style*="display: flex"]{gap:10px!important}
+.dd-legal-admin>div[style*="position: fixed"]>div{border-radius:24px!important;border:1px solid #e5e7f7!important;box-shadow:0 25px 80px #15174445!important}
+.dd-legal-admin input,.dd-legal-admin select,.dd-legal-admin textarea{border:1px solid #dce1f4!important;border-radius:12px!important;background:#fbfcff!important;padding:11px 13px!important;outline:none!important}
+.dd-legal-admin input:focus,.dd-legal-admin select:focus,.dd-legal-admin textarea:focus{border-color:#7965ed!important;box-shadow:0 0 0 3px #7965ed20!important}
+.dd-legal-admin>div[style*="flex-direction: column"]>div{background:#fff!important;border:1px solid #e5e8f7!important;border-radius:18px!important;padding:18px 20px!important;box-shadow:0 8px 24px #30386b0a!important}
+.dd-legal-admin [style*="background: rgb(255, 255, 255)"]{border-color:#e5e8f7!important}
+@media(max-width:700px){.dd-legal-admin{padding:14px!important}.dd-legal-admin>div[style*="justify-content: space-between"]{align-items:flex-start!important;flex-direction:column!important}.dd-legal-admin>div[style*="position: fixed"]>div{padding:18px!important}.dd-legal-admin input,.dd-legal-admin select{max-width:100%}}
+`}</style>
+
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
         <h2 style={{ fontFamily:'var(--font-display)', fontSize:22, fontWeight:700, color:'var(--text-primary)' }}>Legal Pages</h2>
         <div style={{ display:'flex', gap:8 }}>
@@ -133,7 +148,7 @@ export default function LegalPagesAdmin({ onView }: { onView?: (slug: string) =>
 
       {/* Edit modal */}
       {editing && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
           <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:760, width:'100%', boxShadow:'var(--shadow-xl)', maxHeight:'90vh', overflowY:'auto' }}>
             <h3 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700, marginBottom:20 }}>
               {editing === 'new' ? 'New Page' : 'Edit Page'}

@@ -83,7 +83,29 @@ export default function HealthTrackerPage() {
   const del = async (id: number) => { await api.delete(`/tracker/me/readings/${id}`).catch(() => {}); qc.invalidateQueries({ queryKey: ['readings'] }); };
   const m = METRICS.find(x => x.kind === f.kind)!;
   return (
-    <div className="page-bg" style={{ padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+    <div className="page-bg dd-health" style={{ padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+      
+<style>{`
+.dd-health{--primary:#6D4AE8;--primary-light:#F1EDFF;--primary-dark:#4C3BB0;min-height:100%;background:radial-gradient(ellipse at 10% 0%,#e9e7ff 0,transparent 35%),linear-gradient(135deg,#f5f6ff,#f8faff 55%,#f2f5ff)!important;padding:32px 24px!important;color:#18234b}
+.dd-health>div{max-width:1120px!important}
+.dd-health h1{font-size:clamp(28px,4vw,38px)!important;letter-spacing:-1.3px!important;color:#11183e!important}
+.dd-health h1:before{content:"";display:inline-block;width:9px;height:30px;border-radius:8px;background:linear-gradient(180deg,#9b7cff,#4169ef);margin-right:12px;vertical-align:-4px}
+.dd-health>div>div:nth-child(2){color:#667094!important;font-size:15px!important;margin:8px 0 24px!important}
+.dd-health>div>div[style*="background: rgb(255, 255, 255)"]{border:1px solid #e4e7fa!important;border-radius:22px!important;box-shadow:0 14px 40px rgba(45,53,120,.07)!important}
+.dd-health button{transition:transform .18s ease,box-shadow .18s ease!important}
+.dd-health button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 18px #5364bb20}
+.dd-health input,.dd-health select{border:1px solid #dce1f4!important;border-radius:12px!important;background:#fbfcff!important;padding:11px 13px!important;outline:none!important}
+.dd-health input:focus,.dd-health select:focus{border-color:#7965ed!important;box-shadow:0 0 0 3px #7965ed20!important}
+.dd-health label{color:#687295!important;font-weight:650!important;display:block}
+.dd-health label input,.dd-health label select{margin-top:6px}
+.dd-health>div>div:nth-of-type(3){gap:8px!important}
+.dd-health>div>div:nth-of-type(3)>button{padding:8px 15px!important}
+.dd-health [style*="grid-template-columns"]>div{border:1px solid #e5e8f8!important;border-radius:20px!important;box-shadow:0 10px 28px rgba(35,49,112,.055)!important;padding:20px!important;background:linear-gradient(145deg,#fff,#fafaff)!important}
+.dd-health [style*="font-size: 26px"]{font-size:30px!important;color:#17204b!important}
+.dd-health a{font-weight:800}
+@media(max-width:640px){.dd-health{padding:22px 14px!important}.dd-health>div>div[style*="display: grid"]{grid-template-columns:1fr!important}}
+`}</style>
+
       <div style={{ maxWidth: 1000, margin: '0 auto' }}>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, color: '#0F1F4B', margin: 0 }}>{t('Health Tracker')}</h1>
         <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 16 }}>{t('Track BP, sugar, weight, temperature, oxygen and pulse. Your doctors see these too.')}</div>

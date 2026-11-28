@@ -23,7 +23,20 @@ export default function LegalPagesPublic({ onView }: { onView: (slug: string) =>
   const filtered = (pages || []).filter((p: any) => p.category === activeCategory);
 
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto', padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+    <div className="dd-legal-public" style={{ maxWidth: 760, margin: '0 auto', padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+      
+<style>{`
+.dd-legal-public{--primary:#6D4AE8;--primary-light:#F1EDFF;--primary-dark:#4C3BB0;max-width:1000px!important;padding:34px 24px!important;color:#1b254e}
+.dd-legal-public h1{font-size:clamp(28px,4vw,38px)!important;letter-spacing:-1px!important;color:#151b45!important;margin-bottom:6px!important}
+.dd-legal-public h1:before{content:"";display:inline-block;width:9px;height:30px;border-radius:8px;background:linear-gradient(180deg,#9b7cff,#4169ef);margin-right:12px;vertical-align:-4px}
+.dd-legal-public>p{color:#687295!important;font-size:15px!important;margin-bottom:26px!important}
+.dd-legal-public button{transition:transform .18s ease,box-shadow .18s ease!important;border-radius:12px!important}
+.dd-legal-public button:hover{transform:translateY(-1px);box-shadow:0 7px 18px #5364bb20}
+.dd-legal-public>div[style*="flex-direction: column"]>div{background:linear-gradient(145deg,#fff,#fafaff)!important;border:1px solid #e5e8f7!important;border-radius:18px!important;padding:18px 20px!important;box-shadow:0 8px 24px #30386b0a!important}
+.dd-legal-public>div[style*="flex-direction: column"]>div:hover{border-color:#a89bfa!important;box-shadow:0 12px 28px #5b54ad18!important}
+@media(max-width:640px){.dd-legal-public{padding:22px 14px!important}.dd-legal-public>div[style*="display: flex"]{flex-wrap:wrap!important}}
+`}</style>
+
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>Legal & Policies</h1>
       <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 24 }}>Deemona Doctors's terms, policies and agreements</p>
 
