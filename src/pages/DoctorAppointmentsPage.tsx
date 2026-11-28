@@ -11,7 +11,7 @@ const STATUS_STYLE: Record<string, {bg:string;color:string}> = {
   cancelled: {bg:'#FEF2F2',color:'#991B1B'},
 };
 
-export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescription }: { onChat?: (id: string, patientName?: string) => void; onVideo?: (id: string, patientName?: string) => void; onWritePrescription?: (appointmentId: string, patientName?: string) => void }) {
+export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescription, onCare }: { onCare?: (id: string, tab?: string) => void; onChat?: (id: string, patientName?: string) => void; onVideo?: (id: string, patientName?: string) => void; onWritePrescription?: (appointmentId: string, patientName?: string) => void }) {
   const [tab, setTab] = useState<'upcoming'|'past'>('upcoming');
   const [viewingHistory, setViewingHistory] = useState<any>(null);
   const [viewingPatient, setViewingPatient] = useState<any>(null);
@@ -347,6 +347,24 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
                       </div>
                     </div>
 
+                    {onCare && (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                        <button onClick={() => onCare(item.id, 'summary')} style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                          border: `1.5px solid ${item.assessment_urgent ? '#DC2626' : item.has_assessment ? '#16A34A' : 'var(--border)'}`,
+                          background: item.assessment_urgent ? '#FEF2F2' : item.has_assessment ? '#F0FDF4' : '#fff',
+                          color: item.assessment_urgent ? '#B91C1C' : item.has_assessment ? '#166534' : 'var(--text-muted)' }}>
+                          {item.assessment_urgent ? '⚠ Warning signs reported' : item.has_assessment ? '📝 Pre-consultation form' : '📝 No pre-consultation form yet'}
+                        </button>
+                        {['confirmed', 'ongoing', 'completed'].includes(item.status) && (
+                          <button onClick={() => onCare(item.id, 'plan')} style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                            border: `1.5px solid ${item.has_care_plan ? '#0A7B6C' : '#F59E0B'}`, background: item.has_care_plan ? '#ECFDF5' : '#FFFBEB', color: item.has_care_plan ? '#0A7B6C' : '#92400E' }}>
+                            {item.has_care_plan ? '❤ Care plan sent' : '❤ Write care plan'}
+                          </button>
+                        )}
+                        <button onClick={() => onCare(item.id, 'timeline')} style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: '1.5px solid var(--border)', background: '#fff', color: 'var(--text-secondary)' }}>🕘 History</button>
+                      </div>
+                    )}
+
                     <div style={{ display: 'flex', gap: 16, marginBottom: isUpcoming ? 12 : 0, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>📅 {item.appt_date?.slice(0,10)}</span>
                       <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>🕐 {item.appt_time?.slice(0,5)}</span>
@@ -400,7 +418,6 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
         </div>
       )}
     </div>
-  );
     </>
   );
 }

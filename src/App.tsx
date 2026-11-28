@@ -14,6 +14,9 @@ import DoctorVerificationPage from './pages/DoctorVerificationPage';
 import DoctorAppointmentsPage from './pages/DoctorAppointmentsPage';
 import PrescriptionsPage from './pages/PrescriptionsPage';
 import WritePrescriptionPage from './pages/WritePrescriptionPage';
+import MedicinesPage from './pages/MedicinesPage';
+import TimelinePage from './pages/TimelinePage';
+import CareSheet from './components/CareSheet';
 import SymptomSearch from './pages/SymptomSearch';
 import ChatPage from './pages/ChatPage';
 import VideoCallPage from './pages/VideoCallPage';
@@ -59,7 +62,8 @@ function AppContent() {
       s.on('connect', () => console.log('[Presence] Socket connected, role:', user.role));
       s.on('connect_error', (err: any) => console.log('[Presence] Socket error:', err.message));
       // Doctor: listen for incoming instant consultation requests
-      s.on('instant_consult_incoming', (data: { appointmentId: string; patientName: string; consultType?: string; escalated?: boolean }) => {
+      s.on('assessment_red_flag', (d: any) => setRedFlag(d));
+    s.on('instant_consult_incoming', (data: { appointmentId: string; patientName: string; consultType?: string; escalated?: boolean }) => {
         console.log('[Presence] Incoming instant request:', data);
         setIncomingRequest(data);
       });
@@ -145,6 +149,8 @@ function AppContent() {
   const [chatAppointment, setChatAppointment] = useState<{id:string;doctorName?:string} | null>(null);
   const [videoCall, setVideoCall] = useState<{id:string;doctorName?:string;patientName?:string} | null>(null);
   const [writePrescription, setWritePrescription] = useState<{appointmentId:string;patientName?:string} | null>(null);
+  const [careSheet, setCareSheet] = useState<{ id: string; tab?: string } | null>(null);
+  const [redFlag, setRedFlag] = useState<{ appointmentId: string; patientName?: string; flags: string[] } | null>(null);
   const [legalSlug, setLegalSlug] = useState<string | null>(null); // legal routing v2
   const [viewingDoctorId, setViewingDoctorId] = useState<string | null>(null);
   const [instantConsultRequest, setInstantConsultRequest] = useState<any>(null);
@@ -233,6 +239,7 @@ function AppContent() {
         doctorId={bookingDoctorId}
         onBack={() => setBookingDoctorId(null)}
         onSuccess={() => { setBookingDoctorId(null); setNav({ path: '/appointments' }); }}
+        onForm={id => { setBookingDoctorId(null); setNav({ path: '/appointments' }); setCareSheet({ id, tab: 'form' }); }}
       />;
     }
 
@@ -243,7 +250,7 @@ function AppContent() {
     if (user.role === 'doctor') {
       switch (path) {
         case '/dashboard':    return <DoctorDashboard onNav={onNav} />;
-        case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
+        case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
         case '/questions':    return <DoctorQuestionsPage />;
       case '/verification':  return <DoctorVerificationPage />;
       case '/earnings':      return <div className="page-bg" style={{ padding:'28px 0' }}><DoctorEarningsDashboard /></div>;
@@ -267,9 +274,11 @@ function AppContent() {
       case '/agent':       return <AgentDashboard />;
       case '/agent/join':  return <AgentOnboarding onSuccess={() => onNav('/agent')} />;
       case '/doctors':      return <DoctorSearch initial={state} onBook={id => setBookingDoctorId(id)} onViewProfile={id => setViewingDoctorId(id)} onNav={onNav} />;
-      case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
+      case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
       case '/ask':          return <AskDoctorPage onNav={onNav} />;
       case '/prescriptions': return <PrescriptionsPage />;
+      case '/medicines':     return <MedicinesPage />;
+      case '/timeline':      return <TimelinePage onOpenAppointment={id => setCareSheet({ id })} />;
       case '/records':       return <MedicalRecordsPage />;
       case '/history':       return <MedicalHistoryPage />;
       case '/symptom':       return <SymptomSearch onBook={id => setBookingDoctorId(id)} />;
@@ -300,6 +309,18 @@ function AppContent() {
                 Decline — pass to another doctor
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {careSheet && <CareSheet appointmentId={careSheet.id} initialTab={careSheet.tab} onClose={() => setCareSheet(null)}
+        onPrescribe={user?.role === 'doctor' ? (id, name) => setWritePrescription({ appointmentId: id, patientName: name }) : undefined} />}
+      {redFlag && user?.role === 'doctor' && (
+        <div style={{ position:'fixed', top:16, right:16, zIndex:9998, maxWidth:380, background:'#fff', border:'2px solid #DC2626', borderRadius:14, padding:16, boxShadow:'0 20px 40px rgba(0,0,0,.2)' }}>
+          <div style={{ fontWeight:800, color:'#B91C1C', marginBottom:4 }}>⚠ Warning signs from {redFlag.patientName || 'a patient'}</div>
+          <div style={{ fontSize:13, color:'#7F1D1D', marginBottom:10 }}>{redFlag.flags.join('; ')}. They were advised to call 112.</div>
+          <div style={{ display:'flex', gap:8 }}>
+            <button onClick={() => { setCareSheet({ id: redFlag.appointmentId }); setRedFlag(null); }} style={{ padding:'8px 12px', borderRadius:9, border:'none', background:'#DC2626', color:'#fff', fontWeight:700, cursor:'pointer' }}>Open</button>
+            <button onClick={() => setRedFlag(null)} style={{ padding:'8px 12px', borderRadius:9, border:'1px solid #E5E7EB', background:'#fff', cursor:'pointer' }}>Dismiss</button>
           </div>
         </div>
       )}

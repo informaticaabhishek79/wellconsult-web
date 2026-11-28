@@ -15,8 +15,9 @@ const STATUS_STYLE: Record<string, {bg:string;color:string}> = {
   no_show:   {bg:'#F9FAFB',color:'#374151'},
 };
 
-export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
+export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCare }: {
   onNav?: (path: string, state?: any) => void;
+  onCare?: (id: string, tab?: string) => void;
   onBook: () => void;
   onChat?: (id: string, doctorName?: string) => void;
   onVideo?: (id: string, doctorName?: string) => void;
@@ -206,6 +207,13 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
                         </div>
                       )}
 
+                      {isUpcoming && onCare && (
+                        <div onClick={() => onCare(item.id, 'form')} style={{ cursor:'pointer', marginBottom:10, padding:'9px 12px', borderRadius:12, fontSize:13,
+                          background: item.has_assessment ? '#F0FDF4' : '#FFFBEB', border:`1px solid ${item.has_assessment ? '#BBF7D0' : '#FDE68A'}`, color: item.has_assessment ? '#166534' : '#92400E' }}>
+                          {item.has_assessment ? '✓ Pre-consultation form sent to the doctor · tap to update' : '📝 Fill the 2-minute pre-consultation form so your doctor is prepared →'}
+                        </div>
+                      )}
+
                       {isUpcoming && (
                         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                           {item.status==='pending_payment' && (
@@ -238,6 +246,11 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
 
                       {!isUpcoming && (
                         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                          {onCare && item.status!=='cancelled' && (
+                            <button onClick={() => onCare(item.id, item.has_care_plan ? 'plan' : 'rx')} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'none', background: item.has_care_plan ? '#0A7B6C' : 'var(--bg)', color: item.has_care_plan ? '#fff' : 'var(--text-secondary)', fontSize:12, fontWeight:700, cursor:'pointer' }}>
+                              {item.has_care_plan ? '❤ Care plan' : '📄 Details'}
+                            </button>
+                          )}
                           {item.status==='completed' && (
                             <>
                               <button onClick={onBook} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:600, cursor:'pointer' }}>

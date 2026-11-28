@@ -60,6 +60,8 @@ export default function AdminPayments() {
               ['tax_pct', 'Tax on consultation (%)'], ['patient_full_refund_hours', 'Full refund if patient cancels at least (hours before)'],
               ['slot_hold_minutes', 'Time to pay before slot is released (min)'], ['instant_sla_minutes', 'Instant response promise (min)'],
               ['instant_escalate_minutes', 'Pass to another doctor after (min)'],
+              ['gold_video_credits', 'Gold: free video consultations / month'], ['gold_chat_credits', 'Gold: free chat consultations / month'],
+              ['diamond_video_credits', 'Diamond: free video consultations / month'], ['diamond_chat_credits', 'Diamond: free chat consultations / month'],
             ].map(([k, label]) => (
               <label key={k} style={{ fontSize: 12.5, color: '#64748B' }}>{label}
                 <input type="number" value={form[k]} onChange={e => setForm({ ...form, [k]: e.target.value })} style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 14 }} />
@@ -67,7 +69,7 @@ export default function AdminPayments() {
             ))}
           </div>
           <button onClick={() => run(() => api.put('/billing/admin/settings', form), 'Payment rules saved.')} style={{ ...btn, marginTop: 12, background: '#0A7B6C', color: '#fff', border: 'none', padding: '9px 16px' }}>Save rules</button>
-          <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 8 }}>Ask your CA whether tax applies to your consultations before setting a tax rate.</div>
+          <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 8 }}>Ask your CA whether tax applies to your consultations before setting a tax rate. Free plan consultations are paid to the doctor by Deemona (fee minus commission); the Plans page updates automatically.</div>
         </div>
       )}
 

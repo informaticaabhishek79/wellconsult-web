@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck, Users, Wallet, FileText, ShieldCheck, LogOut } from 'lucide-react';
+import { Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck, Users, Wallet, FileText, ShieldCheck, LogOut, Clock, Activity } from 'lucide-react';
 import { useAuth } from '../store';
 
 const NAV_PATIENT = [
@@ -11,6 +11,8 @@ const NAV_PATIENT = [
   { Icon:Search, label:'Symptom search', path:'/symptom' },
   { Icon:MessageCircle, label:'Ask a Doctor',   path:'/ask' },
   { Icon:Pill, label:'Prescriptions',  path:'/prescriptions' },
+  { Icon:Clock, label:'Medicines',      path:'/medicines' },
+  { Icon:Activity, label:'Health Timeline', path:'/timeline' },
   { Icon:FolderOpen, label:'My Records',     path:'/records' },
   { Icon:ClipboardList, label:'Medical History', path:'/history' },
   { Icon:User, label:'Profile',        path:'/profile' },

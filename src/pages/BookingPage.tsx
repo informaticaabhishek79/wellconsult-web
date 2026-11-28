@@ -14,7 +14,7 @@ const TIMES  = ['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30',
 function pad(n: number) { return String(n).padStart(2,'0'); }
 function fmt(y: number, m: number, d: number) { return `${y}-${pad(m+1)}-${pad(d)}`; }
 
-export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId: string; onBack: () => void; onSuccess: () => void }) {
+export default function BookingPage({ doctorId, onBack, onSuccess, onForm }: { doctorId: string; onBack: () => void; onSuccess: () => void; onForm?: (appointmentId: string) => void }) {
   const now      = new Date();
   const todayStr = fmt(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -26,6 +26,7 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
   const isEmergency = false; // emergency booking removed: emergencies go to 112 / in-person care
   const [loading, setLoading] = useState(false);
   const [booked, setBooked] = useState(false);
+  const [apptId, setApptId] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
 
   const { data: doctor } = useQuery({
@@ -70,6 +71,7 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
         consult_type: consultType,
       });
       const payment = data.data?.payment;
+      setApptId(data.data?.appointment_id || null);
       if (payment?.required) {
         if (payment.error) { setMsg(`${payment.error} Your slot is held for 15 minutes — you can pay from My Appointments.`); return; }
         const r = await payWithRazorpay(payment);
@@ -104,6 +106,11 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
         <p style={{ fontSize: 13, color: 'var(--primary)', marginBottom: 24 }}>
           The doctor will confirm your appointment. You'll get an email, and it shows under My Appointments.
         </p>
+        {apptId && onForm && (
+          <button onClick={() => onForm(apptId)} style={{ width: '100%', padding: '12px', borderRadius: 'var(--r-md)', background: '#FFFBEB', color: '#92400E', border: '1.5px solid #FDE68A', fontSize: 14.5, fontWeight: 700, cursor: 'pointer', marginBottom: 10 }}>
+            📝 Tell the doctor about your problem now (2 min)
+          </button>
+        )}
         <button onClick={onSuccess} style={{
           width: '100%', padding: '12px', borderRadius: 'var(--r-md)',
           background: 'var(--primary)', color: '#fff', border: 'none',
@@ -188,7 +195,7 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
           {quote && quote.total_paise > 0 && (
             <div style={{ background:'var(--primary-light)', borderRadius:'var(--r-lg)', padding:14, border:'1px solid #A7D9D3', fontSize:13, color:'var(--text-secondary)' }}>
               <div style={{ display:'flex', justifyContent:'space-between' }}><span style={{ textTransform:'capitalize' }}>{selType} consultation</span><span>{rupees(quote.fee_paise)}</span></div>
-              {quote.discount_paise > 0 && <div style={{ display:'flex', justifyContent:'space-between', color:'#15803D' }}><span style={{ textTransform:'capitalize' }}>{quote.plan} plan −{quote.discount_pct}%</span><span>−{rupees(quote.discount_paise)}</span></div>}
+              {quote.discount_paise > 0 && <div style={{ display:'flex', justifyContent:'space-between', color:'#15803D' }}><span style={{ textTransform:'capitalize' }}>{quote.credit_applied ? `Free with ${quote.plan} plan (${quote.credits_left} left this month)` : `${quote.plan} plan −${quote.discount_pct}%`}</span><span>−{rupees(quote.discount_paise)}</span></div>}
               {quote.tax_paise > 0 && <div style={{ display:'flex', justifyContent:'space-between' }}><span>Tax ({quote.tax_pct}%)</span><span>{rupees(quote.tax_paise)}</span></div>}
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginTop:6, paddingTop:6, borderTop:'1px solid #A7D9D3' }}>
                 <span style={{ fontWeight:700, color:'var(--text-primary)' }}>{quote.payments_enabled ? 'You pay now' : 'Consultation fee'}</span>

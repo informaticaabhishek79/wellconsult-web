@@ -99,7 +99,7 @@ export default function OnlineDoctors({ onBook, onChat, onVideo }: { onBook: (do
             {quote ? (
               <div style={{ fontSize:13, color:'var(--text-secondary)', background:'var(--bg)', borderRadius:10, padding:12, marginBottom:12 }}>
                 <div style={{ display:'flex', justifyContent:'space-between' }}><span>Consultation fee</span><span>{rupees(quote.fee_paise)}</span></div>
-                {quote.discount_paise > 0 && <div style={{ display:'flex', justifyContent:'space-between', color:'#15803D' }}><span style={{ textTransform:'capitalize' }}>{quote.plan} plan −{quote.discount_pct}%</span><span>−{rupees(quote.discount_paise)}</span></div>}
+                {quote.discount_paise > 0 && <div style={{ display:'flex', justifyContent:'space-between', color:'#15803D' }}><span style={{ textTransform:'capitalize' }}>{quote.credit_applied ? `Free with ${quote.plan} plan` : `${quote.plan} plan −${quote.discount_pct}%`}</span><span>−{rupees(quote.discount_paise)}</span></div>}
                 {quote.tax_paise > 0 && <div style={{ display:'flex', justifyContent:'space-between' }}><span>Tax</span><span>{rupees(quote.tax_paise)}</span></div>}
                 <div style={{ display:'flex', justifyContent:'space-between', fontWeight:800, color:'var(--text-primary)', marginTop:4 }}><span>Total</span><span>{rupees(quote.total_paise)}</span></div>
               </div>

@@ -24,6 +24,13 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [allergyWarnings, setAllergyWarnings] = useState<{ medicine: string; allergy: string; reason: string }[]>([]);
+  const [overrideReason, setOverrideReason] = useState('');
+  const { data: ctx } = useQuery({
+    queryKey: ['rx-ctx', appointmentId],
+    queryFn: async () => (await api.get(`/clinical/appointments/${appointmentId}`)).data.data,
+    retry: false,
+  });
 
   const addItem = () => setItems(prev => [...prev, { ...BLANK_ITEM }]);
   const removeItem = (i: number) => setItems(prev => prev.filter((_, idx) => idx !== i));
@@ -31,7 +38,7 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
     setItems(prev => prev.map((item, idx) => idx === i ? { ...item, [field]: value } : item));
   };
 
-  const handleSave = async () => {
+  const handleSave = async (override = false) => {
     const validItems = items.filter(item => item.medicine_name.trim());
     if (!validItems.length) { alert('Please add at least one medicine.'); return; }
 
@@ -40,6 +47,7 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
       await api.post('/prescriptions', {
         appointment_id: appointmentId,
         medical_system: medSystem,
+        ...(override ? { allergy_acknowledged: true, allergy_override_reason: overrideReason.trim() } : {}),
         notes: notes.trim() || undefined,
         items: validItems.map(item => ({
           medicine_name: item.medicine_name.trim(),
@@ -53,7 +61,9 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
       setSuccess(true);
       setTimeout(() => { setSuccess(false); onDone(); }, 2000);
     } catch (err: any) {
-      alert(err.response?.data?.error?.message || 'Failed to save prescription.');
+      const e = err.response?.data?.error;
+      if (e?.code === 'ALLERGY_WARNING' || e?.code === 'REASON_REQUIRED') { setAllergyWarnings(e.details?.warnings || []); if (e.code === 'REASON_REQUIRED') alert(e.message); return; }
+      alert(e?.message || 'Failed to save prescription.');
     } finally {
       setSaving(false);
     }
@@ -64,7 +74,7 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
       <div style={{ maxWidth: 500, margin: '80px auto', padding: 40, background: '#fff', borderRadius: 'var(--r-xl)', border: '1px solid var(--border)', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }}>
         <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>Prescription Saved!</h2>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>The patient can view it in their Prescriptions tab.</p>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>The patient can view it in Prescriptions, and dose reminders are set up in their Medicines page.</p>
       </div>
     );
   }
@@ -77,6 +87,13 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>Write Prescription</h1>
           {patientName && <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 3 }}>for {patientName}</p>}
         </div>
+      </div>
+
+      <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 12, fontSize: 13.5,
+        background: ctx?.allergies?.length ? '#FEF2F2' : '#F0FDF4', color: ctx?.allergies?.length ? '#991B1B' : '#166534',
+        border: `1px solid ${ctx?.allergies?.length ? '#FCA5A5' : '#BBF7D0'}` }}>
+        {ctx?.allergies?.length ? <>⚠ <b>Recorded allergies:</b> {ctx.allergies.join(', ')}</> : <>No allergies recorded for this patient. Confirm with them before prescribing.</>}
+        {ctx?.assessment?.current_medicines && <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}><b>Currently taking:</b> {ctx.assessment.current_medicines}</div>}
       </div>
 
       <div style={{ background: '#fff', borderRadius: 'var(--r-xl)', border: '1px solid var(--border)', padding: 24, boxShadow: 'var(--shadow-sm)' }}>
@@ -156,11 +173,22 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
             style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--r-md)', border: '1.5px solid var(--border)', fontSize: 14, outline: 'none', resize: 'vertical' as any, fontFamily: 'var(--font-body)', boxSizing: 'border-box' as any }}/>
         </div>
 
+        {allergyWarnings.length > 0 && (
+          <div style={{ marginBottom: 16, padding: 14, borderRadius: 12, background: '#FEF2F2', border: '1.5px solid #FCA5A5' }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: '#991B1B', marginBottom: 6 }}>⚠ Allergy warning: not saved yet</div>
+            {allergyWarnings.map((w, i) => <div key={i} style={{ fontSize: 13, color: '#7F1D1D', marginBottom: 3 }}>• {w.reason}</div>)}
+            <div style={{ fontSize: 12.5, color: '#7F1D1D', margin: '8px 0 6px' }}>Change the medicine, or give your clinical reason to prescribe anyway (recorded).</div>
+            <textarea value={overrideReason} onChange={e => setOverrideReason(e.target.value)} rows={2} placeholder="e.g. Patient reports only mild rash years ago; benefit outweighs risk; advised to stop if rash appears"
+              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #FCA5A5', fontSize: 13, boxSizing: 'border-box' as any, fontFamily: 'var(--font-body)' }} />
+            <button disabled={!overrideReason.trim() || saving} onClick={() => handleSave(true)} style={{ marginTop: 8, padding: '8px 14px', borderRadius: 8, border: 'none', background: overrideReason.trim() ? '#B91C1C' : '#FCA5A5', color: '#fff', fontWeight: 700, fontSize: 13, cursor: overrideReason.trim() ? 'pointer' : 'not-allowed' }}>Prescribe anyway</button>
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={onDone} style={{ padding: '11px 20px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', fontSize: 14, cursor: 'pointer', color: 'var(--text-secondary)' }}>
             Cancel
           </button>
-          <button onClick={handleSave} disabled={saving} style={{
+          <button onClick={() => handleSave(false)} disabled={saving} style={{
             flex: 1, padding: '11px', borderRadius: 'var(--r-md)', border: 'none',
             background: saving ? 'var(--border)' : 'var(--primary)',
             color: saving ? 'var(--text-muted)' : '#fff',
