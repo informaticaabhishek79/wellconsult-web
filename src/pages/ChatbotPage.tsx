@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store';
 import { api } from '../api';
+import { payWithRazorpay, rupees } from '../utils/checkout';
 
 interface Card {
   type: 'doctors' | 'slots' | 'booking_proposal' | 'emergency';
@@ -166,8 +167,18 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
     try {
       const { data } = await api.post('/chatbot/confirm-booking', { proposal_id: id });
       const r = data.data;
+      if (r.payment?.required) {
+        const pay = r.payment.error ? { outcome: 'failed', message: r.payment.error } as any : await payWithRazorpay(r.payment);
+        if (pay.outcome !== 'paid') {
+          setBookingState(p => ({ ...p, [id]: 'error' }));
+          const why = pay.outcome === 'dismissed' ? 'Payment was not completed.' : pay.message;
+          setMessages(prev => [...prev, { id: Date.now().toString(), role: 'assistant', text: `${why} Your slot with ${r.doctor_name} is held for 15 minutes — you can pay from My Appointments.`, timestamp: new Date(), actions: ['appointments'] }]);
+          return;
+        }
+      }
       setBookingState(p => ({ ...p, [id]: 'done' }));
-      const t = `✅ Booked! Your ${r.consult_type} consultation with ${r.doctor_name} is set for ${r.appt_date} at ${r.appt_time}. A confirmation email is on its way. You can see it under Appointments.`;
+      const paidLine = r.payment?.required ? ` Payment of ${rupees(r.quote?.total_paise)} received.` : '';
+      const t = `✅ Booked!${paidLine} Your ${r.consult_type} consultation with ${r.doctor_name} is set for ${r.appt_date} at ${r.appt_time}. The doctor will confirm it, and you can see it under Appointments.`;
       setMessages(prev => [...prev, { id: Date.now().toString(), role: 'assistant', text: t, timestamp: new Date(), actions: ['appointments'] }]);
       speak(`Your appointment with ${r.doctor_name} is booked.`);
     } catch (err: any) {

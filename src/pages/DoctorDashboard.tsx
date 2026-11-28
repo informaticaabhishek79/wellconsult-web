@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../store';
 import { Calendar, CalendarClock, Users, Star, UserCog, Clock, ChevronRight, Stethoscope } from 'lucide-react';
 import { Person } from '../components/Illustrations';
+import InstantRequestsPanel from '../components/InstantRequestsPanel';
 
 export default function DoctorDashboard({ onNav }: { onNav: (path: string) => void }) {
   const { user } = useAuth();
@@ -76,6 +77,8 @@ export default function DoctorDashboard({ onNav }: { onNav: (path: string) => vo
           </div>
         </div>
       </section>
+
+      <InstantRequestsPanel onAccepted={() => onNav('/appointments')} />
 
       {/* Stats */}
       <div className="dd-stats" style={{ marginBottom: 28 }}>

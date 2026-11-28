@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useState } from 'react';
+import { rupees } from '../utils/checkout';
 
 export default function DoctorEarningsDashboard() {
   const [period, setPeriod] = useState<'week'|'month'|'year'>('month');
@@ -21,15 +22,21 @@ export default function DoctorEarningsDashboard() {
     },
   });
 
+  const { data: balance } = useQuery({
+    queryKey: ['doctor-balance'],
+    queryFn: async () => (await api.get('/billing/doctor/balance')).data.data,
+  });
+
   if (isLoading) return <div style={{ padding:40, textAlign:'center', color:'var(--text-muted)' }}>Loading earnings...</div>;
 
-  const totalEarnings = parseFloat(stats?.total_earnings || 0);
-  const pendingEarnings = parseFloat(stats?.pending_earnings || 0);
+  // All amounts from the server are in paise; net figures already have the accepted commission removed.
+  const netEarnings = Number(stats?.total_earnings || 0);
+  const grossEarnings = Number(stats?.gross_earnings || 0);
+  const commission = Number(stats?.platform_commission || 0);
+  const pendingEarnings = Number(stats?.pending_earnings || 0);
   const totalConsultations = parseInt(stats?.total_consultations || 0);
   const completedConsultations = parseInt(stats?.completed_consultations || 0);
   const avgRating = stats?.avg_rating || 0;
-  const platformFee = totalEarnings * 0.10;
-  const netEarnings = totalEarnings - platformFee;
 
   return (
     <div style={{ fontFamily:'var(--font-body)', maxWidth:900, margin:'0 auto', padding:'0 16px' }}>
@@ -53,11 +60,11 @@ export default function DoctorEarningsDashboard() {
       {/* Main earnings card */}
       <div style={{ background:'linear-gradient(135deg, var(--primary) 0%, #0E9E8A 100%)', borderRadius:'var(--r-xl)', padding:'28px 32px', marginBottom:20, color:'#fff' }}>
         <div style={{ fontSize:13, opacity:0.8, marginBottom:8 }}>Net Earnings ({period === 'week' ? 'This Week' : period === 'month' ? 'This Month' : 'This Year'})</div>
-        <div style={{ fontSize:48, fontWeight:800, marginBottom:4 }}>₹{netEarnings.toFixed(0)}</div>
+        <div style={{ fontSize:48, fontWeight:800, marginBottom:4 }}>{rupees(netEarnings)}</div>
         <div style={{ display:'flex', gap:20, flexWrap:'wrap' }}>
-          <div style={{ fontSize:13, opacity:0.8 }}>Gross: ₹{totalEarnings.toFixed(0)}</div>
-          <div style={{ fontSize:13, opacity:0.8 }}>Platform fee (10%): -₹{platformFee.toFixed(0)}</div>
-          {pendingEarnings > 0 && <div style={{ fontSize:13, opacity:0.8 }}>Pending: ₹{pendingEarnings.toFixed(0)}</div>}
+          <div style={{ fontSize:13, opacity:0.8 }}>Gross fees: {rupees(grossEarnings)}</div>
+          <div style={{ fontSize:13, opacity:0.8 }}>Platform commission: −{rupees(commission)}</div>
+          {pendingEarnings > 0 && <div style={{ fontSize:13, opacity:0.8 }}>Confirmed, not yet completed: {rupees(pendingEarnings)}</div>}
         </div>
       </div>
 
@@ -67,7 +74,7 @@ export default function DoctorEarningsDashboard() {
           { label:'Total Consultations', value:totalConsultations, icon:'📅', color:'#2563EB' },
           { label:'Completed', value:completedConsultations, icon:'✅', color:'#16A34A' },
           { label:'Avg Rating', value:avgRating ? `⭐ ${parseFloat(avgRating).toFixed(1)}` : 'N/A', icon:'⭐', color:'#D97706' },
-          { label:'Avg per Session', value:totalConsultations > 0 ? `₹${(totalEarnings/totalConsultations).toFixed(0)}` : '₹0', icon:'💵', color:'#7C3AED' },
+          { label:'Avg per Session', value:completedConsultations > 0 ? rupees(Math.round(netEarnings/completedConsultations)) : '₹0', icon:'💵', color:'#7C3AED' },
         ].map(s => (
           <div key={s.label} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px' }}>
             <div style={{ fontSize:22, marginBottom:4 }}>{s.icon}</div>
@@ -82,18 +89,17 @@ export default function DoctorEarningsDashboard() {
         <div style={{ fontSize:14, fontWeight:700, marginBottom:12 }}>💳 Payout Information</div>
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
           <div style={{ padding:'12px', background:'#ECFDF5', borderRadius:'var(--r-md)' }}>
-            <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>Next Payout Date</div>
-            <div style={{ fontSize:15, fontWeight:700, color:'#065F46' }}>
-              {new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' })}
-            </div>
+            <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>Total earned on Deemona</div>
+            <div style={{ fontSize:15, fontWeight:700, color:'#065F46' }}>{rupees(balance?.earned_paise || 0)}</div>
           </div>
           <div style={{ padding:'12px', background:'#EFF6FF', borderRadius:'var(--r-md)' }}>
-            <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>Payout Amount</div>
-            <div style={{ fontSize:15, fontWeight:700, color:'#1D4ED8' }}>₹{netEarnings.toFixed(0)}</div>
+            <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>Balance due to you</div>
+            <div style={{ fontSize:15, fontWeight:700, color:'#1D4ED8' }}>{rupees(balance?.balance_paise || 0)}</div>
+            <div style={{ fontSize:11, color:'var(--text-muted)' }}>Paid out so far: {rupees(balance?.paid_out_paise || 0)}</div>
           </div>
         </div>
         <div style={{ marginTop:12, padding:'10px 12px', background:'#FFFBEB', borderRadius:'var(--r-md)', fontSize:12, color:'#92400E' }}>
-          ℹ️ Payouts are processed on the 1st of every month. 10% platform fee is deducted from gross earnings.
+          ℹ️ Earnings are credited when you mark a paid consultation complete. Your accepted platform commission is deducted; payouts are recorded by Deemona and shown here.
         </div>
       </div>
 
@@ -132,7 +138,7 @@ export default function DoctorEarningsDashboard() {
                   </span>
                 </div>
                 <div style={{ fontSize:13, fontWeight:700, color:'var(--primary)', textAlign:'right' }}>
-                  ₹{item.fee || 0}
+                  {rupees(item.fee || 0)}
                 </div>
               </div>
             ))}

@@ -43,7 +43,7 @@ interface NavState { path: string; state?: any; }
 function AppContent() {
   const { user } = useAuth();
   const presenceSocketRef = useRef<any>(null);
-  const [incomingRequest, setIncomingRequest] = useState<{ patientId: string; patientName: string; requestId: string } | null>(null);
+  const [incomingRequest, setIncomingRequest] = useState<{ appointmentId: string; patientName: string; consultType?: string; escalated?: boolean } | null>(null);
 
   // Connect to socket for presence tracking (doctor online status)
   useEffect(() => {
@@ -59,7 +59,7 @@ function AppContent() {
       s.on('connect', () => console.log('[Presence] Socket connected, role:', user.role));
       s.on('connect_error', (err: any) => console.log('[Presence] Socket error:', err.message));
       // Doctor: listen for incoming instant consultation requests
-      s.on('instant_consult_incoming', (data: { patientId: string; patientName: string; requestId: string }) => {
+      s.on('instant_consult_incoming', (data: { appointmentId: string; patientName: string; consultType?: string; escalated?: boolean }) => {
         console.log('[Presence] Incoming instant request:', data);
         setIncomingRequest(data);
       });
@@ -68,20 +68,20 @@ function AppContent() {
     return () => { presenceSocketRef.current?.disconnect(); presenceSocketRef.current = null; };
   }, [user?.id]);
 
-  const handleAcceptRequest = () => {
-    if (!incomingRequest || !presenceSocketRef.current) return;
-    presenceSocketRef.current.emit('instant_consult_accept', { patientId: incomingRequest.patientId });
-    setIncomingRequest(null);
+  const handleAcceptRequest = async () => {
+    if (!incomingRequest) return;
+    const req = incomingRequest; setIncomingRequest(null);
+    try {
+      await api.post(`/instant/requests/${req.appointmentId}/accept`);
+      if (req.consultType === 'video') setVideoCall({ id: req.appointmentId, patientName: req.patientName });
+      else setChatAppointment({ id: req.appointmentId, doctorName: req.patientName });
+    } catch (e: any) { alert(e?.response?.data?.error?.message || 'This request is no longer available.'); }
   };
 
-  const handleDeclineRequest = (suggestedTime?: string) => {
-    if (!incomingRequest || !presenceSocketRef.current) return;
-    presenceSocketRef.current.emit('instant_consult_decline', {
-      patientId: incomingRequest.patientId,
-      suggestedTime,
-      surgeMultiplier: 1.5,
-    });
-    setIncomingRequest(null);
+  const handleDeclineRequest = async () => {
+    if (!incomingRequest) return;
+    const req = incomingRequest; setIncomingRequest(null);
+    await api.post(`/instant/requests/${req.appointmentId}/decline`).catch(() => {});
   };
 
   // Handle Google OAuth callback at App level
@@ -246,6 +246,7 @@ function AppContent() {
         case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
         case '/questions':    return <DoctorQuestionsPage />;
       case '/verification':  return <DoctorVerificationPage />;
+      case '/earnings':      return <div className="page-bg" style={{ padding:'28px 0' }}><DoctorEarningsDashboard /></div>;
       case '/prescriptions': return <PrescriptionsPage />;
       case '/records':       return <MedicalRecordsPage />;
       case '/history':       return <MedicalHistoryPage />;
@@ -260,7 +261,7 @@ function AppContent() {
     // Patient
     switch (path) {
       case '/home':         return <PatientHome onNav={onNav} />;
-      case '/online':       return <OnlineDoctors onBook={id => { if(id) setBookingDoctorId(id); else onNav('/doctors'); }} />;
+      case '/online':       return <OnlineDoctors onBook={id => { if(id) setBookingDoctorId(id); else onNav('/doctors'); }} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
       case '/veda':        return <ChatbotPage onNav={onNav} />;
       case '/subscription': return <SubscriptionPage />;
       case '/agent':       return <AgentDashboard />;
@@ -289,17 +290,14 @@ function AppContent() {
               <strong>{incomingRequest.patientName}</strong> wants to consult with you right now
             </p>
             <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+              <div style={{ fontSize:13, color:'#92400E', background:'#FFFBEB', borderRadius:8, padding:'8px 10px' }}>Paid instant {incomingRequest.consultType || 'video'} consultation{incomingRequest.escalated ? ' (passed on from another doctor)' : ''}. Accept within the 15-minute window or it goes to another doctor / is refunded.</div>
               <button onClick={handleAcceptRequest}
                 style={{ width:'100%', padding:'12px', borderRadius:8, border:'none', background:'#22C55E', color:'#fff', fontSize:15, fontWeight:700, cursor:'pointer' }}>
                 ✅ Accept — Start Consultation
               </button>
-              <button onClick={() => { const t = prompt('Suggest a time (e.g. "Today 4:00 PM"):'); handleDeclineRequest(t || undefined); }}
-                style={{ width:'100%', padding:'12px', borderRadius:8, border:'1px solid #e5e7eb', background:'#fff', color:'#374151', fontSize:14, cursor:'pointer' }}>
-                📅 Decline — Suggest Another Time
-              </button>
-              <button onClick={() => handleDeclineRequest()}
+              <button onClick={handleDeclineRequest}
                 style={{ width:'100%', padding:'10px', borderRadius:8, border:'none', background:'#FEF2F2', color:'#DC2626', fontSize:13, cursor:'pointer' }}>
-                ❌ Decline
+                Decline — pass to another doctor
               </button>
             </div>
           </div>

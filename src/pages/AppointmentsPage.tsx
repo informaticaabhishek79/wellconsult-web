@@ -1,9 +1,12 @@
 import EmergencyNotice from '../components/EmergencyNotice';
+import { payForAppointment, rupees, REFUND_LABEL } from '../utils/checkout';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 
+const STATUS_LABEL: Record<string, string> = { pending_payment: 'Awaiting payment', booked: 'Awaiting doctor', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show', ongoing: 'Ongoing' };
 const STATUS_STYLE: Record<string, {bg:string;color:string}> = {
+  pending_payment: {bg:'#FFFBEB',color:'#92400E'},
   booked:    {bg:'#EFF6FF',color:'#1D4ED8'},
   confirmed: {bg:'#ECFDF5',color:'#065F46'},
   ongoing:   {bg:'#FFFBEB',color:'#92400E'},
@@ -33,20 +36,31 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
   });
 
   const all      = data || [];
-  const upcoming = all.filter((a: any) => ['booked','confirmed','ongoing'].includes(a.status));
+  const upcoming = all.filter((a: any) => ['booked','confirmed','ongoing'].includes(a.status) || (a.status === 'pending_payment' && a.hold_expires_at && new Date(a.hold_expires_at) > new Date()));
   const past     = all.filter((a: any) => ['completed','cancelled','no_show'].includes(a.status));
   const list     = tab === 'upcoming' ? upcoming : past;
 
-    const handleRefundAndCancel = async (id: string) => { if (!window.confirm('Cancel this appointment? If you paid, a full refund will be initiated automatically.')) return; try { await api.post('/payments/refund', { appointment_id: id, reason: 'Patient cancelled' }).catch(() => {}); await api.post('/appointments/' + id + '/cancel', { reason: 'Cancelled by patient' }); alert('Appointment cancelled. Refund (if applicable) will be processed within 5-7 business days.'); } catch (err) { alert('Failed to cancel.'); } };
   const handleCancel = async (appt: any) => {
-    if (!window.confirm(`Cancel your ${appt.consult_type} consultation with ${appt.doctor_name} on ${appt.appt_date?.slice(0,10)}?\n\nRefund processed in 3-5 business days.`)) return;
+    const policy = appt.status === 'pending_payment' ? 'You have not been charged.'
+      : appt.status === 'booked' ? 'The doctor has not confirmed yet, so any payment is refunded in full.'
+      : 'Cancelling a confirmed consultation less than 2 hours before it starts is not refundable; earlier than that, you get a full refund.';
+    if (!window.confirm(`Cancel your ${appt.consult_type} consultation with ${appt.doctor_name} on ${appt.appt_date?.slice(0,10)}?\n\n${policy}`)) return;
     try {
-      await api.patch(`/appointments/${appt.id}/cancel`, { reason: 'Cancelled by patient' });
+      const { data } = await api.patch(`/appointments/${appt.id}/cancel`, { reason: 'Cancelled by patient' });
+      const r = data.data?.refund;
+      alert(r?.status === 'pending' || r?.status === 'processed' ? `Cancelled. A refund of ${rupees(r.amount_paise)} has been started; it usually takes ${data.data.refund_eta}.`
+        : r?.status === 'failed' ? 'Cancelled. The refund could not be started yet; we will retry automatically.'
+        : data.data?.policy && r?.status === 'none' ? `Cancelled. ${data.data.policy}.` : 'Cancelled.');
     } catch (err: any) {
-      const e = err.response?.data?.error?.message || '';
-      if (e) { alert(e); return; }
+      alert(err.response?.data?.error?.message || 'Could not cancel. Please try again.'); return;
     }
     window.location.reload();
+  };
+
+  const handlePay = async (appt: any) => {
+    const r = await payForAppointment(appt.id);
+    if (r.outcome === 'paid') { alert('Payment received. Your appointment is booked.'); window.location.reload(); }
+    else if (r.outcome === 'failed') alert(r.message);
   };
 
   const handleReschedule = async (appt: any) => {
@@ -148,7 +162,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
             {list.map((item: any) => {
               const ss = STATUS_STYLE[item.status] || STATUS_STYLE.booked;
-              const canCancel     = ['booked','confirmed'].includes(item.status);
+              const canCancel     = ['pending_payment','booked','confirmed'].includes(item.status);
               const canReschedule = item.status === 'booked';
               const isUpcoming    = tab === 'upcoming';
 
@@ -170,7 +184,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
                           </div>
                         </div>
                         <div style={{ padding:'3px 10px', borderRadius:'var(--r-full)', background:ss.bg, color:ss.color, fontSize:11, fontWeight:700, textTransform:'capitalize', whiteSpace:'nowrap' }}>
-                          {item.status}
+                          {STATUS_LABEL[item.status] || item.status}
                         </div>
                       </div>
 
@@ -182,8 +196,23 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
                         </span>
                       </div>
 
+                      {(item.amount_paise > 0 || item.refund_status) && (
+                        <div style={{ fontSize:12.5, marginBottom:10, color: item.refund_status === 'failed' ? '#B45309' : 'var(--text-secondary)' }}>
+                          {item.status === 'pending_payment'
+                            ? <>💳 {rupees(item.amount_paise)} to pay · slot held until {new Date(item.hold_expires_at).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' })}</>
+                            : item.refund_status
+                              ? <>↩ {REFUND_LABEL[item.refund_status] || item.refund_status}{item.refund_amount ? ` · ${rupees(item.refund_amount)}` : ''}</>
+                              : item.payment_status === 'paid' ? <>✓ Paid {rupees(item.amount_paise)}</> : null}
+                        </div>
+                      )}
+
                       {isUpcoming && (
                         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                          {item.status==='pending_payment' && (
+                            <button onClick={() => handlePay(item)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', background:'var(--primary)', color:'#fff', border:'none', fontSize:12, fontWeight:700, cursor:'pointer' }}>
+                              💳 Pay {rupees(item.amount_paise)}
+                            </button>
+                          )}
                           {(item.status==='confirmed'||item.status==='booked') && onChat && (
                             <button onClick={() => onChat(item.id, item.doctor_name)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', background:'#2563EB', color:'#fff', border:'none', fontSize:12, fontWeight:600, cursor:'pointer' }}>
                               💬 Chat
