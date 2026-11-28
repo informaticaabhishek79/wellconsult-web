@@ -83,7 +83,22 @@ export default function DoctorManagementAdmin() {
   };
 
   return (
-    <div style={{ fontFamily:'var(--font-body)' }}>
+    <div className="dd-redesign" style={{ fontFamily:'var(--font-body)' }}>
+<style>{`
+.dd-redesign{--dd-ink:#151d40;--dd-muted:#7b83a1;--dd-line:#e7e9f5;--dd-violet:#7057e8;--dd-blue:#4569e9;color:var(--dd-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
+.dd-redesign h1,.dd-redesign h2,.dd-redesign h3{color:#171f43!important;letter-spacing:-.35px}
+.dd-redesign input:not([type=checkbox]):not([type=radio]):not(.dd-search),.dd-redesign textarea,.dd-redesign select{border-radius:11px!important;border-color:#e2e5f2!important;padding:11px 13px!important}
+.dd-redesign button{transition:all .18s ease}
+.dd-redesign button:not(:disabled):hover{filter:brightness(1.04);transform:translateY(-1px)}
+.dd-redesign .dd-search{padding-left:38px!important;border-radius:11px!important;border-color:#e2e5f2!important}.dd-photo-hero{position:relative;overflow:hidden;min-height:176px;border-radius:22px;margin:0 0 24px;padding:26px 30px;display:flex;align-items:center;color:white;background-position:center;background-size:cover}
+.dd-photo-hero h1{color:#fff!important;font-size:26px!important;margin:0 0 8px!important}
+.dd-photo-hero p{color:#e0e2ff!important;font-size:13px;max-width:560px;line-height:1.6;margin:0}
+.dd-photo-hero .dd-eyebrow{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5ff;font-weight:800;margin-bottom:9px}
+.dd-photo-hero-content{position:relative;z-index:1;max-width:650px}
+@media(max-width:650px){.dd-redesign .dd-search{padding-left:38px!important;border-radius:11px!important;border-color:#e2e5f2!important}.dd-photo-hero{padding:22px 19px;min-height:150px}.dd-photo-hero h1{font-size:22px!important}}
+`}</style>
+<div className="dd-photo-hero" style={{backgroundImage:"linear-gradient(100deg,rgba(15,23,56,.97),rgba(40,39,103,.88) 54%,rgba(76,64,165,.45)),url('https://images.unsplash.com/photo-1551601651-2a8555f1a136?auto=format&fit=crop&w=1100&q=85')"}}><div className="dd-photo-hero-content"><div className="dd-eyebrow">Deemona Doctors · Trust & safety</div><h1>Practitioner management</h1><p>Review practitioner profiles, manage verification status and maintain a trusted care network.</p></div></div>
+
       {caseDoctor && <DoctorCaseManager doctor={caseDoctor} onClose={() => setCaseDoctor(null)} />}
       <h2 style={{ fontFamily:'var(--font-display)', fontSize:22, fontWeight:700, marginBottom:20 }}>Doctor Management</h2>
 
@@ -107,7 +122,7 @@ export default function DoctorManagementAdmin() {
       <div style={{ display:'flex', gap:10, marginBottom:16 }}>
         <div style={{ position:'relative', flex:1 }}>
           <span style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)', fontSize:14, color:'var(--text-muted)' }}>🔍</span>
-          <input placeholder="Search by name or email..." value={search} onChange={e => setSearch(e.target.value)}
+          <input className="dd-search" placeholder="Search by name or email..." value={search} onChange={e => setSearch(e.target.value)}
             style={{ width:'100%', padding:'9px 12px 9px 36px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', boxSizing:'border-box' as any }}/>
         </div>
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}

@@ -39,7 +39,21 @@ export default function DoctorEarningsDashboard() {
   const avgRating = stats?.avg_rating || 0;
 
   return (
-    <div style={{ fontFamily:'var(--font-body)', maxWidth:900, margin:'0 auto', padding:'0 16px' }}>
+    <div className="dd-redesign" style={{ fontFamily:'var(--font-body)', maxWidth:900, margin:'0 auto', padding:'0 16px' }}>
+<style>{`
+.dd-redesign{--dd-ink:#151d40;--dd-muted:#7b83a1;--dd-line:#e7e9f5;--dd-violet:#7057e8;--dd-blue:#4569e9;color:var(--dd-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
+.dd-redesign h1,.dd-redesign h2,.dd-redesign h3{color:#171f43!important;letter-spacing:-.35px}
+.dd-redesign input:not([type=checkbox]):not([type=radio]),.dd-redesign textarea,.dd-redesign select{border-radius:11px!important;border-color:#e2e5f2!important;padding:11px 13px!important}
+.dd-redesign button{transition:all .18s ease}
+.dd-redesign button:not(:disabled):hover{filter:brightness(1.04);transform:translateY(-1px)}
+.dd-redesign .dd-search{padding-left:38px!important}.dd-photo-hero{position:relative;overflow:hidden;min-height:176px;border-radius:22px;margin:0 0 24px;padding:26px 30px;display:flex;align-items:center;color:white;background-position:center;background-size:cover}
+.dd-photo-hero h1{color:#fff!important;font-size:26px!important;margin:0 0 8px!important}
+.dd-photo-hero p{color:#e0e2ff!important;font-size:13px;max-width:560px;line-height:1.6;margin:0}
+.dd-photo-hero .dd-eyebrow{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5ff;font-weight:800;margin-bottom:9px}
+.dd-photo-hero-content{position:relative;z-index:1;max-width:650px}
+@media(max-width:650px){.de-stats{grid-template-columns:repeat(2,1fr)!important}.de-row{grid-template-columns:1fr 58px 84px 64px!important;gap:8px!important}.dd-redesign .dd-search{padding-left:38px!important}.dd-photo-hero{padding:22px 19px;min-height:150px}.dd-photo-hero h1{font-size:22px!important}}
+`}</style>
+      <div className="dd-photo-hero" style={{backgroundImage:"linear-gradient(100deg,rgba(15,23,56,.97),rgba(40,39,103,.88) 54%,rgba(76,64,165,.45)),url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1100&q=85')"}}><div className="dd-photo-hero-content"><div className="dd-eyebrow">Practitioner workspace · Finance</div><h1>Practice earnings</h1><p>Track consultation revenue, pending payouts and your practice performance in one place.</p></div></div>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24, flexWrap:'wrap', gap:12 }}>
         <h1 style={{ fontFamily:'var(--font-display)', fontSize:24, fontWeight:800, color:'var(--text-primary)', margin:0 }}>
           💰 Earnings Dashboard
@@ -69,7 +83,7 @@ export default function DoctorEarningsDashboard() {
       </div>
 
       {/* Stats grid */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:20 }}>
+      <div className="de-stats" style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:20 }}>
         {[
           { label:'Total Consultations', value:totalConsultations, icon:'📅', color:'#2563EB' },
           { label:'Completed', value:completedConsultations, icon:'✅', color:'#16A34A' },
@@ -114,14 +128,14 @@ export default function DoctorEarningsDashboard() {
         ) : (
           <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
             {/* Header */}
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 100px 100px 100px', gap:12, padding:'8px 12px', background:'var(--bg)', borderRadius:'var(--r-md)', fontSize:11, fontWeight:600, color:'var(--text-muted)' }}>
+            <div className="de-row" style={{ display:'grid', gridTemplateColumns:'1fr 100px 100px 100px', gap:12, padding:'8px 12px', background:'var(--bg)', borderRadius:'var(--r-md)', fontSize:11, fontWeight:600, color:'var(--text-muted)' }}>
               <span>Patient</span>
               <span>Date</span>
               <span>Type</span>
               <span style={{ textAlign:'right' }}>Fee</span>
             </div>
             {history.map((item: any) => (
-              <div key={item.id} style={{ display:'grid', gridTemplateColumns:'1fr 100px 100px 100px', gap:12, padding:'10px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', alignItems:'center' }}>
+              <div key={item.id} className="de-row" style={{ display:'grid', gridTemplateColumns:'1fr 100px 100px 100px', gap:12, padding:'10px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', alignItems:'center' }}>
                 <div>
                   <div style={{ fontSize:13, fontWeight:500 }}>{item.patient_name}</div>
                   <div style={{ fontSize:11, color:'var(--text-muted)' }}>{item.consult_type}</div>
