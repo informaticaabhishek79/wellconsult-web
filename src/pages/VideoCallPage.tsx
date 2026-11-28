@@ -5,6 +5,8 @@ import { io } from 'socket.io-client';
 import AgoraRTC, { IAgoraRTCClient, ICameraVideoTrack, IMicrophoneAudioTrack, IAgoraRTCRemoteUser } from 'agora-rtc-sdk-ng';
 
 import VideoLobby from '../components/VideoLobby';
+import { ArrowLeft, Lock, MessageCircle, Mic, MicOff, Video, VideoOff, PhoneOff, Send, X, RotateCcw, Camera, AlertTriangle, User, Hourglass } from 'lucide-react';
+import StockPhoto, { PEXELS } from '../components/StockPhoto';
 
 type Props = { appointmentId: string; doctorName?: string; patientName?: string; onClose: () => void };
 
@@ -177,72 +179,73 @@ function VideoCallInner({ appointmentId, doctorName, patientName, onClose }: {
   };
 
   const otherName = user?.role === 'doctor' ? (patientName || 'Patient') : (doctorName || 'Doctor');
+  const initials = otherName.replace(/^Dr\.?\s*/i, '').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  const statusText = status==='connecting' ? 'Connecting...' : status==='waiting' ? `Waiting for ${otherName}...` : status==='connected' ? `with ${otherName}` : 'Connection failed';
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', background:'#0f0f1a', fontFamily:'var(--font-body)' }}>
+    <div className="vc-page">
+      <style>{CSS}</style>
       {/* Header */}
-      <div style={{ padding:'10px 20px', background:'#16213e', display:'flex', alignItems:'center', gap:14, flexShrink:0, borderBottom:'1px solid rgba(255,255,255,0.08)' }}>
-        <button onClick={handleClose} style={{ background:'rgba(255,255,255,0.1)', border:'none', color:'#fff', width:34, height:34, borderRadius:'50%', cursor:'pointer', fontSize:16 }}>←</button>
-        <div style={{ flex:1 }}>
-          <div style={{ fontSize:14, fontWeight:600, color:'#fff' }}>📹 Video Consultation</div>
-          <div style={{ fontSize:11, color:'rgba(255,255,255,0.5)', marginTop:1 }}>
-            {status==='connecting' ? 'Connecting...' : status==='waiting' ? `Waiting for ${otherName}...` : status==='connected' ? `with ${otherName}` : 'Connection failed'}
-          </div>
+      <header className="vc-top">
+        <button className="vc-icon" onClick={handleClose} aria-label="Leave call"><ArrowLeft size={18} /></button>
+        <div className="vc-ava">{initials}</div>
+        <div className="vc-title">
+          <b>Video Consultation</b>
+          <small><i className={status} /> {statusText}</small>
         </div>
-        <div style={{ width:8, height:8, borderRadius:'50%', background: status==='connected'?'#22C55E':status==='error'?'#EF4444':'#F59E0B' }}/>
-        <div style={{ fontSize:11, color:'rgba(255,255,255,0.4)', padding:'3px 10px', borderRadius:20, background:'rgba(255,255,255,0.06)' }}>🔒 Agora</div>
-      </div>
+        <span className="vc-secure"><Lock size={12} /> Secure · Agora</span>
+      </header>
 
-      <div style={{ flex:1, display:'flex', overflow:'hidden', minHeight:0 }}>
+      <div className="vc-main">
         {/* Video area */}
-        <div style={{ flex:1, minWidth:0, position:'relative', background:'#0a0a14' }}>
+        <div className="vc-stage">
           {/* Remote video */}
-          <div ref={remoteVideoRef} style={{ width:'100%', height:'100%', background:'#0a0a14' }}/>
+          <div ref={remoteVideoRef} className="vc-remote" />
 
           {/* Local video PiP */}
-          <div style={{ position:'absolute', bottom:16, right:16, width:160, height:120, borderRadius:12, overflow:'hidden', border:'2px solid rgba(255,255,255,0.2)', background:'#222', zIndex:5 }}>
-            <div ref={localVideoRef} style={{ width:'100%', height:'100%' }}/>
-            {isVideoOff && <div style={{ position:'absolute', inset:0, background:'#333', display:'flex', alignItems:'center', justifyContent:'center', fontSize:24 }}>👤</div>}
-            <div style={{ position:'absolute', bottom:4, left:0, right:0, textAlign:'center', fontSize:10, color:'rgba(255,255,255,0.7)', zIndex:6 }}>You</div>
+          <div className="vc-pip">
+            <div ref={localVideoRef} className="vc-local" />
+            {isVideoOff && <div className="vc-pip-off"><User size={26} /></div>}
+            <span className="vc-pip-tag">You{isMuted && <MicOff size={11} />}</span>
           </div>
 
           {/* Status overlays */}
           {(status==='connecting' || status==='waiting') && (
-            <div style={{ position:'absolute', inset:0, background:'rgba(0,0,0,0.75)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:16, zIndex:4 }}>
-              <div style={{ fontSize:48 }}>{status==='waiting' ? '⏳' : '📹'}</div>
-              <div style={{ fontSize:16, color:'#fff', fontWeight:600 }}>
-                {status==='waiting' ? `Waiting for ${otherName} to join...` : 'Connecting...'}
-              </div>
-              <div style={{ display:'flex', gap:6 }}>
-                {[0,1,2].map(i => <div key={i} style={{ width:8, height:8, borderRadius:'50%', background:'#0A7B6C', animation:`pulse 1.2s ${i*0.2}s ease-in-out infinite` }}/>)}
+            <div className="vc-overlay">
+              <StockPhoto src={PEXELS.onlineDoctor} w={1400} alt="" className="vc-overlay-bg" />
+              <div className="vc-overlay-in">
+                <div className="vc-pulse"><span>{status==='waiting' ? <Hourglass size={30} /> : <Video size={30} />}</span></div>
+                <b>{status==='waiting' ? `Waiting for ${otherName} to join...` : 'Connecting...'}</b>
+                <small>{status==='waiting' ? 'Stay on this screen — the call starts as soon as they join.' : 'Setting up a secure video connection.'}</small>
+                <div className="vc-dots">{[0,1,2].map(i => <i key={i} style={{ animationDelay: `${i*0.2}s` }} />)}</div>
               </div>
             </div>
           )}
 
           {status==='error' && (
-            <div style={{ position:'absolute', inset:0, background:'rgba(0,0,0,0.9)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:16, padding:24, zIndex:4 }}>
-              {error === 'PERMISSION_DENIED' ? (
-                <>
-                  <div style={{ fontSize:56 }}>📷</div>
-                  <div style={{ fontSize:18, color:'#fff', fontWeight:700 }}>Camera & Microphone Access Required</div>
-                  <div style={{ background:'rgba(255,255,255,0.1)', borderRadius:12, padding:'16px 20px', maxWidth:420 }}>
-                    <div style={{ fontSize:13, color:'rgba(255,255,255,0.7)', lineHeight:2 }}>
-                      1. Click 🔒 in address bar<br/>
-                      2. Set Camera and Microphone to Allow<br/>
-                      3. Click Retry
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize:48 }}>❌</div>
-                  <div style={{ fontSize:16, color:'#fff', fontWeight:600 }}>Could not connect</div>
-                  <div style={{ fontSize:13, color:'rgba(255,255,255,0.6)', textAlign:'center', maxWidth:360 }}>{error}</div>
-                </>
-              )}
-              <div style={{ display:'flex', gap:10 }}>
-                <button onClick={startCall} style={{ padding:'10px 20px', borderRadius:8, background:'#0A7B6C', color:'#fff', border:'none', fontSize:14, fontWeight:600, cursor:'pointer' }}>🔄 Retry</button>
-                <button onClick={handleClose} style={{ padding:'10px 20px', borderRadius:8, background:'rgba(255,255,255,0.1)', color:'#fff', border:'none', fontSize:14, cursor:'pointer' }}>Leave</button>
+            <div className="vc-overlay err">
+              <div className="vc-overlay-in">
+                {error === 'PERMISSION_DENIED' ? (
+                  <>
+                    <div className="vc-err-ico"><Camera size={30} /></div>
+                    <b>Camera & Microphone Access Required</b>
+                    <ol className="vc-steps">
+                      <li>Click <Lock size={12} /> in address bar</li>
+                      <li>Set Camera and Microphone to Allow</li>
+                      <li>Click Retry</li>
+                    </ol>
+                  </>
+                ) : (
+                  <>
+                    <div className="vc-err-ico"><AlertTriangle size={30} /></div>
+                    <b>Could not connect</b>
+                    <small>{error}</small>
+                  </>
+                )}
+                <div className="vc-err-actions">
+                  <button className="vc-btn-primary" onClick={startCall}><RotateCcw size={16} /> Retry</button>
+                  <button className="vc-btn-ghost" onClick={handleClose}>Leave</button>
+                </div>
               </div>
             </div>
           )}
@@ -250,42 +253,107 @@ function VideoCallInner({ appointmentId, doctorName, patientName, onClose }: {
 
         {/* Chat sidebar */}
         {showChat && (
-          <div style={{ width:280, flexShrink:0, background:'#16213e', borderLeft:'1px solid rgba(255,255,255,0.1)', display:'flex', flexDirection:'column' }}>
-            <div style={{ padding:'12px 16px', borderBottom:'1px solid rgba(255,255,255,0.1)', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-              <span style={{ fontSize:14, fontWeight:600, color:'#fff' }}>💬 Chat</span>
-              <button onClick={() => setShowChat(false)} style={{ background:'none', border:'none', color:'rgba(255,255,255,0.5)', cursor:'pointer', fontSize:16 }}>✕</button>
+          <aside className="vc-chat">
+            <div className="vc-chat-head">
+              <b><MessageCircle size={16} /> Chat</b>
+              <button onClick={() => setShowChat(false)} aria-label="Close chat"><X size={16} /></button>
             </div>
-            <div style={{ flex:1, overflowY:'auto', padding:12, display:'flex', flexDirection:'column', gap:8 }}>
-              {messages.length === 0 && <div style={{ textAlign:'center', color:'rgba(255,255,255,0.3)', fontSize:12, marginTop:20 }}>No messages yet</div>}
+            <div className="vc-msgs">
+              {messages.length === 0 && <div className="vc-nomsg">No messages yet</div>}
               {messages.map((m: any) => {
                 const own = m.sender_id === user?.id;
                 return (
-                  <div key={m.id} style={{ display:'flex', flexDirection:'column', alignItems: own ? 'flex-end' : 'flex-start' }}>
-                    <div style={{ fontSize:10, color:'rgba(255,255,255,0.4)', marginBottom:2 }}>{m.sender_name}</div>
-                    <div style={{ padding:'7px 11px', borderRadius:12, background: own ? '#0A7B6C' : 'rgba(255,255,255,0.12)', color:'#fff', fontSize:13, maxWidth:200, wordBreak:'break-word' as any }}>{m.message}</div>
+                  <div key={m.id} className={`vc-msg ${own ? 'own' : ''}`}>
+                    <small>{m.sender_name}</small>
+                    <div>{m.message}</div>
                   </div>
                 );
               })}
               <div ref={chatEndRef}/>
             </div>
-            <div style={{ padding:'10px 12px', borderTop:'1px solid rgba(255,255,255,0.1)', display:'flex', gap:8 }}>
-              <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key==='Enter' && sendChat()} placeholder="Type a message..." style={{ flex:1, padding:'8px 10px', borderRadius:8, border:'1px solid rgba(255,255,255,0.2)', background:'rgba(255,255,255,0.1)', color:'#fff', fontSize:13, outline:'none' }}/>
-              <button onClick={sendChat} style={{ width:34, height:34, borderRadius:'50%', border:'none', background:'#0A7B6C', color:'#fff', cursor:'pointer', fontSize:14 }}>➤</button>
+            <div className="vc-send">
+              <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key==='Enter' && sendChat()} placeholder="Type a message..." />
+              <button onClick={sendChat} aria-label="Send"><Send size={16} /></button>
             </div>
-          </div>
+          </aside>
         )}
       </div>
 
       {/* Controls */}
-      <div style={{ padding:'14px 20px', background:'#1a1a2e', display:'flex', alignItems:'center', justifyContent:'center', gap:16, flexShrink:0 }}>
-        <button onClick={() => setShowChat(s => !s)} style={{ width:48, height:48, borderRadius:'50%', border:'none', cursor:'pointer', fontSize:18, background: showChat ? '#0A7B6C' : 'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>💬</button>
-        <button onClick={toggleMute} style={{ width:48, height:48, borderRadius:'50%', border:'none', cursor:'pointer', fontSize:20, background:isMuted?'#EF4444':'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>{isMuted?'🔇':'🎤'}</button>
-        <button onClick={toggleVideo} style={{ width:48, height:48, borderRadius:'50%', border:'none', cursor:'pointer', fontSize:20, background:isVideoOff?'#EF4444':'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center' }}>{isVideoOff?'📵':'📹'}</button>
-        <button onClick={handleClose} style={{ width:56, height:56, borderRadius:'50%', border:'none', cursor:'pointer', background:'#EF4444', fontSize:22, display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 4px 12px rgba(239,68,68,0.4)' }}>📵</button>
-      </div>
-
-      <style>{"@keyframes pulse { 0%,60%,100% { opacity:0.3; transform:scale(1); } 30% { opacity:1; transform:scale(1.3); } }"}</style>
+      <footer className="vc-controls">
+        <button onClick={() => setShowChat(s => !s)} className={`vc-ctl ${showChat ? 'on' : ''}`} aria-label="Chat"><MessageCircle size={20} /><span>Chat</span></button>
+        <button onClick={toggleMute} className={`vc-ctl ${isMuted ? 'off' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'}>{isMuted ? <MicOff size={20} /> : <Mic size={20} />}<span>{isMuted ? 'Unmute' : 'Mute'}</span></button>
+        <button onClick={toggleVideo} className={`vc-ctl ${isVideoOff ? 'off' : ''}`} aria-label={isVideoOff ? 'Start video' : 'Stop video'}>{isVideoOff ? <VideoOff size={20} /> : <Video size={20} />}<span>{isVideoOff ? 'Start video' : 'Stop video'}</span></button>
+        <button onClick={handleClose} className="vc-ctl end" aria-label="End call"><PhoneOff size={22} /><span>End</span></button>
+      </footer>
     </div>
   );
 }
 
+const F = 'Inter,ui-sans-serif,system-ui,sans-serif';
+const CSS = `
+.vc-page{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#0B0820;color:#fff;font-family:${F}}
+.vc-page *{box-sizing:border-box}
+.vc-top{display:flex;align-items:center;gap:12px;padding:12px clamp(12px,2.5vw,26px);background:linear-gradient(100deg,#1B1446,#2E1F72);border-bottom:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.vc-icon{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.vc-icon:hover{background:rgba(255,255,255,.15)}
+.vc-ava{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#A78BFA,#6366F1);display:grid;place-items:center;font-weight:800;font-size:14px;flex-shrink:0}
+.vc-title{flex:1;min-width:0}
+.vc-title b{display:block;font-size:15px}
+.vc-title small{display:flex;align-items:center;gap:6px;font-size:12px;color:#C4B5FD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-title i{width:8px;height:8px;border-radius:50%;background:#F59E0B;flex-shrink:0}
+.vc-title i.connected{background:#22C55E;box-shadow:0 0 8px #22C55E}.vc-title i.error{background:#EF4444}
+.vc-secure{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#DDD6FE;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:5px 10px;border-radius:999px;flex-shrink:0}
+.vc-main{flex:1;display:flex;gap:14px;padding:14px;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#2A1D66,#0B0820 70%);position:relative}
+.vc-stage{flex:1;min-width:0;position:relative;border-radius:24px;overflow:hidden;background:#0E0A26;border:1px solid rgba(255,255,255,.08);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.vc-remote{width:100%;height:100%;background:#0E0A26}
+.vc-pip{position:absolute;bottom:16px;right:16px;width:180px;height:128px;border-radius:18px;overflow:hidden;border:2px solid rgba(196,181,253,.7);background:#1F1A3D;z-index:5;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.vc-local{width:100%;height:100%}
+.vc-pip-off{position:absolute;inset:0;background:linear-gradient(135deg,#2E1F72,#1B1446);display:grid;place-items:center;color:#C4B5FD}
+.vc-pip-tag{position:absolute;left:8px;bottom:7px;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;background:rgba(11,8,32,.65);padding:3px 8px;border-radius:999px;z-index:6}
+.vc-overlay{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:24px;background:rgba(11,8,32,.6)}
+.vc-overlay.err{background:rgba(11,8,32,.94)}
+.vc-overlay-bg{position:absolute!important;inset:0;filter:blur(3px) brightness(.45);transform:scale(1.05)}
+.vc-overlay-bg+.vc-overlay-in{position:relative}
+.vc-overlay:not(.err):after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,20,70,.55),rgba(11,8,32,.85))}
+.vc-overlay-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:440px}
+.vc-overlay-in b{font-size:19px;font-weight:800}
+.vc-overlay-in small{font-size:13.5px;color:#C4B5FD;line-height:1.5}
+.vc-pulse{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:rgba(167,139,250,.15);animation:vcp 2s infinite;margin-bottom:6px}
+.vc-pulse span{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#6366F1);display:grid;place-items:center;box-shadow:0 10px 30px rgba(139,92,246,.5)}
+@keyframes vcp{0%{box-shadow:0 0 0 0 rgba(167,139,250,.45)}70%{box-shadow:0 0 0 22px rgba(167,139,250,0)}100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}}
+.vc-dots{display:flex;gap:6px;margin-top:4px}
+.vc-dots i{width:8px;height:8px;border-radius:50%;background:#A78BFA;animation:vcd 1.2s ease-in-out infinite}
+@keyframes vcd{0%,60%,100%{opacity:.3;transform:scale(1)}30%{opacity:1;transform:scale(1.35)}}
+.vc-err-ico{width:70px;height:70px;border-radius:22px;background:rgba(239,68,68,.15);color:#FCA5A5;display:grid;place-items:center;margin-bottom:4px}
+.vc-steps{margin:6px 0 0;padding:14px 18px 14px 36px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:14px;text-align:left;font-size:13.5px;color:#DDD6FE;line-height:2}
+.vc-err-actions{display:flex;gap:10px;margin-top:10px}
+.vc-btn-primary,.vc-btn-ghost{display:inline-flex;align-items:center;gap:7px;font:800 14px ${F};padding:11px 20px;border-radius:12px;cursor:pointer}
+.vc-btn-primary{border:0;background:linear-gradient(120deg,#8B5CF6,#6366F1);color:#fff;box-shadow:0 8px 20px rgba(139,92,246,.4)}
+.vc-btn-ghost{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
+.vc-chat{width:320px;flex-shrink:0;display:flex;flex-direction:column;background:rgba(27,20,70,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:22px;overflow:hidden;box-shadow:0 20px 44px rgba(0,0,0,.45)}
+.vc-chat-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.vc-chat-head b{display:flex;align-items:center;gap:7px;font-size:14.5px}
+.vc-chat-head button{width:30px;height:30px;border-radius:9px;border:0;background:rgba(255,255,255,.08);color:#DDD6FE;display:grid;place-items:center;cursor:pointer}
+.vc-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.vc-nomsg{text-align:center;color:rgba(255,255,255,.35);font-size:12.5px;margin-top:20px}
+.vc-msg{display:flex;flex-direction:column;align-items:flex-start}
+.vc-msg.own{align-items:flex-end}
+.vc-msg small{font-size:10.5px;color:rgba(255,255,255,.45);margin-bottom:3px}
+.vc-msg div{padding:8px 12px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.12);font-size:13.5px;max-width:230px;word-break:break-word;line-height:1.4}
+.vc-msg.own div{border-radius:14px 14px 4px 14px;background:linear-gradient(120deg,#8B5CF6,#6366F1)}
+.vc-send{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(255,255,255,.08)}
+.vc-send input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font:13.5px ${F};outline:none}
+.vc-send input::placeholder{color:rgba(255,255,255,.4)}
+.vc-send input:focus{border-color:#A78BFA}
+.vc-send button{width:40px;height:40px;border-radius:12px;border:0;background:linear-gradient(120deg,#8B5CF6,#6366F1);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.vc-controls{display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 16px 16px;background:#120E2E;border-top:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.vc-ctl{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;color:#DDD6FE;cursor:pointer;font:700 11px ${F}}
+.vc-ctl>svg{width:52px;height:52px;padding:15px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:#fff;transition:transform .15s,background .15s;box-sizing:border-box}
+.vc-ctl:hover>svg{transform:translateY(-2px);background:rgba(255,255,255,.18)}
+.vc-ctl.on>svg{background:linear-gradient(135deg,#8B5CF6,#6366F1);border-color:transparent}
+.vc-ctl.off>svg{background:#EF4444;border-color:transparent}
+.vc-ctl.end>svg{width:60px;height:60px;padding:18px;background:linear-gradient(145deg,#FF6675,#D9274C);border-color:transparent;box-shadow:0 8px 24px rgba(224,45,80,.45)}
+@media(max-width:768px){.vc-page{position:fixed;inset:0;z-index:1050;height:auto}}
+@media(max-width:700px){.vc-secure{display:none}.vc-main{padding:8px}.vc-stage{border-radius:18px}.vc-chat{position:absolute;left:10px;right:10px;bottom:10px;width:auto;height:55%;z-index:8}.vc-pip{width:112px;height:150px;bottom:12px;right:12px;border-radius:14px}.vc-controls{gap:10px;padding:10px 10px 14px}.vc-ctl span{display:none}.vc-ctl>svg{width:50px;height:50px}.vc-ctl.end>svg{width:56px;height:56px;padding:16px}}
+`;
