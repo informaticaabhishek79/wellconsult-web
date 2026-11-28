@@ -95,46 +95,22 @@ function AppContent() {
     await api.post(`/instant/requests/${req.appointmentId}/decline`).catch(() => {});
   };
 
-  // Handle Google OAuth callback at App level
+  // Google sign-in: the server sends the browser back to /#oauth_code=… (one-time, 5 minutes).
   useEffect(() => {
-    // Check both query params and hash (Render strips query params on static sites)
-    const queryParams = new URLSearchParams(window.location.search);
-    const oauthError = queryParams.get('oauth_error');
-    // Read oauth code from cookie set by backend
-    const getCookie = (name: string) => {
-      const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-      return match ? match[2] : null;
-    };
-    const oauthCode = getCookie('oauth_code');
-    if (oauthCode) {
-      // Clear the cookie
-      document.cookie = 'oauth_code=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.onrender.com; secure; samesite=none';
-    }
-
-    if (oauthError) {
-      console.error('OAuth error:', oauthError);
-      window.history.replaceState({}, '', window.location.pathname);
-      return;
-    }
-
-    if (oauthCode) {
-      window.history.replaceState({}, '', window.location.pathname);
-      fetch('https://doctors.deemona.com/api/v1/auth/google/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: oauthCode }),
+    const m = window.location.hash.match(/oauth_code=([a-f0-9]+)/);
+    if (!m) return;
+    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    fetch('/api/v1/auth/google/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: m[1] }) })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.data) {
+          localStorage.setItem('access_token', data.data.accessToken);
+          localStorage.setItem('refresh_token', data.data.refreshToken);
+          localStorage.setItem('wc_user', JSON.stringify(data.data.user));
+          useAuth.getState().init();
+        } else sessionStorage.setItem('oauth_error', data.error?.message || 'Google sign-in failed. Please try again.');
       })
-        .then(r => r.json())
-        .then(data => {
-          if (data.success && data.data) {
-            localStorage.setItem('access_token', data.data.accessToken);
-            localStorage.setItem('refresh_token', data.data.refreshToken);
-            localStorage.setItem('wc_user', JSON.stringify(data.data.user));
-            useAuth.getState().init();
-          }
-        })
-        .catch(err => console.error('OAuth token exchange failed:', err));
-    }
+      .catch(() => sessionStorage.setItem('oauth_error', 'Google sign-in failed. Please try again.'));
   }, []);
   const getInitialPath = () => {
     const urlParams = new URLSearchParams(window.location.search);
