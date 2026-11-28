@@ -1,44 +1,70 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CalendarDays, CheckCircle2, XCircle, BarChart3, Clock, Video, MessageCircle, Phone, Building2, BadgeCheck, Star,
+  CalendarPlus, CalendarClock, X, FileText, CreditCard, ClipboardList, HeartPulse, RotateCcw, Stethoscope, ShieldCheck,
+  Filter, ChevronRight, Mic,
+} from 'lucide-react';
+import { api } from '../api';
 import EmergencyNotice from '../components/EmergencyNotice';
+import { Person } from '../components/Illustrations';
 import { useT } from '../i18n';
 import { payForAppointment, rupees, REFUND_LABEL } from '../utils/checkout';
-import { useState } from 'react';
-import { Video, MessageCircle, Phone, Building2, CalendarDays, Clock, CreditCard, ClipboardList, HeartPulse, RotateCcw, Star, X, CalendarClock, ChevronRight } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../api';
 
-const STATUS_LABEL: Record<string, string> = { pending_payment: 'Awaiting payment', booked: 'Awaiting doctor', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show', ongoing: 'Ongoing' };
-const STATUS_STYLE: Record<string, {bg:string;color:string;dot:string}> = {
-  pending_payment: {bg:'#FFF7E6',color:'#92400E',dot:'#F59E0B'},
-  booked:    {bg:'#EEF4FF',color:'#1D4ED8',dot:'#3B82F6'},
-  confirmed: {bg:'#E8F8F3',color:'#065F46',dot:'#10B981'},
-  ongoing:   {bg:'#FFF7E6',color:'#92400E',dot:'#F59E0B'},
-  completed: {bg:'#EEF7EE',color:'#166534',dot:'#22C55E'},
-  cancelled: {bg:'#FDEEEE',color:'#991B1B',dot:'#EF4444'},
-  no_show:   {bg:'#F1F5F9',color:'#475569',dot:'#94A3B8'},
+/* Palette for this page (purple / indigo, as in the design). */
+const P = { deep: '#3B1E8F', main: '#6D28D9', mid: '#7C3AED', soft: '#EDE7FF', ink: '#1B1446', grey: '#6B6890', line: '#ECE8F7' };
+const GRAD = 'linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%)';
+
+const STATUS_LABEL: Record<string, string> = { pending_payment: 'Awaiting payment', booked: 'Booked', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show', ongoing: 'Ongoing' };
+const STATUS_STYLE: Record<string, { bg: string; color: string; Icon: any }> = {
+  pending_payment: { bg: '#FFF4E0', color: '#B45309', Icon: CreditCard },
+  booked:    { bg: '#E9EEFF', color: '#3B4FD8', Icon: CalendarDays },
+  confirmed: { bg: '#E3F7EC', color: '#15803D', Icon: CheckCircle2 },
+  ongoing:   { bg: '#FFF4E0', color: '#B45309', Icon: Clock },
+  completed: { bg: '#E3F7EC', color: '#15803D', Icon: CheckCircle2 },
+  cancelled: { bg: '#FDECEF', color: '#BE123C', Icon: XCircle },
+  no_show:   { bg: '#F1F0F7', color: '#57536E', Icon: XCircle },
 };
-const TYPE: Record<string, { Icon: any; label: string; color: string; bg: string }> = {
-  video: { Icon: Video, label: 'Video', color: '#7C3AED', bg: '#F3EEFF' },
-  chat:  { Icon: MessageCircle, label: 'Chat', color: '#2563EB', bg: '#EAF2FF' },
-  phone: { Icon: Phone, label: 'Phone', color: '#0A7B6C', bg: '#E6F6F3' },
-  clinic:{ Icon: Building2, label: 'Clinic', color: '#B45309', bg: '#FFF4E5' },
+const TYPE: Record<string, { Icon: any; label: string }> = {
+  video:  { Icon: Video, label: 'Video Consultation' },
+  chat:   { Icon: MessageCircle, label: 'Chat Consultation' },
+  phone:  { Icon: Phone, label: 'Audio Consultation' },
+  clinic: { Icon: Building2, label: 'Clinic Visit' },
 };
-const dateOf = (a: any) => { const d = String(a.appt_date || '').slice(0, 10); return new Date(`${d}T${String(a.appt_time || '00:00').slice(0, 5)}:00`); };
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-const dayLabel = (d: Date) => {
-  const today = new Date(); const tm = new Date(Date.now() + 86400000); const ym = new Date(Date.now() - 86400000);
-  if (dayKey(d) === dayKey(today)) return 'Today';
-  if (dayKey(d) === dayKey(tm)) return 'Tomorrow';
-  if (dayKey(d) === dayKey(ym)) return 'Yesterday';
-  return d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() !== today.getFullYear() ? 'numeric' : undefined });
+const dateOf = (a: any) => new Date(`${String(a.appt_date || '').slice(0, 10)}T${String(a.appt_time || '00:00').slice(0, 5)}:00`);
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+const dayText = (d: Date) => {
+  const full = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (sameDay(d, new Date())) return `Today, ${full}`;
+  if (sameDay(d, new Date(Date.now() + 86400000))) return `Tomorrow, ${full}`;
+  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 };
-const timeLabel = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+const timeText = (d: Date) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 const fromNow = (d: Date) => {
   const m = Math.round((d.getTime() - Date.now()) / 60000);
   if (m < -30) return null; if (m <= 5) return 'Starting now';
-  if (m < 60) return `In ${m} min`; if (m < 24 * 60) return `In ${Math.round(m / 60)} hr`;
-  const days = Math.round(m / 1440); return `In ${days} day${days > 1 ? 's' : ''}`;
+  if (m < 60) return `in ${m} min`; if (m < 1440) return `in ${Math.round(m / 60)} hr`;
+  return null;
 };
-const initials = (n?: string) => (n || 'D').replace(/^Dr\.?\s*/i, '').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const hash = (s = '') => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const SKINS = ['#F2C9A8', '#E0AC83', '#C68B61', '#A86F4C'];
+const HAIR = ['#2B1B14', '#3B2A20', '#1C1C1C', '#5A3A28'];
+
+/** Doctor's photo, or a friendly illustrated doctor if none was uploaded. */
+function DoctorPhoto({ item, size }: { item: any; size: number }) {
+  const [broken, setBroken] = useState(false);
+  const h = hash(item.doctor_name);
+  return (
+    <div style={{ width: size, height: size, borderRadius: size > 80 ? 22 : 18, overflow: 'hidden', flexShrink: 0, position: 'relative',
+      background: 'linear-gradient(160deg,#EAF1FF 0%,#E9E4FF 100%)', boxShadow: 'inset 0 0 0 1px rgba(109,40,217,.06)' }}>
+      {item.doctor_avatar && !broken
+        ? <img src={item.doctor_avatar} alt={item.doctor_name} onError={() => setBroken(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        : <svg viewBox="0 0 200 200" width="100%" height="100%" aria-label={item.doctor_name}>
+            <Person skin={SKINS[h % 4]} hair={HAIR[(h >> 3) % 4]} coat="#FFFFFF" shirt={['#93C5FD', '#C4B5FD', '#99F6E4'][(h >> 5) % 3]} long={(h >> 7) % 2 === 0} steth x={10} y={18} w={180} h={216} />
+          </svg>}
+    </div>
+  );
+}
 
 export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCare }: {
   onNav?: (path: string, state?: any) => void;
@@ -47,9 +73,9 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
   onChat?: (id: string, doctorName?: string) => void;
   onVideo?: (id: string, doctorName?: string) => void;
 }) {
-  const [tab, setTab] = useState<'upcoming'|'past'>('upcoming');
-  const [type, setType] = useState<string>('all');
   const t = useT();
+  const [tab, setTab] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming');
+  const [type, setType] = useState('all');
   const [reviewing, setReviewing] = useState<any>(null);
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
@@ -57,23 +83,19 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
 
   const { data, isLoading } = useQuery({
     queryKey: ['my-appointments'],
-    queryFn: async () => {
-      const { data } = await api.get('/patients/me/appointments');
-      return data.data as any[] || [];
-    },
+    queryFn: async () => (await api.get('/patients/me/appointments')).data.data as any[] || [],
   });
 
-  const all      = data || [];
-  const upcoming = all.filter((a: any) => ['booked','confirmed','ongoing'].includes(a.status) || (a.status === 'pending_payment' && a.hold_expires_at && new Date(a.hold_expires_at) > new Date()));
-  const past     = all.filter((a: any) => ['completed','cancelled','no_show'].includes(a.status));
-  upcoming.sort((a: any, b: any) => dateOf(a).getTime() - dateOf(b).getTime());
-  past.sort((a: any, b: any) => dateOf(b).getTime() - dateOf(a).getTime());
-  const list     = (tab === 'upcoming' ? upcoming : past).filter((a: any) => type === 'all' || a.consult_type === type);
-  const next     = upcoming.find((a: any) => a.status !== 'pending_payment') || upcoming[0];
-  const awaitingPay = upcoming.filter((a: any) => a.status === 'pending_payment').length;
-  const completed = past.filter((a: any) => a.status === 'completed').length;
-  const groups: { label: string; items: any[] }[] = [];
-  for (const a of list) { const l = dayLabel(dateOf(a)); const g = groups[groups.length - 1]; if (g && g.label === l) g.items.push(a); else groups.push({ label: l, items: [a] }); }
+  const all = data || [];
+  const upcoming = all.filter((a: any) => ['booked', 'confirmed', 'ongoing'].includes(a.status) || (a.status === 'pending_payment' && a.hold_expires_at && new Date(a.hold_expires_at) > new Date()))
+    .sort((a: any, b: any) => dateOf(a).getTime() - dateOf(b).getTime());
+  const past = all.filter((a: any) => ['completed', 'no_show'].includes(a.status)).sort((a: any, b: any) => dateOf(b).getTime() - dateOf(a).getTime());
+  const cancelled = all.filter((a: any) => a.status === 'cancelled').sort((a: any, b: any) => dateOf(b).getTime() - dateOf(a).getTime());
+  const base = tab === 'upcoming' ? upcoming : tab === 'past' ? past : cancelled;
+  const list = base.filter((a: any) => type === 'all' || a.consult_type === type);
+  const next = upcoming.find((a: any) => a.status !== 'pending_payment') || upcoming[0];
+  const completedCount = all.filter((a: any) => a.status === 'completed').length;
+  const total = all.filter((a: any) => a.status !== 'pending_payment').length;
 
   const handleCancel = async (appt: any) => {
     const policy = appt.status === 'pending_payment' ? 'You have not been charged.'
@@ -122,250 +144,323 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
     } finally { setSubmittingReview(false); }
   };
 
-  const RATING_LABELS = ['','Poor','Fair','Good','Very good','Excellent'];
+  const RATING_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
 
-  const btn = (kind: 'primary' | 'soft' | 'ghost' | 'danger', color = '#0A7B6C'): any => ({
-    display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 11, fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap',
-    ...(kind === 'primary' ? { background: color, color: '#fff', border: 'none', boxShadow: `0 6px 14px ${color}40` }
-      : kind === 'soft' ? { background: '#F3F6FB', color: '#1E293B', border: '1px solid #E6ECF5' }
-      : kind === 'danger' ? { background: 'transparent', color: '#DC2626', border: 'none', padding: '8px 6px' }
-      : { background: '#fff', color, border: `1.5px solid ${color}33` }),
+  const b = (kind: 'primary' | 'outline' | 'danger' | 'pay' | 'teal'): any => ({
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '11px 20px', borderRadius: 14, fontSize: 14.5, fontWeight: 700,
+    cursor: 'pointer', whiteSpace: 'nowrap', transition: 'transform .12s, box-shadow .12s',
+    ...(kind === 'primary' ? { background: GRAD, color: '#fff', border: 'none', boxShadow: '0 10px 22px rgba(109,40,217,.28)' }
+      : kind === 'pay' ? { background: 'linear-gradient(135deg,#F59E0B,#EA580C)', color: '#fff', border: 'none', boxShadow: '0 10px 22px rgba(234,88,12,.25)' }
+      : kind === 'teal' ? { background: 'linear-gradient(135deg,#0A7B6C,#12A58F)', color: '#fff', border: 'none' }
+      : kind === 'danger' ? { background: '#fff', color: '#E11D48', border: '1.5px solid #FBC7D2' }
+      : { background: '#fff', color: P.deep, border: `1.5px solid ${P.line}` }),
   });
 
-  /** The single most useful thing to do for an appointment right now. */
-  const primaryAction = (item: any) => {
-    if (item.status === 'pending_payment') return <button onClick={() => handlePay(item)} style={btn('primary', '#D97706')}><CreditCard size={15} /> Pay {rupees(item.amount_paise)}</button>;
-    if (item.status === 'confirmed' && item.consult_type === 'video' && onVideo) return <button onClick={() => onVideo(item.id, item.doctor_name)} style={btn('primary', '#7C3AED')}><Video size={15} /> {t('Join video')}</button>;
-    if (['confirmed', 'booked', 'ongoing'].includes(item.status) && onChat) return <button onClick={() => onChat(item.id, item.doctor_name)} style={btn('primary', '#2563EB')}><MessageCircle size={15} /> {t('Chat')}</button>;
+  const mainAction = (item: any, big = false): any => {
+    if (item.status === 'pending_payment') return <button className="ap-press" onClick={() => handlePay(item)} style={b('pay')}><CreditCard size={17} /> Pay {rupees(item.amount_paise)}</button>;
+    if (item.status === 'confirmed' && item.consult_type === 'video' && onVideo)
+      return <button className="ap-press" onClick={() => onVideo(item.id, item.doctor_name)} style={b('primary')}><Video size={17} /> {big ? 'Join Consultation' : 'Join Consultation'}</button>;
     return null;
   };
 
-  const Card = ({ item }: { item: any }) => {
-    const d = dateOf(item);
-    const ss = STATUS_STYLE[item.status] || STATUS_STYLE.booked;
-    const ty = TYPE[item.consult_type] || TYPE.video;
-    const isUpcoming = tab === 'upcoming';
-    const canCancel = ['pending_payment', 'booked', 'confirmed'].includes(item.status);
-    const canReschedule = item.status === 'booked';
-    const soon = isUpcoming ? fromNow(d) : null;
+  const InfoBar = ({ item }: { item: any }) => {
+    const d = dateOf(item); const ty = TYPE[item.consult_type] || TYPE.video;
+    const cell: any = { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: P.ink, whiteSpace: 'nowrap' };
     return (
-      <div className="appt-card" style={{ background: '#fff', borderRadius: 20, border: '1px solid #E6ECF5', boxShadow: '0 4px 18px rgba(30,64,120,.06)', overflow: 'hidden', opacity: item.status === 'cancelled' ? .78 : 1 }}>
-        <div className="appt-row" style={{ display: 'flex', gap: 16, padding: '16px 18px', alignItems: 'center' }}>
-          {/* Time block */}
-          <div style={{ width: 74, flexShrink: 0, textAlign: 'center', padding: '10px 0', borderRadius: 16, background: ty.bg, color: ty.color }}>
-            <ty.Icon size={18} style={{ marginBottom: 2 }} />
-            <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.1 }}>{timeLabel(d).replace(' ', ' ')}</div>
-            <div style={{ fontSize: 11, fontWeight: 700, opacity: .8, textTransform: 'uppercase', letterSpacing: '.04em' }}>{t(ty.label)}</div>
-          </div>
-          {/* Doctor + status */}
+      <div className="ap-info" style={{ display: 'flex', alignItems: 'center', background: '#F7F5FE', borderRadius: 14, padding: '11px 16px', flexWrap: 'wrap', gap: '8px 22px' }}>
+        <span style={cell}><CalendarDays size={17} color={P.main} /> {dayText(d)}</span>
+        <span style={cell}><Clock size={17} color={P.main} /> {timeText(d)}</span>
+        <span style={cell}><ty.Icon size={17} color={P.main} /> {ty.label}</span>
+      </div>
+    );
+  };
+
+  const Card = ({ item }: { item: any }) => {
+    const ss = STATUS_STYLE[item.status] || STATUS_STYLE.booked;
+    const isUp = tab === 'upcoming';
+    const canCancel = ['pending_payment', 'booked', 'confirmed'].includes(item.status);
+    const canMessage = ['booked', 'confirmed', 'ongoing'].includes(item.status) && onChat;
+    const soon = isUp ? fromNow(dateOf(item)) : null;
+    const rating = Number(item.avg_rating || 0);
+    return (
+      <div className="ap-card" style={{ background: '#fff', borderRadius: 24, padding: 20, border: `1px solid ${P.line}`, boxShadow: '0 10px 30px rgba(76,45,160,.07)', opacity: item.status === 'cancelled' ? .9 : 1 }}>
+        <div className="ap-card-top" style={{ display: 'flex', gap: 20 }}>
+          <DoctorPhoto item={item} size={132} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div className="appt-avatar" style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#DDEBFF,#E8F8F3)', color: '#0F1F4B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flexShrink: 0 }}>{initials(item.doctor_name)}</div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#0F1F4B' }}>{item.doctor_name}</div>
-                <div style={{ fontSize: 12.5, color: '#64748B', textTransform: 'capitalize' }}>{item.medical_system}{item.specialization ? ` · ${item.specialization}` : ''}</div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 21, fontWeight: 800, color: P.ink, fontFamily: 'var(--font-display)' }}>
+                  {item.doctor_name}{item.doctor_verified !== false && <BadgeCheck size={21} fill={P.mid} color="#fff" aria-label="Verified" />}
+                </div>
+                <div style={{ fontSize: 14.5, color: P.grey, marginTop: 2, textTransform: 'capitalize' }}>
+                  {item.specialization || item.medical_system}{item.experience_years ? <span style={{ textTransform: 'none' }}>{'  •  '}{item.experience_years} yrs experience</span> : null}
+                </div>
+                {rating > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                    <Star size={17} fill="#F5B301" color="#F5B301" />
+                    <b style={{ fontSize: 15, color: P.ink }}>{rating.toFixed(1)}</b>
+                    <span style={{ fontSize: 13, color: P.grey }}>({Number(item.total_reviews || 0).toLocaleString('en-IN')} reviews)</span>
+                  </div>
+                )}
               </div>
-              <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: ss.bg, color: ss.color, fontSize: 12, fontWeight: 700 }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: ss.dot }} />{t(STATUS_LABEL[item.status] || item.status)}
-              </span>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 12, background: ss.bg, color: ss.color, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <ss.Icon size={16} /> {t(STATUS_LABEL[item.status] || item.status)}
+                </span>
+                {soon && <span style={{ fontSize: 12.5, fontWeight: 800, color: soon === 'Starting now' ? '#E11D48' : P.main }}>{soon}</span>}
+              </div>
             </div>
-            {/* Money line */}
-            {(item.amount_paise > 0 || item.refund_status || item.status === 'pending_payment') && (
-              <div style={{ marginTop: 8, fontSize: 12.5, color: item.refund_status === 'failed' ? '#B45309' : '#64748B', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <CreditCard size={13} />
+            <div style={{ marginTop: 12 }}><InfoBar item={item} /></div>
+            {(item.amount_paise > 0 || item.refund_status || item.status === 'pending_payment' || item.amount_paise === 0) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 13, color: item.refund_status === 'failed' ? '#B45309' : P.grey }}>
+                <CreditCard size={14} />
                 {item.status === 'pending_payment'
                   ? <>{rupees(item.amount_paise)} to pay · slot held until {new Date(item.hold_expires_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</>
                   : item.refund_status ? <>{REFUND_LABEL[item.refund_status] || item.refund_status}{item.refund_amount ? ` · ${rupees(item.refund_amount)}` : ''}</>
-                  : item.payment_status === 'paid' ? <>Paid {rupees(item.amount_paise)}</> : item.amount_paise === 0 ? <>Free with your plan</> : null}
+                  : item.payment_status === 'paid' ? <>Paid {rupees(item.amount_paise)}</> : item.amount_paise === 0 ? <>Free with your plan</> : <>—</>}
               </div>
             )}
           </div>
-          {/* Main action */}
-          <div className="appt-main-action" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-            {soon && <span style={{ fontSize: 12, fontWeight: 800, color: soon === 'Starting now' ? '#DC2626' : '#0A7B6C' }}>{soon}</span>}
-            {isUpcoming ? primaryAction(item) : item.status === 'completed' ? (
-              <button onClick={() => { setReviewing(item); setRating(0); setReviewText(''); }} style={btn('ghost', '#B45309')}><Star size={15} /> {t('Rate consultation')}</button>
-            ) : null}
-          </div>
         </div>
 
-        {/* Pre-consultation nudge */}
-        {isUpcoming && onCare && (
-          <div onClick={() => onCare(item.id, 'form')} style={{ cursor: 'pointer', margin: '0 18px 12px', padding: '10px 14px', borderRadius: 14, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8,
-            background: item.has_assessment ? '#F0FBF6' : 'linear-gradient(90deg,#FFF8E6,#FFFDF6)', color: item.has_assessment ? '#166534' : '#92400E', border: `1px solid ${item.has_assessment ? '#CDEFDD' : '#FBE3A8'}` }}>
-            <ClipboardList size={16} />
+        {isUp && onCare && (
+          <button onClick={() => onCare(item.id, 'form')} style={{ width: '100%', marginTop: 14, display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', borderRadius: 14, cursor: 'pointer', textAlign: 'left', fontSize: 13.5, fontWeight: 600,
+            border: `1px solid ${item.has_assessment ? '#CDEFDD' : '#F8DDA4'}`, background: item.has_assessment ? '#F1FBF5' : '#FFF9EB', color: item.has_assessment ? '#15803D' : '#92400E' }}>
+            <ClipboardList size={17} />
             <span style={{ flex: 1 }}>{item.has_assessment ? t('Pre-consultation form sent to the doctor · tap to update') : t('Fill the 2-minute pre-consultation form so your doctor is prepared →')}</span>
-            <ChevronRight size={16} />
-          </div>
+            <ChevronRight size={17} />
+          </button>
         )}
 
-        {/* Secondary actions */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', padding: '10px 18px', borderTop: '1px solid #F1F5F9', background: '#FAFCFF' }}>
-          {isUpcoming && item.status === 'confirmed' && item.consult_type === 'video' && onChat && <button onClick={() => onChat(item.id, item.doctor_name)} style={btn('soft')}><MessageCircle size={14} /> {t('Chat')}</button>}
-          {canReschedule && <button onClick={() => handleReschedule(item)} style={btn('soft')}><CalendarClock size={14} /> {t('Reschedule')}</button>}
-          {onCare && item.status !== 'cancelled' && !isUpcoming && (
-            <button onClick={() => onCare(item.id, item.has_care_plan ? 'plan' : 'rx')} style={item.has_care_plan ? btn('primary') : btn('soft')}>
-              {item.has_care_plan ? <><HeartPulse size={14} /> {t('Care plan')}</> : <><ClipboardList size={14} /> {t('Details')}</>}
-            </button>
-          )}
-          {item.status === 'completed' && <button onClick={onBook} style={btn('soft')}><RotateCcw size={14} /> {t('Book again')}</button>}
-          <span style={{ flex: 1 }} />
-          {isUpcoming && canCancel && <button onClick={() => handleCancel(item)} style={btn('danger')}><X size={14} /> {t('Cancel')}</button>}
-          {!isUpcoming && <span style={{ fontSize: 12, color: '#94A3B8' }}>{d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+        <div className="ap-actions" style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
+          {isUp ? <>
+            {mainAction(item)}
+            {canMessage && <button className="ap-press" onClick={() => onChat!(item.id, item.doctor_name)} style={b('outline')}><MessageCircle size={17} color={P.main} /> Message</button>}
+            {item.status === 'booked' && <button className="ap-press" onClick={() => handleReschedule(item)} style={b('outline')}><CalendarClock size={17} color={P.main} /> {t('Reschedule')}</button>}
+            {canCancel && <button className="ap-press" onClick={() => handleCancel(item)} style={b('danger')}><X size={17} /> {t('Cancel')}</button>}
+          </> : <>
+            {onCare && item.status === 'completed' && (
+              <button className="ap-press" onClick={() => onCare(item.id, item.has_care_plan ? 'plan' : 'rx')} style={item.has_care_plan ? b('teal') : b('outline')}>
+                {item.has_care_plan ? <><HeartPulse size={17} /> {t('Care plan')}</> : <><FileText size={17} color={P.main} /> {t('Details')}</>}
+              </button>
+            )}
+            {item.status === 'completed' && <button className="ap-press" onClick={() => { setReviewing(item); setRating(0); setReviewText(''); }} style={b('outline')}><Star size={17} color="#F5B301" /> {t('Rate consultation')}</button>}
+            <button className="ap-press" onClick={onBook} style={b('outline')}><RotateCcw size={17} color={P.main} /> {t('Book again')}</button>
+            {item.status === 'cancelled' && item.cancellation_reason && <span style={{ alignSelf: 'center', fontSize: 13, color: P.grey }}>Reason: {item.cancellation_reason}</span>}
+          </>}
         </div>
       </div>
     );
   };
 
+  const stats = [
+    { label: t('Upcoming'), n: upcoming.length, Icon: CalendarDays, fg: '#5B3BEA', bg: 'linear-gradient(160deg,#F3EFFF,#ECE6FF)' },
+    { label: t('Completed'), n: completedCount, Icon: CheckCircle2, fg: '#0F9F6E', bg: 'linear-gradient(160deg,#EAFBF4,#E1F6FB)' },
+    { label: t('Cancelled'), n: cancelled.length, Icon: XCircle, fg: '#E11D74', bg: 'linear-gradient(160deg,#FFF0F6,#FDE7F1)' },
+    { label: 'Total Consultations', n: total, Icon: BarChart3, fg: '#EA8A0C', bg: 'linear-gradient(160deg,#FFF6EA,#FFEFD9)' },
+  ];
+  const rescheduleTarget = upcoming.find((a: any) => a.status === 'booked');
+  const cancelTarget = upcoming.find((a: any) => ['pending_payment', 'booked', 'confirmed'].includes(a.status));
+  const quick = [
+    { label: 'Book a Consultation', Icon: CalendarPlus, fg: '#7C3AED', bg: '#F1ECFF', on: onBook, disabled: false },
+    { label: 'Reschedule Appointment', Icon: CalendarClock, fg: '#3B5BDB', bg: '#EAF0FF', on: () => rescheduleTarget && handleReschedule(rescheduleTarget), disabled: !rescheduleTarget,
+      hint: rescheduleTarget ? `${rescheduleTarget.doctor_name}` : 'Only before the doctor confirms' },
+    { label: 'Cancel Appointment', Icon: X, fg: '#E11D48', bg: '#FFEEF2', on: () => cancelTarget && handleCancel(cancelTarget), disabled: !cancelTarget, hint: cancelTarget ? `${cancelTarget.doctor_name}` : 'Nothing to cancel' },
+    { label: 'View Prescriptions', Icon: FileText, fg: '#EA8A0C', bg: '#FFF4E6', on: () => onNav?.('/prescriptions'), disabled: !onNav },
+  ];
+
   return (
     <>
-      {/* Review modal */}
       {reviewing && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(15,31,75,0.45)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
-          <div style={{ background:'#fff', borderRadius:24, padding:28, maxWidth:440, width:'100%', boxShadow:'0 30px 60px rgba(15,31,75,.25)' }}>
-            <h2 style={{ fontFamily:'var(--font-display)', fontSize:22, fontWeight:800, color:'#0F1F4B', marginBottom:4 }}>Rate your consultation</h2>
-            <p style={{ fontSize:13.5, color:'#64748B', marginBottom:20 }}>with {reviewing.doctor_name}</p>
-            <div style={{ display:'flex', gap:8, marginBottom:8, justifyContent:'center' }}>
-              {[1,2,3,4,5].map(star => (
-                <button key={star} aria-label={`${star} stars`} onClick={() => setRating(star)} style={{ fontSize:40, border:'none', background:'none', cursor:'pointer', color: star <= rating ? '#F59E0B' : '#E5E7EB', transition:'transform .1s', transform: star <= rating ? 'scale(1.06)' : 'none' }}>★</button>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(27,20,70,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
+          <div style={{ background: '#fff', borderRadius: 24, padding: 28, maxWidth: 440, width: '100%', boxShadow: '0 30px 60px rgba(27,20,70,.3)' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: P.ink, marginBottom: 4 }}>Rate your consultation</h2>
+            <p style={{ fontSize: 13.5, color: P.grey, marginBottom: 20 }}>with {reviewing.doctor_name}</p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 8, justifyContent: 'center' }}>
+              {[1, 2, 3, 4, 5].map(star => (
+                <button key={star} aria-label={`${star} stars`} onClick={() => setRating(star)} style={{ fontSize: 40, border: 'none', background: 'none', cursor: 'pointer', color: star <= rating ? '#F5B301' : '#E5E7EB' }}>★</button>
               ))}
             </div>
-            {rating > 0 && <div style={{ textAlign:'center', fontSize:13.5, fontWeight:700, color:'#B45309', marginBottom:16 }}>{RATING_LABELS[rating]}</div>}
+            {rating > 0 && <div style={{ textAlign: 'center', fontSize: 13.5, fontWeight: 700, color: '#B45309', marginBottom: 16 }}>{RATING_LABELS[rating]}</div>}
             <textarea placeholder="Share your experience (optional)..." value={reviewText} onChange={e => setReviewText(e.target.value)} rows={3}
-              style={{ width:'100%', padding:'12px 14px', borderRadius:14, border:'1.5px solid #E2E8F0', fontSize:14, outline:'none', resize:'vertical' as any, fontFamily:'var(--font-body)', boxSizing:'border-box' as any, marginBottom:16 }}/>
-            <div style={{ display:'flex', gap:10 }}>
-              <button onClick={() => { setReviewing(null); setRating(0); setReviewText(''); }} style={{ padding:'11px 18px', borderRadius:12, border:'1px solid #E2E8F0', background:'#fff', fontSize:14, cursor:'pointer', color:'#64748B' }}>{t('Cancel')}</button>
-              <button onClick={handleReview} disabled={!rating || submittingReview} style={{
-                flex:1, padding:'11px', borderRadius:12, border:'none',
-                background: !rating || submittingReview ? '#E2E8F0' : 'linear-gradient(135deg,#0A7B6C,#12A58F)',
-                color: !rating || submittingReview ? '#94A3B8' : '#fff',
-                fontSize:14, fontWeight:700, cursor: !rating || submittingReview ? 'not-allowed' : 'pointer',
-              }}>{submittingReview ? 'Submitting...' : 'Submit review ★'}</button>
+              style={{ width: '100%', padding: '12px 14px', borderRadius: 14, border: `1.5px solid ${P.line}`, fontSize: 14, outline: 'none', resize: 'vertical' as any, fontFamily: 'var(--font-body)', boxSizing: 'border-box' as any, marginBottom: 16 }} />
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => { setReviewing(null); setRating(0); setReviewText(''); }} style={{ padding: '11px 18px', borderRadius: 12, border: `1px solid ${P.line}`, background: '#fff', fontSize: 14, cursor: 'pointer', color: P.grey }}>{t('Cancel')}</button>
+              <button onClick={handleReview} disabled={!rating || submittingReview} style={{ ...b('primary'), flex: 1, opacity: !rating || submittingReview ? .5 : 1, cursor: !rating || submittingReview ? 'not-allowed' : 'pointer' }}>
+                {submittingReview ? 'Submitting...' : 'Submit review ★'}</button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="page-bg"><div style={{ maxWidth: 940, margin: '0 auto', padding: '32px 28px 56px' }}>
-        {/* Header */}
-        <div style={{ display:'flex', alignItems:'flex-end', justifyContent:'space-between', gap:16, marginBottom:22, flexWrap:'wrap' }}>
-          <div>
-            <h1 style={{ fontFamily:'var(--font-display)', fontSize:34, fontWeight:800, color:'#0F1F4B', letterSpacing:'-0.02em', margin:0 }}>{t('My Appointments')}</h1>
-            <div style={{ fontSize:14.5, color:'#64748B', marginTop:4 }}>Your consultations, payments and care plans in one place.</div>
-          </div>
-          <button onClick={onBook} style={{ padding:'12px 20px', borderRadius:14, background:'linear-gradient(135deg,#0A7B6C,#12A58F)', color:'#fff', border:'none', fontSize:14, fontWeight:700, cursor:'pointer', boxShadow:'0 10px 22px rgba(10,123,108,.3)' }}>
-            {t('+ Book appointment')}
-          </button>
-        </div>
+      <div className="ap-page" style={{ minHeight: '100%', background: 'radial-gradient(1200px 500px at 85% -10%, #EEE8FF 0%, rgba(238,232,255,0) 60%), linear-gradient(180deg,#FBFAFF 0%,#F6F4FD 100%)' }}>
+        <div className="ap-wrap" style={{ maxWidth: 1240, margin: '0 auto', padding: '30px 28px 56px', display: 'grid', gridTemplateColumns: 'minmax(0,1.42fr) minmax(320px,1fr)', gap: 26 }}>
 
-        {/* Next appointment + stats */}
-        <div className="appt-top" style={{ display:'grid', gridTemplateColumns:'minmax(0,1.6fr) minmax(0,1fr)', gap:16, marginBottom:18 }}>
-          <div style={{ position:'relative', overflow:'hidden', borderRadius:24, padding:'22px 24px', color:'#fff', background:'linear-gradient(135deg,#0F1F4B 0%,#1B3A7A 55%,#0A7B6C 130%)', boxShadow:'0 18px 40px rgba(15,31,75,.25)' }}>
-            <div style={{ position:'absolute', right:-40, top:-40, width:180, height:180, borderRadius:'50%', background:'rgba(255,255,255,.06)' }} />
-            <div style={{ position:'absolute', right:40, bottom:-60, width:140, height:140, borderRadius:'50%', background:'rgba(18,165,143,.25)' }} />
-            <div style={{ fontSize:12, fontWeight:800, letterSpacing:'.08em', textTransform:'uppercase', color:'#7DD3C7' }}>{next ? 'Next appointment' : 'Nothing booked'}</div>
-            {next ? (() => { const d = dateOf(next); const ty = TYPE[next.consult_type] || TYPE.video; return (
-              <div style={{ position:'relative' }}>
-                <div style={{ fontSize:24, fontWeight:800, fontFamily:'var(--font-display)', margin:'6px 0 2px' }}>{next.doctor_name}</div>
-                <div style={{ display:'flex', gap:14, flexWrap:'wrap', fontSize:14, color:'#CBD5E1', marginBottom:16 }}>
-                  <span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><CalendarDays size={15} /> {dayLabel(d)}</span>
-                  <span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><Clock size={15} /> {timeLabel(d)}</span>
-                  <span style={{ display:'inline-flex', alignItems:'center', gap:6 }}><ty.Icon size={15} /> {t(ty.label)}</span>
-                  {fromNow(d) && <span style={{ padding:'1px 9px', borderRadius:999, background:'rgba(125,211,199,.18)', color:'#7DD3C7', fontWeight:700 }}>{fromNow(d)}</span>}
+          {/* ── Left column ── */}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 24 }}>
+              <div style={{ width: 84, height: 84, borderRadius: 24, background: 'linear-gradient(160deg,#FFFFFF,#EEE9FF)', boxShadow: '0 12px 28px rgba(109,40,217,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <CalendarDays size={42} color={P.main} strokeWidth={2.2} />
+              </div>
+              <div>
+                <h1 className="ap-title" style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 40, fontWeight: 800, letterSpacing: '-0.02em', color: P.ink, lineHeight: 1.05 }}>
+                  {t('My Appointments') === 'My Appointments' ? <>My <span style={{ background: 'linear-gradient(90deg,#7C3AED,#9333EA)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Appointments</span></> : t('My Appointments')}
+                </h1>
+                <div style={{ fontSize: 17, color: P.grey, marginTop: 6 }}>Track, manage and join your consultations in one place.</div>
+              </div>
+            </div>
+
+            <div className="ap-stats" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 14, marginBottom: 22 }}>
+              {stats.map(s => (
+                <div key={s.label} style={{ background: s.bg, borderRadius: 20, padding: '18px 18px 16px', border: '1px solid rgba(255,255,255,.8)', boxShadow: '0 8px 20px rgba(76,45,160,.06)' }}>
+                  <s.Icon size={30} color={s.fg} strokeWidth={2.2} />
+                  <div style={{ fontSize: 15, color: P.grey, marginTop: 14 }}>{s.label}</div>
+                  <div style={{ fontSize: 32, fontWeight: 800, color: P.ink, fontFamily: 'var(--font-display)', lineHeight: 1.1 }}>{isLoading ? '–' : s.n}</div>
                 </div>
-                <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                  {primaryAction(next)}
-                  {onCare && <button onClick={() => onCare(next.id, next.has_assessment ? 'form' : 'form')} style={{ ...btn('soft'), background:'rgba(255,255,255,.1)', color:'#fff', border:'1px solid rgba(255,255,255,.2)' }}><ClipboardList size={15} /> {next.has_assessment ? 'View my form' : 'Fill pre-consultation form'}</button>}
+              ))}
+            </div>
+
+            <div className="ap-em-main" style={{ marginBottom: 18 }}><EmergencyNotice onNav={onNav} compact /></div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
+              <div className="ap-tabs" style={{ display: 'inline-flex', padding: 5, borderRadius: 18, background: '#EFEBFA', gap: 4 }}>
+                {([['upcoming', t('Upcoming'), upcoming.length], ['past', t('Past'), past.length], ['cancelled', t('Cancelled'), cancelled.length]] as const).map(([k, l, n]) => (
+                  <button key={k} onClick={() => setTab(k as any)} style={{ padding: '11px 22px', borderRadius: 14, border: 'none', cursor: 'pointer', fontSize: 15.5, fontWeight: 700, whiteSpace: 'nowrap',
+                    background: tab === k ? GRAD : 'transparent', color: tab === k ? '#fff' : '#4B4670', boxShadow: tab === k ? '0 8px 18px rgba(109,40,217,.3)' : 'none' }}>
+                    {l} ({n})
+                  </button>
+                ))}
+              </div>
+              <label style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                <Filter size={17} color={P.ink} style={{ position: 'absolute', left: 14, pointerEvents: 'none' }} />
+                <select value={type} onChange={e => setType(e.target.value)} aria-label="Consultation type"
+                  style={{ appearance: 'none', padding: '12px 40px 12px 40px', borderRadius: 16, border: `1px solid ${P.line}`, background: '#fff', fontSize: 15, fontWeight: 700, color: P.ink, cursor: 'pointer', boxShadow: '0 6px 16px rgba(76,45,160,.06)', fontFamily: 'var(--font-body)' }}>
+                  <option value="all">All Consultations</option><option value="video">Video</option><option value="phone">Audio</option><option value="chat">Chat</option>
+                </select>
+                <ChevronRight size={16} color={P.ink} style={{ position: 'absolute', right: 14, transform: 'rotate(90deg)', pointerEvents: 'none' }} />
+              </label>
+            </div>
+
+            {isLoading ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[0, 1].map(i => <div key={i} style={{ height: 230, borderRadius: 24, background: 'linear-gradient(90deg,#F1EEFA,#F9F8FE,#F1EEFA)', backgroundSize: '200% 100%', animation: 'apShimmer 1.2s infinite' }} />)}
+              </div>
+            ) : list.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '52px 24px', background: '#fff', borderRadius: 24, border: `1.5px dashed ${P.line}` }}>
+                <div style={{ width: 80, height: 80, borderRadius: 24, margin: '0 auto 14px', background: P.soft, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CalendarDays size={38} color={P.main} /></div>
+                <div style={{ fontSize: 19, fontWeight: 800, color: P.ink, marginBottom: 6 }}>
+                  {type !== 'all' ? 'No consultations of this type here' : tab === 'upcoming' ? 'No upcoming appointments' : tab === 'past' ? 'No past appointments' : 'No cancelled appointments'}
                 </div>
-              </div>); })() : (
-              <div style={{ position:'relative' }}>
-                <div style={{ fontSize:22, fontWeight:800, fontFamily:'var(--font-display)', margin:'6px 0 6px' }}>Feeling unwell? Talk to a doctor today.</div>
-                <div style={{ fontSize:14, color:'#CBD5E1', marginBottom:14 }}>Video, chat or phone consultations with verified allopathy, ayurveda and homeopathy doctors.</div>
-                <button onClick={onBook} style={btn('primary', '#12A58F')}>{t('Find a doctor')} <ChevronRight size={15} /></button>
+                <div style={{ fontSize: 14.5, color: P.grey, marginBottom: 18 }}>{tab === 'upcoming' ? 'Book a consultation to get started.' : 'They will show up here.'}</div>
+                {tab === 'upcoming' && <button onClick={onBook} style={b('primary')}><CalendarPlus size={17} /> Book a Consultation</button>}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                {list.map((item: any) => <Card key={item.id} item={item} />)}
               </div>
             )}
           </div>
-          <div className="appt-stats" style={{ display:'grid', gridTemplateRows:'repeat(3,1fr)', gap:10 }}>
-            {[
-              { n: upcoming.length, l: t('Upcoming'), c: '#2563EB', bg: '#EAF2FF', I: CalendarDays },
-              { n: awaitingPay, l: t('Awaiting payment'), c: '#D97706', bg: '#FFF4E5', I: CreditCard },
-              { n: completed, l: t('Completed'), c: '#0A7B6C', bg: '#E6F6F3', I: HeartPulse },
-            ].map(x => (
-              <div key={x.l} className="appt-stat" style={{ display:'flex', alignItems:'center', gap:12, background:'#fff', border:'1px solid #E6ECF5', borderRadius:18, padding:'10px 14px', boxShadow:'0 4px 14px rgba(30,64,120,.05)' }}>
-                <div style={{ width:38, height:38, borderRadius:12, background:x.bg, color:x.c, display:'flex', alignItems:'center', justifyContent:'center' }}><x.I size={18} /></div>
-                <div style={{ fontSize:22, fontWeight:800, color:'#0F1F4B', fontFamily:'var(--font-display)' }}>{x.n}</div>
-                <div style={{ fontSize:13, color:'#64748B' }}>{x.l}</div>
+
+          {/* ── Right column ── */}
+          <div className="ap-side" style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0, alignSelf: 'start', position: 'sticky', top: 20 }}>
+            {/* Next appointment */}
+            <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, padding: '24px 22px 22px', background: 'linear-gradient(140deg,#7C3AED 0%,#5B3BEA 45%,#4F6BF0 100%)', color: '#fff', boxShadow: '0 22px 44px rgba(91,59,234,.35)' }}>
+              <div style={{ position: 'absolute', right: -70, bottom: -90, width: 260, height: 260, borderRadius: '50%', background: 'rgba(255,255,255,.08)' }} />
+              <Stethoscope size={88} color="rgba(255,255,255,.85)" strokeWidth={1.6} style={{ position: 'absolute', right: 18, top: 16 }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 22, fontWeight: 800, fontFamily: 'var(--font-display)', marginBottom: 14, position: 'relative' }}>
+                <CalendarDays size={24} /> Next Appointment
               </div>
-            ))}
+              {next ? (() => { const d = dateOf(next); const ty = TYPE[next.consult_type] || TYPE.video; const act = mainAction(next, true); return (
+                <>
+                  <div style={{ position: 'relative', background: 'rgba(255,255,255,.93)', borderRadius: 20, padding: 16, color: P.ink }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div style={{ borderRadius: '50%', overflow: 'hidden', width: 72, height: 72, flexShrink: 0 }}><DoctorPhoto item={next} size={72} /></div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 19, fontWeight: 800, fontFamily: 'var(--font-display)' }}>{next.doctor_name}</div>
+                        <div style={{ fontSize: 14, color: P.grey, textTransform: 'capitalize' }}>{next.specialization || next.medical_system}</div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px', marginTop: 14, fontSize: 14.5, fontWeight: 600 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><CalendarDays size={17} color={P.main} /> {dayText(d)}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><Clock size={17} color={P.main} /> {timeText(d)}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, width: '100%' }}><ty.Icon size={17} color={P.main} /> {ty.label}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16, position: 'relative' }}>
+                    {act && next.status === 'confirmed' && next.consult_type === 'video'
+                      ? <button className="ap-press" onClick={() => onVideo!(next.id, next.doctor_name)} style={{ ...b('outline'), background: '#fff', color: P.main, border: 'none', padding: '13px 34px', fontSize: 16.5, boxShadow: '0 10px 24px rgba(27,20,70,.18)' }}><Video size={20} /> Join Consultation</button>
+                      : next.status === 'pending_payment' ? <button className="ap-press" onClick={() => handlePay(next)} style={{ ...b('outline'), background: '#fff', color: '#B45309', border: 'none', padding: '13px 30px', fontSize: 16 }}><CreditCard size={19} /> Pay {rupees(next.amount_paise)} to confirm</button>
+                      : onChat ? <button className="ap-press" onClick={() => onChat(next.id, next.doctor_name)} style={{ ...b('outline'), background: '#fff', color: P.main, border: 'none', padding: '13px 30px', fontSize: 16 }}><MessageCircle size={19} /> {next.status === 'booked' ? 'Message (awaiting confirmation)' : 'Open Consultation'}</button> : null}
+                  </div>
+                </>); })() : (
+                <div style={{ position: 'relative', background: 'rgba(255,255,255,.12)', borderRadius: 20, padding: 18 }}>
+                  <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>No upcoming appointment</div>
+                  <div style={{ fontSize: 14, opacity: .85, marginBottom: 14 }}>Talk to a verified doctor by video, audio or chat.</div>
+                  <button onClick={onBook} style={{ ...b('outline'), background: '#fff', color: P.main, border: 'none' }}><CalendarPlus size={18} /> Book a Consultation</button>
+                </div>
+              )}
+            </div>
+
+            {/* Quick actions */}
+            <div style={{ background: 'rgba(255,255,255,.75)', borderRadius: 24, padding: 20, border: `1px solid ${P.line}`, boxShadow: '0 10px 26px rgba(76,45,160,.06)' }}>
+              <div style={{ fontSize: 22, fontWeight: 800, color: P.ink, fontFamily: 'var(--font-display)', marginBottom: 14 }}>Quick Actions</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
+                {quick.map(q => (
+                  <button key={q.label} className="ap-press" disabled={q.disabled} onClick={q.on} title={(q as any).hint}
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 12px', borderRadius: 18, border: `1px solid ${P.line}`, background: '#fff', cursor: q.disabled ? 'not-allowed' : 'pointer', opacity: q.disabled ? .55 : 1, textAlign: 'left' }}>
+                    <span style={{ width: 52, height: 52, borderRadius: '50%', background: q.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><q.Icon size={24} color={q.fg} /></span>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: P.ink, lineHeight: 1.25 }}>{q.label}</span>
+                      {(q as any).hint && <span style={{ display: 'block', fontSize: 12, color: P.grey, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(q as any).hint}</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="ap-em-side"><EmergencyNotice onNav={onNav} compact /></div>
+
+            {/* Promo */}
+            <div className="ap-promo" onClick={onBook} style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, padding: '24px 22px', cursor: 'pointer', color: '#fff', background: 'linear-gradient(135deg,#2B2FA8 0%,#4338CA 50%,#6D28D9 100%)', boxShadow: '0 18px 40px rgba(67,56,202,.3)', minHeight: 196 }}>
+              <div style={{ position: 'absolute', right: -6, bottom: -18, width: 150, height: 210, borderRadius: 28, background: 'linear-gradient(160deg,#5B6CFF,#3B2FC9)', border: '6px solid #1E1B6B', transform: 'rotate(10deg)', boxShadow: '0 20px 40px rgba(0,0,0,.25)', overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', inset: 10, borderRadius: 16, background: 'linear-gradient(180deg,#E9E4FF,#C9D6FF)' }}>
+                  <svg viewBox="0 0 200 200" width="100%" height="78%"><Person skin="#F2C9A8" hair="#2B1B14" coat="#fff" shirt="#93C5FD" long steth x={20} y={22} w={160} h={192} /></svg>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
+                    {['#3B82F6', '#EF4444', '#7C3AED'].map(c => <span key={c} style={{ width: 18, height: 18, borderRadius: '50%', background: c }} />)}
+                  </div>
+                </div>
+              </div>
+              <div style={{ position: 'relative', maxWidth: '64%' }}>
+                <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15, fontFamily: 'var(--font-display)' }}>Consult a Doctor Anytime, Anywhere</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 14px', marginTop: 16, fontSize: 14.5, fontWeight: 600 }}>
+                  {[[Video, 'Video', '#22D3EE'], [Mic, 'Audio', '#A78BFA'], [MessageCircle, 'Chat', '#F59E0B']].map(([I, l, c]: any) => (
+                    <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 26, height: 26, borderRadius: 8, background: c, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><I size={15} color="#fff" /></span>{l}</span>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', marginTop: 14, fontSize: 13.5, opacity: .95 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><BadgeCheck size={17} color="#5EEAD4" /> Verified Doctors</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ShieldCheck size={17} color="#5EEAD4" /> Secure &amp; Private</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-
-        <EmergencyNotice onNav={onNav} compact />
-
-        {/* Tabs + filters */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap', margin:'18px 0 14px' }}>
-          <div style={{ display:'inline-flex', padding:4, borderRadius:14, background:'#EEF2F8' }}>
-            {(['upcoming','past'] as const).map(tb => (
-              <button key={tb} onClick={() => setTab(tb)} style={{ padding:'9px 18px', borderRadius:11, border:'none', fontSize:14, fontWeight:700, cursor:'pointer',
-                background: tab===tb ? '#fff' : 'transparent', color: tab===tb ? '#0F1F4B' : '#64748B', boxShadow: tab===tb ? '0 2px 8px rgba(15,31,75,.1)' : 'none' }}>
-                {tb === 'upcoming' ? t('Upcoming') : t('Past')} <span style={{ marginLeft:4, padding:'1px 8px', borderRadius:999, fontSize:12, background: tab===tb ? '#E6F6F3' : '#E2E8F0', color: tab===tb ? '#0A7B6C' : '#64748B' }}>{tb === 'upcoming' ? upcoming.length : past.length}</span>
-              </button>
-            ))}
-          </div>
-          <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-            {['all', 'video', 'chat', 'phone'].map(k => {
-              const on = type === k; const ty = TYPE[k];
-              return <button key={k} onClick={() => setType(k)} style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'7px 12px', borderRadius:999, fontSize:12.5, fontWeight:700, cursor:'pointer',
-                border:`1.5px solid ${on ? (ty?.color || '#0A7B6C') : '#E2E8F0'}`, background: on ? (ty?.bg || '#E6F6F3') : '#fff', color: on ? (ty?.color || '#0A7B6C') : '#64748B' }}>
-                {ty && <ty.Icon size={13} />}{k === 'all' ? 'All' : t(ty.label)}</button>;
-            })}
-          </div>
-        </div>
-
-        {/* List */}
-        {isLoading ? (
-          <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-            {[0,1,2].map(i => <div key={i} style={{ height:120, borderRadius:20, background:'linear-gradient(90deg,#F1F5F9,#F8FAFC,#F1F5F9)', backgroundSize:'200% 100%', animation:'apptShimmer 1.2s infinite' }} />)}
-          </div>
-        ) : list.length === 0 ? (
-          <div style={{ textAlign:'center', padding:'48px 24px', background:'#fff', borderRadius:24, border:'1px dashed #D6DEEA' }}>
-            <div style={{ width:72, height:72, borderRadius:22, margin:'0 auto 14px', background:'#E6F6F3', color:'#0A7B6C', display:'flex', alignItems:'center', justifyContent:'center' }}><CalendarDays size={34} /></div>
-            <div style={{ fontSize:18, fontWeight:800, color:'#0F1F4B', marginBottom:6 }}>
-              {type !== 'all' ? `No ${type} consultations here` : tab === 'upcoming' ? 'No upcoming appointments' : 'No past appointments'}
-            </div>
-            <div style={{ fontSize:14, color:'#64748B', marginBottom:18 }}>
-              {tab === 'upcoming' ? 'Book a consultation to get started.' : 'Your completed consultations will appear here.'}
-            </div>
-            {tab === 'upcoming' && <button onClick={onBook} style={btn('primary')}>{t('Find a doctor')}</button>}
-          </div>
-        ) : (
-          <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
-            {groups.map(g => (
-              <div key={g.label}>
-                <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
-                  <span style={{ fontSize:13, fontWeight:800, color: g.label === 'Today' ? '#0A7B6C' : '#0F1F4B', textTransform:'uppercase', letterSpacing:'.06em' }}>{g.label}</span>
-                  <span style={{ flex:1, height:1, background:'#E6ECF5' }} />
-                  <span style={{ fontSize:12, color:'#94A3B8' }}>{g.items.length}</span>
-                </div>
-                <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-                  {g.items.map((item: any) => <Card key={item.id} item={item} />)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div></div>
+      </div>
       <style>{`
-        @keyframes apptShimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
-        .appt-card { transition: box-shadow .15s, transform .15s; }
-        .appt-card:hover { box-shadow: 0 10px 28px rgba(30,64,120,.10) !important; transform: translateY(-1px); }
-        @media (max-width: 760px) {
-          .appt-top { grid-template-columns: 1fr !important; }
-          .appt-stats { grid-template-rows: none !important; grid-template-columns: repeat(3, 1fr); }
-          .appt-stat { flex-direction: column; gap: 4px !important; padding: 10px 6px !important; text-align: center; }
-          .appt-avatar { display: none !important; }
-          .appt-row { flex-wrap: wrap; }
-          .appt-main-action { width: 100%; flex-direction: row !important; justify-content: space-between; align-items: center !important; }
+        @keyframes apShimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+        .ap-em-main { display: none; }
+        .ap-press:not(:disabled):hover { transform: translateY(-1px); }
+        .ap-card { transition: box-shadow .15s; }
+        .ap-card:hover { box-shadow: 0 16px 36px rgba(76,45,160,.12) !important; }
+        @media (max-width: 1100px) { .ap-wrap { grid-template-columns: 1fr !important; } .ap-side { position: static !important; } .ap-promo { display: none; } .ap-em-main { display: block; } .ap-em-side { display: none; } }
+        @media (max-width: 680px) {
+          .ap-wrap { padding: 20px 14px 40px !important; }
+          .ap-stats { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+          .ap-card-top { flex-direction: column; }
+          .ap-title { font-size: 30px !important; }
+          .ap-quick-sub { display: none; }
+          .ap-actions > button { flex: 1 1 calc(50% - 6px); }
+          .ap-tabs button { padding: 10px 14px !important; font-size: 14px !important; }
         }
       `}</style>
     </>

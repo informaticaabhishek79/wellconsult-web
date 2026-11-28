@@ -21,7 +21,7 @@ const HI: Record<string, string> = {
   'My Appointments': 'मेरे अपॉइंटमेंट', 'Upcoming': 'आने वाले', 'Past': 'पिछले', '+ Book appointment': '+ अपॉइंटमेंट बुक करें',
   'Chat': 'चैट', 'Join video': 'वीडियो से जुड़ें', 'Reschedule': 'समय बदलें', 'Cancel': 'रद्द करें', 'Book again': 'फिर से बुक करें',
   'Rate consultation': 'रेटिंग दें', 'Video': 'वीडियो', 'Phone': 'फ़ोन', 'Clinic': 'क्लिनिक', 'Ongoing': 'जारी', 'No-show': 'नहीं आए', 'Care plan': 'केयर प्लान', 'Details': 'विवरण',
-  'Awaiting payment': 'भुगतान बाकी', 'Awaiting doctor': 'डॉक्टर की पुष्टि बाकी', 'Confirmed': 'पक्का', 'Completed': 'पूरा हुआ', 'Cancelled': 'रद्द',
+  'Awaiting payment': 'भुगतान बाकी', 'Awaiting doctor': 'डॉक्टर की पुष्टि बाकी', 'Confirmed': 'पक्का', 'Booked': 'बुक हुआ', 'Completed': 'पूरा हुआ', 'Cancelled': 'रद्द',
   'Fill the 2-minute pre-consultation form so your doctor is prepared →': '2 मिनट का फ़ॉर्म भरें ताकि डॉक्टर पहले से तैयार रहें →',
   'Pre-consultation form sent to the doctor · tap to update': 'फ़ॉर्म डॉक्टर को भेजा गया · बदलने के लिए टैप करें',
   // Care sheet / form
