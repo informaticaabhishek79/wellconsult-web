@@ -2,18 +2,26 @@ import { useState } from 'react';
 import DoctorCaseManager from './DoctorCaseManager';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
+import { Users, BadgeCheck, Hourglass, Ban, Search, FolderOpen, History, RotateCcw, ShieldCheck, Stethoscope, GraduationCap, MapPin, Briefcase, Star, Activity, X, AlertTriangle, Mail, Phone, CalendarDays } from 'lucide-react';
+import DoctorPhoto from '../components/DoctorPhoto';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
 
 const STATUS_COLORS: Record<string, { bg: string; color: string; label: string }> = {
-  verified:  { bg:'#ECFDF5', color:'#065F46', label:'✅ Verified' },
-  pending:   { bg:'#FFFBEB', color:'#92400E', label:'⏳ Pending' },
-  suspended: { bg:'#FEF2F2', color:'#991B1B', label:'🚫 Suspended' },
-  rejected:  { bg:'#FEF2F2', color:'#991B1B', label:'❌ Rejected' },
+  verified:  { bg:'#ECFDF5', color:'#047857', label:'Verified' },
+  pending:   { bg:'#FFF7E6', color:'#B45309', label:'Pending' },
+  suspended: { bg:'#FEF2F2', color:'#B91C1C', label:'Suspended' },
+  rejected:  { bg:'#FEF2F2', color:'#B91C1C', label:'Rejected' },
 };
 
 const SPECIALTY_LABELS: Record<string, string> = {
   allopathy:'Allopathy', homeopathy:'Homeopathy', ayurveda:'Ayurveda',
   yoga:'Yoga Therapy', naturopathy:'Naturopathy', unani:'Unani',
 };
+
+const FILTERS = [
+  { id:'all', label:'All' }, { id:'verified', label:'Verified' }, { id:'pending', label:'Pending' },
+  { id:'suspended', label:'Suspended' }, { id:'rejected', label:'Rejected' },
+];
 
 export default function DoctorManagementAdmin() {
   const qc = useQueryClient();
@@ -23,7 +31,6 @@ export default function DoctorManagementAdmin() {
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [showLogModal, setShowLogModal] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
-  const [reinstateNote, setReinstateNote] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [caseDoctor, setCaseDoctor] = useState<any>(null);
 
@@ -82,78 +89,72 @@ export default function DoctorManagementAdmin() {
     pending: (doctors || []).filter((d: any) => d.profile_status === 'pending').length,
   };
 
-  return (
-    <div className="dd-redesign" style={{ fontFamily:'var(--font-body)' }}>
-<style>{`
-.dd-redesign{--dd-ink:#151d40;--dd-muted:#7b83a1;--dd-line:#e7e9f5;--dd-violet:#7057e8;--dd-blue:#4569e9;color:var(--dd-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
-.dd-redesign h1,.dd-redesign h2,.dd-redesign h3{color:#171f43!important;letter-spacing:-.35px}
-.dd-redesign input:not([type=checkbox]):not([type=radio]):not(.dd-search),.dd-redesign textarea,.dd-redesign select{border-radius:11px!important;border-color:#e2e5f2!important;padding:11px 13px!important}
-.dd-redesign button{transition:all .18s ease}
-.dd-redesign button:not(:disabled):hover{filter:brightness(1.04);transform:translateY(-1px)}
-.dd-redesign .dd-search{padding-left:38px!important;border-radius:11px!important;border-color:#e2e5f2!important}.dd-photo-hero{position:relative;overflow:hidden;min-height:176px;border-radius:22px;margin:0 0 24px;padding:26px 30px;display:flex;align-items:center;color:white;background-position:center;background-size:cover}
-.dd-photo-hero h1{color:#fff!important;font-size:26px!important;margin:0 0 8px!important}
-.dd-photo-hero p{color:#e0e2ff!important;font-size:13px;max-width:560px;line-height:1.6;margin:0}
-.dd-photo-hero .dd-eyebrow{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5ff;font-weight:800;margin-bottom:9px}
-.dd-photo-hero-content{position:relative;z-index:1;max-width:650px}
-@media(max-width:650px){.dd-redesign .dd-search{padding-left:38px!important;border-radius:11px!important;border-color:#e2e5f2!important}.dd-photo-hero{padding:22px 19px;min-height:150px}.dd-photo-hero h1{font-size:22px!important}}
-`}</style>
-<div className="dd-photo-hero" style={{backgroundImage:"linear-gradient(100deg,rgba(15,23,56,.97),rgba(40,39,103,.88) 54%,rgba(76,64,165,.45)),url('https://images.unsplash.com/photo-1551601651-2a8555f1a136?auto=format&fit=crop&w=1100&q=85')"}}><div className="dd-photo-hero-content"><div className="dd-eyebrow">Deemona Doctors · Trust & safety</div><h1>Practitioner management</h1><p>Review practitioner profiles, manage verification status and maintain a trusted care network.</p></div></div>
+  const STAT_CARDS = [
+    { id:'all',       label:'Total doctors', value:stats.total,     Icon:Users,      bg:'#EEF2FF', fg:'#4F46E5' },
+    { id:'verified',  label:'Verified',      value:stats.verified,  Icon:BadgeCheck, bg:'#ECFDF5', fg:'#059669' },
+    { id:'pending',   label:'Pending',       value:stats.pending,   Icon:Hourglass,  bg:'#FFF7E6', fg:'#D97706' },
+    { id:'suspended', label:'Suspended',     value:stats.suspended, Icon:Ban,        bg:'#FEF2F2', fg:'#DC2626' },
+  ];
 
+  return (
+    <div className="dm-page">
+      <style>{CSS}</style>
       {caseDoctor && <DoctorCaseManager doctor={caseDoctor} onClose={() => setCaseDoctor(null)} />}
-      <h2 style={{ fontFamily:'var(--font-display)', fontSize:22, fontWeight:700, marginBottom:20 }}>Doctor Management</h2>
+
+      {/* Hero */}
+      <section className="dm-hero">
+        <div className="dm-hero-text">
+          <div className="dm-eyebrow"><ShieldCheck size={13} /> Trust & safety</div>
+          <h2>Practitioner management</h2>
+          <p>Review practitioner profiles, manage verification status and keep the Deemona care network trusted.</p>
+          <div className="dm-hero-metrics">
+            <div><b>{stats.verified}</b><span>verified</span></div>
+            <div><b>{stats.pending}</b><span>awaiting review</span></div>
+            <div><b>{stats.suspended}</b><span>suspended</span></div>
+          </div>
+        </div>
+        <StockPhoto src={PHOTOS.admin} w={800} alt="Medical team reviewing records" className="dm-hero-photo" position="center 35%" />
+      </section>
 
       {/* Stats */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:20 }}>
-        {[
-          { label:'Total Doctors', value:stats.total, icon:'👨‍⚕️', color:'#2563EB' },
-          { label:'Verified', value:stats.verified, icon:'✅', color:'#16A34A' },
-          { label:'Pending', value:stats.pending, icon:'⏳', color:'#D97706' },
-          { label:'Suspended', value:stats.suspended, icon:'🚫', color:'#DC2626' },
-        ].map(s => (
-          <div key={s.label} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'14px 16px' }}>
-            <div style={{ fontSize:24, marginBottom:4 }}>{s.icon}</div>
-            <div style={{ fontSize:24, fontWeight:800, color:s.color }}>{s.value}</div>
-            <div style={{ fontSize:12, color:'var(--text-muted)' }}>{s.label}</div>
-          </div>
+      <section className="dm-stats">
+        {STAT_CARDS.map(s => (
+          <button key={s.id} className={`dm-stat ${filterStatus === s.id ? 'on' : ''}`} onClick={() => setFilterStatus(s.id)}>
+            <span className="dm-stat-icon" style={{ background:s.bg, color:s.fg }}><s.Icon size={20} /></span>
+            <div><strong>{isLoading ? '…' : s.value}</strong><small>{s.label}</small></div>
+          </button>
         ))}
-      </div>
+      </section>
 
-      {/* Filters */}
-      <div style={{ display:'flex', gap:10, marginBottom:16 }}>
-        <div style={{ position:'relative', flex:1 }}>
-          <span style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)', fontSize:14, color:'var(--text-muted)' }}>🔍</span>
-          <input className="dd-search" placeholder="Search by name or email..." value={search} onChange={e => setSearch(e.target.value)}
-            style={{ width:'100%', padding:'9px 12px 9px 36px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', boxSizing:'border-box' as any }}/>
+      {/* Toolbar */}
+      <section className="dm-toolbar">
+        <label className="dm-search">
+          <Search size={17} />
+          <input placeholder="Search by name or email…" value={search} onChange={e => setSearch(e.target.value)} />
+          {search && <button onClick={() => setSearch('')} aria-label="Clear search"><X size={15} /></button>}
+        </label>
+        <div className="dm-filters" role="tablist">
+          {FILTERS.map(f => (
+            <button key={f.id} role="tab" aria-selected={filterStatus === f.id} className={filterStatus === f.id ? 'on' : ''} onClick={() => setFilterStatus(f.id)}>{f.label}</button>
+          ))}
         </div>
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-          style={{ padding:'9px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', background:'#fff' }}>
-          <option value="all">All Status</option>
-          <option value="verified">Verified</option>
-          <option value="pending">Pending</option>
-          <option value="suspended">Suspended</option>
-          <option value="rejected">Rejected</option>
-        </select>
-      </div>
+      </section>
 
       {/* Suspend Modal */}
       {showSuspendModal && selectedDoctor && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
-          <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:480, width:'100%', boxShadow:'var(--shadow-xl)' }}>
-            <h3 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700, color:'#DC2626', marginBottom:8 }}>🚫 Suspend Doctor</h3>
-            <p style={{ fontSize:14, color:'var(--text-secondary)', marginBottom:20 }}>
-              You are about to suspend <strong>{selectedDoctor.full_name}</strong>. They will lose access to the platform and cannot accept new appointments.
-            </p>
-            <div style={{ background:'#FEF2F2', borderRadius:'var(--r-md)', padding:'12px 14px', marginBottom:16, fontSize:13, color:'#991B1B' }}>
-              ⚠️ All upcoming appointments for this doctor must be handled separately.
-            </div>
-            <label style={{ display:'block', fontSize:13, fontWeight:600, marginBottom:6 }}>Reason for suspension *</label>
-            <textarea value={suspendReason} onChange={e => setSuspendReason(e.target.value)} rows={4}
-              placeholder="Describe the reason for suspension (misconduct, fraud documents, patient complaints, etc.)..."
-              style={{ width:'100%', padding:'10px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', resize:'vertical' as any, boxSizing:'border-box' as any, marginBottom:16 }}/>
-            <div style={{ display:'flex', gap:10 }}>
-              <button onClick={() => { setShowSuspendModal(false); setSuspendReason(''); }} style={{ padding:'10px 18px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', background:'#fff', fontSize:13, cursor:'pointer', color:'var(--text-secondary)' }}>Cancel</button>
-              <button onClick={handleSuspend} disabled={actionLoading || !suspendReason.trim()} style={{ flex:1, padding:'10px', borderRadius:'var(--r-md)', border:'none', background: actionLoading || !suspendReason.trim() ? 'var(--border)' : '#DC2626', color: actionLoading || !suspendReason.trim() ? 'var(--text-muted)' : '#fff', fontSize:13, fontWeight:700, cursor: actionLoading || !suspendReason.trim() ? 'not-allowed' : 'pointer' }}>
-                {actionLoading ? 'Suspending...' : '🚫 Confirm Suspension'}
+        <div className="dm-overlay">
+          <div className="dm-modal">
+            <div className="dm-modal-icon danger"><Ban size={22} /></div>
+            <h3>Suspend {selectedDoctor.full_name}?</h3>
+            <p className="dm-modal-text">They will lose access to the platform and cannot accept new appointments.</p>
+            <div className="dm-warn"><AlertTriangle size={16} /> All upcoming appointments for this doctor must be handled separately.</div>
+            <label className="dm-label">Reason for suspension <i>*</i></label>
+            <textarea className="dm-textarea" value={suspendReason} onChange={e => setSuspendReason(e.target.value)} rows={4}
+              placeholder="Describe the reason for suspension (misconduct, fraud documents, patient complaints, etc.)…" />
+            <div className="dm-modal-actions">
+              <button className="dm-btn" onClick={() => { setShowSuspendModal(false); setSuspendReason(''); }}>Cancel</button>
+              <button className="dm-btn danger-solid" onClick={handleSuspend} disabled={actionLoading || !suspendReason.trim()}>
+                {actionLoading ? 'Suspending…' : 'Confirm suspension'}
               </button>
             </div>
           </div>
@@ -162,33 +163,32 @@ export default function DoctorManagementAdmin() {
 
       {/* Suspension Log Modal */}
       {showLogModal && selectedDoctor && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
-          <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:560, width:'100%', boxShadow:'var(--shadow-xl)', maxHeight:'80vh', overflowY:'auto' }}>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
-              <h3 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700 }}>📋 Action Log — {selectedDoctor.full_name}</h3>
-              <button onClick={() => { setShowLogModal(false); setSelectedDoctor(null); }} style={{ background:'none', border:'none', cursor:'pointer', fontSize:20, color:'var(--text-muted)' }}>✕</button>
+        <div className="dm-overlay">
+          <div className="dm-modal wide">
+            <div className="dm-modal-head">
+              <div><div className="dm-kicker">Action log</div><h3>{selectedDoctor.full_name}</h3></div>
+              <button className="dm-close" onClick={() => { setShowLogModal(false); setSelectedDoctor(null); }} aria-label="Close"><X size={18} /></button>
             </div>
             {!suspensionLog || suspensionLog.length === 0 ? (
-              <div style={{ textAlign:'center', padding:40, color:'var(--text-muted)' }}>
-                <div style={{ fontSize:36, marginBottom:10 }}>📋</div>
-                No action history for this doctor.
-              </div>
+              <div className="dm-empty small"><span><History size={22} /></span><b>No action history</b><small>Suspensions and reinstatements will appear here.</small></div>
             ) : (
-              <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-                {suspensionLog.map((log: any) => (
-                  <div key={log.id} style={{ padding:'12px 14px', borderRadius:'var(--r-md)', border:`1px solid ${log.action==='suspended'?'#FECACA':'#A7F3D0'}`, background: log.action==='suspended'?'#FEF2F2':'#ECFDF5' }}>
-                    <div style={{ display:'flex', justifyContent:'space-between', marginBottom:4 }}>
-                      <span style={{ fontSize:13, fontWeight:700, color: log.action==='suspended'?'#991B1B':'#065F46' }}>
-                        {log.action==='suspended' ? '🚫 Suspended' : '✅ Reinstated'}
-                      </span>
-                      <span style={{ fontSize:11, color:'var(--text-muted)' }}>
-                        {new Date(log.created_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}
-                      </span>
+              <div className="dm-timeline">
+                {suspensionLog.map((log: any) => {
+                  const sus = log.action === 'suspended';
+                  return (
+                    <div key={log.id} className="dm-tl-item">
+                      <span className={`dm-tl-dot ${sus ? 'red' : 'green'}`}>{sus ? <Ban size={13} /> : <BadgeCheck size={13} />}</span>
+                      <div className="dm-tl-body">
+                        <div className="dm-tl-top">
+                          <b style={{ color: sus ? '#B91C1C' : '#047857' }}>{sus ? 'Suspended' : 'Reinstated'}</b>
+                          <small>{new Date(log.created_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</small>
+                        </div>
+                        <p>{log.reason}</p>
+                        <small>By {log.admin_name}</small>
+                      </div>
                     </div>
-                    <div style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:4 }}>{log.reason}</div>
-                    <div style={{ fontSize:11, color:'var(--text-muted)' }}>By: {log.admin_name}</div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -196,83 +196,57 @@ export default function DoctorManagementAdmin() {
       )}
 
       {/* Doctors List */}
+      <div className="dm-list-head">
+        <h3>Doctors</h3>
+        <span>{filtered.length} {filtered.length === 1 ? 'practitioner' : 'practitioners'}</span>
+      </div>
       {isLoading ? (
-        <div style={{ textAlign:'center', padding:60, color:'var(--text-muted)' }}>Loading doctors...</div>
+        <div className="dm-empty"><span className="dm-spin" /><b>Loading doctors…</b></div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:'var(--r-xl)', border:'1px solid var(--border)' }}>
-          <div style={{ fontSize:48, marginBottom:12 }}>👨‍⚕️</div>
-          <div style={{ fontSize:16, color:'var(--text-muted)' }}>No doctors found</div>
-        </div>
+        <div className="dm-empty"><span><Stethoscope size={24} /></span><b>No doctors found</b><small>Try a different search or status filter.</small></div>
       ) : (
-        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+        <div className="dm-list">
           {filtered.map((doc: any) => {
-            const statusStyle = STATUS_COLORS[doc.profile_status] || STATUS_COLORS.pending;
+            const st = STATUS_COLORS[doc.profile_status] || STATUS_COLORS.pending;
             return (
-              <div key={doc.id} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px 18px' }}>
-                <div style={{ display:'flex', alignItems:'flex-start', gap:14 }}>
-                  {/* Avatar */}
-                  <div style={{ width:44, height:44, borderRadius:'50%', background:'var(--primary-light)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, fontWeight:700, color:'var(--primary)', flexShrink:0 }}>
-                    {doc.full_name?.split(' ').map((w: string) => w[0]).slice(0,2).join('')}
+              <article key={doc.id} className="dm-doc">
+                <DoctorPhoto item={{ doctor_name: doc.full_name, doctor_avatar: doc.avatar_url }} size={64} />
+                <div className="dm-doc-info">
+                  <div className="dm-doc-name">
+                    <b>{doc.full_name}</b>
+                    <span className="dm-pill" style={{ background: st.bg, color: st.color }}><i style={{ background: st.color }} />{st.label}</span>
                   </div>
-
-                  {/* Info */}
-                  <div style={{ flex:1, minWidth:0 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:2, flexWrap:'wrap' }}>
-                      <span style={{ fontSize:15, fontWeight:700, color:'var(--text-primary)' }}>{doc.full_name}</span>
-                      <span style={{ padding:'2px 8px', borderRadius:'var(--r-full)', background:statusStyle.bg, color:statusStyle.color, fontSize:11, fontWeight:600 }}>{statusStyle.label}</span>
-                    </div>
-                    <div style={{ fontSize:12, color:'var(--text-secondary)', marginBottom:4 }}>
-                      {doc.email} {doc.phone ? `· ${doc.phone}` : ''}
-                    </div>
-                    <div style={{ display:'flex', flexWrap:'wrap', gap:10, fontSize:12, color:'var(--text-muted)' }}>
-                      {doc.medical_system && <span>🏥 {SPECIALTY_LABELS[doc.medical_system] || doc.medical_system}</span>}
-                      {doc.degree && <span>🎓 {doc.degree}</span>}
-                      {doc.city && <span>📍 {doc.city}{doc.state ? `, ${doc.state}` : ''}</span>}
-                      {doc.experience_years > 0 && <span>💼 {doc.experience_years} yrs</span>}
-                      {doc.avg_rating && <span>⭐ {parseFloat(doc.avg_rating).toFixed(1)}</span>}
-                      {doc.total_consultations > 0 && <span>📊 {doc.total_consultations} consultations</span>}
-                    </div>
-                    {doc.profile_status === 'suspended' && doc.rejection_reason && (
-                      <div style={{ marginTop:6, padding:'6px 10px', borderRadius:'var(--r-sm)', background:'#FEF2F2', fontSize:12, color:'#991B1B' }}>
-                        🚫 Reason: {doc.rejection_reason}
-                      </div>
-                    )}
-                    <div style={{ fontSize:11, color:'var(--text-muted)', marginTop:4 }}>
-                      Joined: {new Date(doc.created_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}
-                    </div>
+                  <div className="dm-contact">
+                    <span><Mail size={13} /> {doc.email}</span>
+                    {doc.phone && <span><Phone size={13} /> {doc.phone}</span>}
                   </div>
-
-                  {/* Actions */}
-                  <div style={{ display:'flex', flexDirection:'column', gap:6, flexShrink:0 }}>
-                    <button onClick={() => setCaseDoctor(doc)}
-                      style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid #7C3AED', background:'#F5F3FF', color:'#7C3AED', fontSize:11, fontWeight:600, cursor:'pointer', whiteSpace:'nowrap' }}>
-                      📁 Cases
-                    </button>
-                    <button onClick={() => { setSelectedDoctor(doc); setShowLogModal(true); }}
-                      style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', background:'#fff', color:'var(--text-secondary)', fontSize:11, cursor:'pointer', whiteSpace:'nowrap' }}>
-                      📋 History
-                    </button>
-                    {doc.profile_status === 'verified' && (
-                      <button onClick={() => { setSelectedDoctor(doc); setShowSuspendModal(true); }}
-                        style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid #FECACA', background:'#FEF2F2', color:'#DC2626', fontSize:11, fontWeight:600, cursor:'pointer', whiteSpace:'nowrap' }}>
-                        🚫 Suspend
-                      </button>
-                    )}
-                    {doc.profile_status === 'suspended' && (
-                      <button onClick={() => handleReinstate(doc)} disabled={actionLoading}
-                        style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid #A7F3D0', background:'#ECFDF5', color:'#065F46', fontSize:11, fontWeight:600, cursor: actionLoading ? 'not-allowed' : 'pointer', whiteSpace:'nowrap' }}>
-                        ✅ Reinstate
-                      </button>
-                    )}
-                    {doc.profile_status === 'rejected' && (
-                      <button onClick={() => handleReinstate(doc)} disabled={actionLoading}
-                        style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid #BFDBFE', background:'#EFF6FF', color:'#1D4ED8', fontSize:11, fontWeight:600, cursor: actionLoading ? 'not-allowed' : 'pointer', whiteSpace:'nowrap' }}>
-                        🔄 Re-verify
-                      </button>
-                    )}
+                  <div className="dm-meta">
+                    {doc.medical_system && <span><Stethoscope size={13} /> {SPECIALTY_LABELS[doc.medical_system] || doc.medical_system}</span>}
+                    {doc.degree && <span><GraduationCap size={13} /> {doc.degree}</span>}
+                    {doc.city && <span><MapPin size={13} /> {doc.city}{doc.state ? `, ${doc.state}` : ''}</span>}
+                    {doc.experience_years > 0 && <span><Briefcase size={13} /> {doc.experience_years} yrs</span>}
+                    {doc.avg_rating && <span><Star size={13} /> {parseFloat(doc.avg_rating).toFixed(1)}</span>}
+                    {doc.total_consultations > 0 && <span><Activity size={13} /> {doc.total_consultations} consultations</span>}
                   </div>
+                  {doc.profile_status === 'suspended' && doc.rejection_reason && (
+                    <div className="dm-reason"><Ban size={14} /> Reason: {doc.rejection_reason}</div>
+                  )}
+                  <div className="dm-joined"><CalendarDays size={12} /> Joined {new Date(doc.created_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</div>
                 </div>
-              </div>
+                <div className="dm-actions">
+                  <button className="dm-btn violet" onClick={() => setCaseDoctor(doc)}><FolderOpen size={14} /> Cases</button>
+                  <button className="dm-btn" onClick={() => { setSelectedDoctor(doc); setShowLogModal(true); }}><History size={14} /> History</button>
+                  {doc.profile_status === 'verified' && (
+                    <button className="dm-btn danger" onClick={() => { setSelectedDoctor(doc); setShowSuspendModal(true); }}><Ban size={14} /> Suspend</button>
+                  )}
+                  {doc.profile_status === 'suspended' && (
+                    <button className="dm-btn success" onClick={() => handleReinstate(doc)} disabled={actionLoading}><BadgeCheck size={14} /> Reinstate</button>
+                  )}
+                  {doc.profile_status === 'rejected' && (
+                    <button className="dm-btn info" onClick={() => handleReinstate(doc)} disabled={actionLoading}><RotateCcw size={14} /> Re-verify</button>
+                  )}
+                </div>
+              </article>
             );
           })}
         </div>
@@ -280,3 +254,100 @@ export default function DoctorManagementAdmin() {
     </div>
   );
 }
+
+const CSS = `
+.dm-page{color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.dm-page *{box-sizing:border-box}
+.dm-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 18px 40px rgba(79,70,229,.2);margin-bottom:18px}
+.dm-hero-text{padding:28px 30px}
+.dm-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.dm-hero h2{font-size:28px;letter-spacing:-.7px;margin:14px 0 6px;color:#fff;font-weight:800}
+.dm-hero p{font-size:14px;line-height:1.6;color:#E4DDFF;margin:0 0 18px;max-width:470px}
+.dm-hero-metrics{display:flex;gap:10px;flex-wrap:wrap}
+.dm-hero-metrics div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);border-radius:13px;padding:9px 13px}
+.dm-hero-metrics b{display:block;font-size:20px;color:#fff}
+.dm-hero-metrics span{font-size:12px;color:#DDD6FE}
+.dm-hero-photo{min-height:230px}
+.dm-hero-photo:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(91,59,234,.6),rgba(91,59,234,0) 45%)}
+.dm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.dm-stat{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #ECE8F7;border-radius:18px;padding:15px 16px;cursor:pointer;text-align:left;font-family:inherit;box-shadow:0 6px 18px rgba(40,30,110,.05);transition:.16s}
+.dm-stat:hover{transform:translateY(-1px);border-color:#CFC2FA}
+.dm-stat.on{border-color:#7C3AED;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
+.dm-stat-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.dm-stat strong{display:block;font-size:22px;font-weight:800;color:#1B1446}
+.dm-stat small{display:block;font-size:12.5px;color:#6B6890}
+.dm-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.dm-search{flex:1;min-width:240px;display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #E4DFF3;border-radius:14px;padding:0 12px;color:#8A87A8;transition:.16s}
+.dm-search:focus-within{border-color:#8B5CF6;box-shadow:0 0 0 3px rgba(139,92,246,.14)}
+.dm-search input{flex:1;border:0;outline:none;background:transparent;font:14px Inter,ui-sans-serif,system-ui;color:#1B1446;padding:12px 0}
+.dm-search button{border:0;background:#F3EEFF;color:#6D28D9;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.dm-filters{display:flex;gap:4px;padding:4px;background:#F1EEFA;border-radius:14px;overflow-x:auto}
+.dm-filters button{border:0;background:transparent;color:#5B5880;font:700 13px Inter,ui-sans-serif,system-ui;padding:8px 13px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.dm-filters button.on{background:#fff;color:#5B21B6;box-shadow:0 3px 10px rgba(40,30,110,.1)}
+.dm-list-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.dm-list-head h3{margin:0;font-size:17px;color:#1B1446}
+.dm-list-head span{font-size:12.5px;color:#8A87A8;font-weight:600}
+.dm-list{display:flex;flex-direction:column;gap:12px}
+.dm-doc{display:flex;gap:16px;align-items:flex-start;background:#fff;border:1px solid #ECE8F7;border-radius:20px;padding:16px 18px;box-shadow:0 6px 18px rgba(40,30,110,.05);transition:.16s}
+.dm-doc:hover{border-color:#D9CCFB;box-shadow:0 12px 26px rgba(40,30,110,.09)}
+.dm-doc-info{flex:1;min-width:0}
+.dm-doc-name{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dm-doc-name b{font-size:16px;color:#1B1446}
+.dm-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px}
+.dm-pill i{width:6px;height:6px;border-radius:50%}
+.dm-contact{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:13px;color:#4A4870}
+.dm-contact span,.dm-meta span,.dm-joined{display:inline-flex;align-items:center;gap:5px}
+.dm-contact span{overflow-wrap:anywhere}
+.dm-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.dm-meta span{font-size:12px;color:#5B5880;background:#F7F5FF;border:1px solid #EEE9FF;padding:4px 9px;border-radius:9px}
+.dm-meta svg{color:#7C3AED}
+.dm-reason{display:flex;align-items:center;gap:7px;margin-top:9px;padding:8px 11px;border-radius:11px;background:#FEF2F2;color:#991B1B;font-size:12.5px}
+.dm-joined{margin-top:8px;font-size:12px;color:#9A97B5}
+.dm-actions{display:flex;flex-direction:column;gap:7px;flex-shrink:0;min-width:120px}
+.dm-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #E4DFF3;background:#fff;color:#4A4870;font:700 12.5px Inter,ui-sans-serif,system-ui;padding:9px 13px;border-radius:11px;cursor:pointer;white-space:nowrap;transition:.15s}
+.dm-btn:hover:not(:disabled){border-color:#B9A6F5;color:#5B21B6}
+.dm-btn:disabled{opacity:.5;cursor:not-allowed}
+.dm-btn.violet{background:linear-gradient(120deg,#7C3AED,#5B3BEA);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(109,40,217,.22)}
+.dm-btn.violet:hover{color:#fff;filter:brightness(1.06)}
+.dm-btn.danger{border-color:#FECACA;background:#FEF2F2;color:#B91C1C}
+.dm-btn.success{border-color:#A7F3D0;background:#ECFDF5;color:#047857}
+.dm-btn.info{border-color:#C7D2FE;background:#EEF2FF;color:#4338CA}
+.dm-btn.danger-solid{flex:1;border:0;background:#DC2626;color:#fff}
+.dm-btn.danger-solid:hover:not(:disabled){color:#fff;background:#B91C1C}
+.dm-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:50px 16px;background:#fff;border:1px dashed #DCD5F0;border-radius:20px}
+.dm-empty.small{border:0;padding:30px 10px}
+.dm-empty span{width:54px;height:54px;border-radius:17px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;margin-bottom:6px}
+.dm-empty b{font-size:15px;color:#1B1446}
+.dm-empty small{font-size:13px;color:#8A87A8}
+.dm-spin{width:26px!important;height:26px!important;border-radius:50%!important;background:none!important;border:3px solid #E9E3FB;border-top-color:#7C3AED;animation:dmspin .8s linear infinite}
+@keyframes dmspin{to{transform:rotate(360deg)}}
+.dm-overlay{position:fixed;inset:0;z-index:1100;background:rgba(17,12,52,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+.dm-modal{background:#fff;border-radius:24px;padding:26px;max-width:480px;width:100%;box-shadow:0 30px 80px rgba(17,12,52,.35);max-height:88vh;overflow-y:auto}
+.dm-modal.wide{max-width:580px}
+.dm-modal-icon{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;margin-bottom:14px}
+.dm-modal-icon.danger{background:#FEF2F2;color:#DC2626}
+.dm-modal h3{margin:0;font-size:20px;color:#1B1446;letter-spacing:-.3px}
+.dm-modal-text{font-size:14px;color:#5B5880;line-height:1.55;margin:6px 0 14px}
+.dm-warn{display:flex;gap:8px;align-items:flex-start;background:#FFF7ED;border:1px solid #FED7AA;color:#9A3412;font-size:13px;padding:10px 12px;border-radius:12px;margin-bottom:16px}
+.dm-warn svg{flex-shrink:0;margin-top:1px}
+.dm-label{display:block;font-size:13px;font-weight:700;color:#1B1446;margin-bottom:6px}
+.dm-label i{color:#DC2626;font-style:normal}
+.dm-textarea{width:100%;border:1px solid #E4DFF3;border-radius:13px;padding:11px 13px;font:14px Inter,ui-sans-serif,system-ui;color:#1B1446;outline:none;resize:vertical}
+.dm-textarea:focus{border-color:#8B5CF6;box-shadow:0 0 0 3px rgba(139,92,246,.14)}
+.dm-modal-actions{display:flex;gap:10px;margin-top:16px}
+.dm-modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.dm-kicker{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;color:#7C3AED;margin-bottom:4px}
+.dm-close{border:1px solid #ECE8F7;background:#fff;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;cursor:pointer;color:#5B5880}
+.dm-timeline{display:flex;flex-direction:column;gap:0;position:relative}
+.dm-tl-item{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.dm-tl-item:not(:last-child):before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:#F1EEF9}
+.dm-tl-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.dm-tl-dot.red{background:#FEF2F2;color:#DC2626}.dm-tl-dot.green{background:#ECFDF5;color:#059669}
+.dm-tl-body{flex:1;background:#FAF8FF;border:1px solid #EEE9FF;border-radius:14px;padding:11px 13px}
+.dm-tl-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dm-tl-top b{font-size:14px}
+.dm-tl-body small{font-size:12px;color:#8A87A8}
+.dm-tl-body p{font-size:13.5px;color:#4A4870;margin:5px 0;line-height:1.5}
+@media(max-width:900px){.dm-hero{grid-template-columns:1fr}.dm-hero-photo{min-height:170px;order:-1}.dm-hero-photo:before{background:linear-gradient(0deg,rgba(91,59,234,.55),rgba(91,59,234,0) 60%)}.dm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.dm-hero-text{padding:22px 18px}.dm-hero h2{font-size:23px}.dm-doc{flex-wrap:wrap;padding:14px}.dm-doc-info{flex-basis:calc(100% - 82px)}.dm-actions{flex-direction:row;flex-wrap:wrap;width:100%;min-width:0}.dm-actions .dm-btn{flex:1}.dm-stat{padding:12px;gap:9px}.dm-stat-icon{width:38px;height:38px}.dm-stat strong{font-size:19px}.dm-search{min-width:100%}}
+`;

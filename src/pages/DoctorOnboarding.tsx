@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../store';
+import { Plus, LogOut, Sparkles, Check, ShieldCheck, Lock, Video, Phone, Building2, IndianRupee, Percent, AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
 
 const MEDICAL_SYSTEMS = [
   { id:'allopathy',   label:'Allopathy',    icon:'⚕️', desc:'Modern medicine, MBBS/MD' },
@@ -176,309 +178,356 @@ export default function DoctorOnboarding({ onComplete }: { onComplete: () => voi
     return true;
   };
 
+  const signOut = () => { if (window.confirm('Sign out? Your progress on this page will not be saved.')) logout(); };
+  const firstName = (user?.full_name || '').replace(/^dr\.?\s+/i, '').split(' ')[0];
+  const pctDone = Math.round(((step + 1) / STEPS.length) * 100);
+
   return (
-    <div className="dd-redesign" style={{ minHeight:'100vh', background:'var(--bg)', display:'flex', flexDirection:'column', fontFamily:'var(--font-body)' }}>
-<style>{`
-.dd-redesign{--dd-ink:#151d40;--dd-muted:#7b83a1;--dd-line:#e7e9f5;--dd-violet:#7057e8;--dd-blue:#4569e9;color:var(--dd-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
-.dd-redesign h1,.dd-redesign h2,.dd-redesign h3{color:#171f43!important;letter-spacing:-.35px}
-.dd-redesign input:not([type=checkbox]):not([type=radio]),.dd-redesign textarea,.dd-redesign select{border-radius:11px!important;border-color:#e2e5f2!important;padding:11px 13px!important}
-.dd-redesign button{transition:all .18s ease}
-.dd-redesign button:not(:disabled):hover{filter:brightness(1.04);transform:translateY(-1px)}
-.dd-redesign .dd-search{padding-left:38px!important}.dd-photo-hero{position:relative;overflow:hidden;min-height:176px;border-radius:22px;margin:0 0 24px;padding:26px 30px;display:flex;align-items:center;color:white;background-position:center;background-size:cover}
-.dd-photo-hero h1{color:#fff!important;font-size:26px!important;margin:0 0 8px!important}
-.dd-photo-hero p{color:#e0e2ff!important;font-size:13px;max-width:560px;line-height:1.6;margin:0}
-.dd-photo-hero .dd-eyebrow{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5ff;font-weight:800;margin-bottom:9px}
-.dd-photo-hero-content{position:relative;z-index:1;max-width:650px}
-@media(max-width:650px){.dd-redesign .dd-search{padding-left:38px!important}.dd-photo-hero{padding:22px 19px;min-height:150px}.dd-photo-hero h1{font-size:22px!important}}
-`}</style>
-      {/* Header */}
-      <div style={{ background:'#fff', borderBottom:'1px solid var(--border)', padding:'16px 24px', display:'flex', alignItems:'center', gap:16 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-          <div style={{ width:32, height:32, borderRadius:8, background:'var(--primary)', display:'flex', alignItems:'center', justifyContent:'center', position:'relative' }}>
-            <div style={{ position:'absolute', width:14, height:3, background:'#fff', borderRadius:2 }}/>
-            <div style={{ position:'absolute', width:3, height:14, background:'#fff', borderRadius:2 }}/>
-          </div>
-          <span style={{ fontFamily:'var(--font-display)', fontSize:18, fontWeight:700, color:'var(--text-primary)' }}>Deemona Doctors</span>
+    <div className="ob-page">
+      <style>{OB_CSS}</style>
+
+      {/* Top bar */}
+      <header className="ob-top">
+        <div className="ob-brand">
+          <span className="ob-logo"><Plus size={18} strokeWidth={3} /></span>
+          <div><b>Deemona Doctors</b><small>Practitioner onboarding</small></div>
         </div>
-        <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:16 }}>
-          <span style={{ fontSize:13, color:'var(--text-muted)' }}>Step {step+1} of {STEPS.length}</span>
-          <button type="button" onClick={() => { if (window.confirm('Sign out? Your progress on this page will not be saved.')) logout(); }}
-            style={{ padding:'7px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', background:'#fff', fontSize:13, fontWeight:500, cursor:'pointer', color:'var(--text-secondary)' }}>
-            Sign out
-          </button>
+        <div className="ob-top-right">
+          <span className="ob-stepcount">Step {step+1} of {STEPS.length}</span>
+          <button type="button" className="ob-signout" onClick={signOut}><LogOut size={15} /> <span>Sign out</span></button>
         </div>
-      </div>
+      </header>
+      <div className="ob-topbar"><i style={{ width: `${pctDone}%` }} /></div>
 
-      {/* Progress bar */}
-      <div style={{ height:3, background:'var(--border)' }}>
-        <div style={{ height:'100%', background:'var(--primary)', width:`${((step+1)/STEPS.length)*100}%`, transition:'width 0.3s ease' }}/>
-      </div>
-
-      {/* Content */}
-      <div style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', padding:'40px 24px' }}>
-        <div style={{ width:'100%', maxWidth:600 }}>
-
-          <div className="dd-photo-hero" style={{backgroundImage:"linear-gradient(100deg,rgba(15,23,56,.97),rgba(40,39,103,.88) 54%,rgba(76,64,165,.45)),url('https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=1100&q=85')"}}><div className="dd-photo-hero-content"><div className="dd-eyebrow">Deemona Doctors · Practitioner onboarding</div><h1>Build your trusted digital practice</h1><p>Complete your professional profile, consultation preferences and availability to start connecting with patients.</p></div></div>
-
-          {/* Step header */}
-          <div style={{ marginBottom:32 }}>
-            <div style={{ display:'flex', gap:8, marginBottom:8 }}>
-              {STEPS.map((_, i) => (
-                <div key={i} style={{ flex:1, height:3, borderRadius:2, background: i <= step ? 'var(--primary)' : 'var(--border)' }}/>
-              ))}
+      <div className="ob-body">
+        {/* Left: photo + steps */}
+        <aside className="ob-aside">
+          <StockPhoto src={PHOTOS.onboarding} w={900} alt="Doctor consulting a patient online" className="ob-photo" position="center 30%">
+            <div className="ob-photo-overlay">
+              <span className="ob-photo-tag"><Sparkles size={13} /> Welcome{firstName ? `, Dr. ${firstName}` : ''}</span>
+              <h2>Build your trusted digital practice</h2>
+              <p>Set up your profile once — patients across India can then book video, phone and clinic consultations with you.</p>
             </div>
-            <h1 style={{ fontFamily:'var(--font-display)', fontSize:28, fontWeight:700, color:'var(--text-primary)', marginBottom:6 }}>
-              {STEPS[step].title}
-            </h1>
-            <p style={{ fontSize:15, color:'var(--text-secondary)' }}>{STEPS[step].subtitle}</p>
+          </StockPhoto>
+          <ol className="ob-steps">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className={i < step ? 'done' : i === step ? 'current' : ''}>
+                <span className="ob-step-dot">{i < step ? <Check size={13} strokeWidth={3} /> : i + 1}</span>
+                <div><b>{s.title}</b><small>{s.subtitle}</small></div>
+              </li>
+            ))}
+          </ol>
+          <div className="ob-trust">
+            <div><ShieldCheck size={16} /> Credentials checked against official registers</div>
+            <div><Lock size={16} /> Your details are stored securely</div>
           </div>
+        </aside>
 
-          {/* Step 0 — Medical system */}
-          {step === 0 && (
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-              {MEDICAL_SYSTEMS.map(sys => (
-                <div key={sys.id} onClick={() => setField('medical_system', sys.id)} style={{
-                  padding:'20px', borderRadius:'var(--r-lg)', border:`2px solid ${form.medical_system===sys.id ? 'var(--primary)' : 'var(--border)'}`,
-                  background: form.medical_system===sys.id ? 'var(--primary-light)' : '#fff',
-                  cursor:'pointer', transition:'all 0.15s',
-                }}>
-                  <div style={{ fontSize:32, marginBottom:8 }}>{sys.icon}</div>
-                  <div style={{ fontSize:15, fontWeight:700, color: form.medical_system===sys.id ? 'var(--primary)' : 'var(--text-primary)', marginBottom:3 }}>{sys.label}</div>
-                  <div style={{ fontSize:12, color:'var(--text-muted)' }}>{sys.desc}</div>
-                </div>
-              ))}
+        {/* Right: form */}
+        <div className="ob-main">
+          <div className="ob-card">
+            <div className="ob-card-head">
+              <span className="ob-kicker">Step {step+1} · {pctDone}% complete</span>
+              <h1>{STEPS[step].title}</h1>
+              <p>{STEPS[step].subtitle}</p>
+              <div className="ob-segs">{STEPS.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
             </div>
-          )}
 
-          {/* Step 1 — Credentials */}
-          {step === 1 && (
-            <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-              {[
-                { key:'degree',           label:'Degree / Qualification', ph:'e.g. MBBS, MD or BAMS' },
-                { key:'reg_number',       label:'Medical council registration number', ph:'As printed on your registration certificate' },
-                { key:'reg_body',         label:'Registering council', ph:'Choose or type your council', list:'councils' },
-                { key:'reg_year',         label:'Year of registration', ph:'e.g. 2014', type:'number' },
-                { key:'practice_license_no', label:'Private practice licence / approval number', ph:'e.g. clinic or practice registration no.' },
-                { key:'practice_license_authority', label:'Licence issued by (optional)', ph:'e.g. District Health Authority, State Council' },
-                { key:'experience_years', label:'Years of experience',    ph:'e.g. 10', type:'number' },
-              ].map(f => (
-                <div key={f.key}>
-                  <label style={{ display:'block', fontSize:13, fontWeight:500, color:'var(--text-primary)', marginBottom:5 }}>{f.label}</label>
-                  <input
-                    type={f.type || 'text'} placeholder={f.ph} list={(f as any).list}
-                    value={(form as any)[f.key]}
-                    onChange={e => setField(f.key, e.target.value)}
-                    style={{ width:'100%', padding:'10px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', fontSize:14, outline:'none', boxSizing:'border-box' as any }}
-                    onFocus={e => e.target.style.borderColor='var(--primary)'}
-                    onBlur={e => e.target.style.borderColor='var(--border)'}
-                  />
-                </div>
-              ))}
-              <datalist id="councils">{(COUNCILS[form.medical_system] || COUNCILS.allopathy).map(c => <option key={c} value={c} />)}</datalist>
-              <div style={{ fontSize:12.5, color:'var(--text-muted)', lineHeight:1.5, background:'var(--primary-light)', padding:'10px 12px', borderRadius:'var(--r-md)' }}>
-                Our team checks these details against the official register (NMC Indian Medical Register, NCISM or NCH). You will upload your degree, council registration certificate, practice licence and ID next, from the Verification page.
+            {/* Step 0 — Medical system */}
+            {step === 0 && (
+              <div className="ob-grid2">
+                {MEDICAL_SYSTEMS.map(sys => {
+                  const on = form.medical_system === sys.id;
+                  return (
+                    <button type="button" key={sys.id} onClick={() => setField('medical_system', sys.id)} className={`ob-choice ${on ? 'on' : ''}`}>
+                      <span className="ob-choice-icon">{sys.icon}</span>
+                      <span className="ob-choice-text"><b>{sys.label}</b><small>{sys.desc}</small></span>
+                      <span className="ob-check">{on && <Check size={13} strokeWidth={3} />}</span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Step 2 — Practice details */}
-          {step === 2 && (
-            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-              {[
-                { key:'city',           label:'City',           ph:'Mumbai, Delhi, Bangalore...' },
-                { key:'specialization', label:'Specialization', ph:'e.g. General Physician, Panchakarma...' },
-              ].map(f => (
-                <div key={f.key}>
-                  <label style={{ display:'block', fontSize:13, fontWeight:500, color:'var(--text-primary)', marginBottom:5 }}>{f.label}</label>
-                  <input
-                    placeholder={f.ph} value={(form as any)[f.key]}
-                    onChange={e => setField(f.key, e.target.value)}
-                    style={{ width:'100%', padding:'10px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', fontSize:14, outline:'none', boxSizing:'border-box' as any }}
-                  />
-                </div>
-              ))}
-              <div>
-                <label style={{ display:'block', fontSize:13, fontWeight:500, color:'var(--text-primary)', marginBottom:5 }}>Bio</label>
-                <textarea placeholder="Describe your practice, expertise and approach to patient care..."
-                  value={form.bio} onChange={e => setField('bio', e.target.value)} rows={4}
-                  style={{ width:'100%', padding:'10px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', fontSize:14, outline:'none', resize:'vertical' as any, fontFamily:'var(--font-body)', boxSizing:'border-box' as any }}
-                />
+            {/* Step 1 — Credentials */}
+            {step === 1 && (
+              <div className="ob-fields">
+                {[
+                  { key:'degree',           label:'Degree / Qualification', ph:'e.g. MBBS, MD or BAMS' },
+                  { key:'reg_number',       label:'Medical council registration number', ph:'As printed on your registration certificate' },
+                  { key:'reg_body',         label:'Registering council', ph:'Choose or type your council', list:'councils' },
+                  { key:'reg_year',         label:'Year of registration', ph:'e.g. 2014', type:'number' },
+                  { key:'practice_license_no', label:'Private practice licence / approval number', ph:'e.g. clinic or practice registration no.' },
+                  { key:'practice_license_authority', label:'Licence issued by (optional)', ph:'e.g. District Health Authority, State Council' },
+                  { key:'experience_years', label:'Years of experience',    ph:'e.g. 10', type:'number' },
+                ].map(f => (
+                  <label key={f.key} className="ob-field">
+                    <span>{f.label}</span>
+                    <input className="ob-input" type={f.type || 'text'} placeholder={f.ph} list={(f as any).list}
+                      value={(form as any)[f.key]} onChange={e => setField(f.key, e.target.value)} />
+                  </label>
+                ))}
+                <datalist id="councils">{(COUNCILS[form.medical_system] || COUNCILS.allopathy).map(c => <option key={c} value={c} />)}</datalist>
+                <div className="ob-note"><ShieldCheck size={16} /><span>Our team checks these details against the official register (NMC Indian Medical Register, NCISM or NCH). You will upload your degree, council registration certificate, practice licence and ID next, from the Verification page.</span></div>
               </div>
-              <div>
-                <label style={{ display:'block', fontSize:13, fontWeight:500, color:'var(--text-primary)', marginBottom:8 }}>Languages spoken</label>
-                <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                  {LANGUAGES.map(lang => (
-                    <div key={lang} onClick={() => toggleLanguage(lang)} style={{
-                      padding:'6px 14px', borderRadius:'var(--r-full)', cursor:'pointer',
-                      border:`1.5px solid ${form.languages.includes(lang) ? 'var(--primary)' : 'var(--border)'}`,
-                      background: form.languages.includes(lang) ? 'var(--primary)' : '#fff',
-                      color: form.languages.includes(lang) ? '#fff' : 'var(--text-secondary)',
-                      fontSize:13, fontWeight: form.languages.includes(lang) ? 600 : 400,
-                    }}>{lang}</div>
+            )}
+
+            {/* Step 2 — Practice details */}
+            {step === 2 && (
+              <div className="ob-fields">
+                <div className="ob-grid2 tight">
+                  {[
+                    { key:'city',           label:'City',           ph:'Mumbai, Delhi, Bangalore…' },
+                    { key:'specialization', label:'Specialization', ph:'e.g. General Physician, Panchakarma…' },
+                  ].map(f => (
+                    <label key={f.key} className="ob-field">
+                      <span>{f.label}</span>
+                      <input className="ob-input" placeholder={f.ph} value={(form as any)[f.key]} onChange={e => setField(f.key, e.target.value)} />
+                    </label>
                   ))}
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3 — Consultation types */}
-          {step === 3 && (
-            <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-              {CONSULT_TYPES.map(ct => (
-                <div key={ct.id} onClick={() => toggleConsultType(ct.id)} style={{
-                  padding:'20px', borderRadius:'var(--r-lg)', cursor:'pointer',
-                  border:`2px solid ${form.consult_types.includes(ct.id) ? 'var(--primary)' : 'var(--border)'}`,
-                  background: form.consult_types.includes(ct.id) ? 'var(--primary-light)' : '#fff',
-                  display:'flex', alignItems:'center', gap:16,
-                }}>
-                  <span style={{ fontSize:28 }}>{ct.icon}</span>
-                  <div>
-                    <div style={{ fontSize:16, fontWeight:600, color: form.consult_types.includes(ct.id) ? 'var(--primary)' : 'var(--text-primary)' }}>{ct.label}</div>
-                  </div>
-                  <div style={{ marginLeft:'auto', width:22, height:22, borderRadius:'50%', border:`2px solid ${form.consult_types.includes(ct.id) ? 'var(--primary)' : 'var(--border)'}`, background: form.consult_types.includes(ct.id) ? 'var(--primary)' : '#fff', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                    {form.consult_types.includes(ct.id) && <span style={{ color:'#fff', fontSize:12 }}>✓</span>}
+                <label className="ob-field">
+                  <span>Bio</span>
+                  <textarea className="ob-input" placeholder="Describe your practice, expertise and approach to patient care…"
+                    value={form.bio} onChange={e => setField('bio', e.target.value)} rows={4} />
+                </label>
+                <div className="ob-field">
+                  <span>Languages spoken</span>
+                  <div className="ob-chips">
+                    {LANGUAGES.map(lang => (
+                      <button type="button" key={lang} onClick={() => toggleLanguage(lang)} className={form.languages.includes(lang) ? 'on' : ''}>
+                        {form.languages.includes(lang) && <Check size={13} strokeWidth={3} />}{lang}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-
-          {/* Step 4 — Fees */}
-          {step === 4 && (
-            <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
-              {form.consult_types.map(type => {
-                const ct = CONSULT_TYPES.find(c => c.id === type);
-                return (
-                  <div key={type} style={{ padding:'20px', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', background:'#fff' }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:12 }}>
-                      <span style={{ fontSize:24 }}>{ct?.icon}</span>
-                      <span style={{ fontSize:15, fontWeight:600, color:'var(--text-primary)', textTransform:'capitalize' }}>{ct?.label}</span>
-                    </div>
-                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                      <span style={{ fontSize:20, color:'var(--text-secondary)' }}>₹</span>
-                      <input
-                        type="number" placeholder="Enter fee amount"
-                        value={(form.fees as any)[type] || ''}
-                        onChange={e => setForm(f => ({ ...f, fees: { ...f.fees, [type]: e.target.value } }))}
-                        style={{ flex:1, padding:'10px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', fontSize:16, fontWeight:600, outline:'none' }}
-                      />
-                      <span style={{ fontSize:13, color:'var(--text-muted)' }}>per session</span>
-                    </div>
-                  </div>
-                );
-              })}
-              <div style={{ padding:'12px 16px', borderRadius:'var(--r-md)', background:'var(--primary-light)', fontSize:13, color:'var(--primary-dark)' }}>
-                💡 Fees are in Indian Rupees (₹). You can update them anytime from your profile.
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Step 5 — Availability */}
-          {step === 5 && (
-            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {DAYS.map(day => {
-                const slot = availability[day];
-                return (
-                  <div key={day} style={{ padding:'14px 16px', borderRadius:'var(--r-lg)', border:`1.5px solid ${slot.enabled ? 'var(--primary)' : 'var(--border)'}`, background: slot.enabled ? 'var(--primary-light)' : '#fff' }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-                      <div onClick={() => setAvailability(a => ({ ...a, [day]: { ...a[day], enabled: !a[day].enabled } }))} style={{
-                        width:20, height:20, borderRadius:4, border:`2px solid ${slot.enabled ? 'var(--primary)' : 'var(--border)'}`,
-                        background: slot.enabled ? 'var(--primary)' : '#fff', cursor:'pointer',
-                        display:'flex', alignItems:'center', justifyContent:'center',
-                      }}>
-                        {slot.enabled && <span style={{ color:'#fff', fontSize:11 }}>✓</span>}
+            {/* Step 3 — Consultation types */}
+            {step === 3 && (
+              <div className="ob-fields">
+                {CONSULT_TYPES.map(ct => {
+                  const on = form.consult_types.includes(ct.id);
+                  const Icon = ct.id === 'video' ? Video : ct.id === 'phone' ? Phone : Building2;
+                  const sub = ct.id === 'video' ? 'Face-to-face consultations over secure video' : ct.id === 'phone' ? 'Voice consultations for quick follow-ups' : 'Patients visit you at your clinic';
+                  return (
+                    <button type="button" key={ct.id} onClick={() => toggleConsultType(ct.id)} className={`ob-choice wide ${on ? 'on' : ''}`}>
+                      <span className="ob-choice-icon svg"><Icon size={22} /></span>
+                      <span className="ob-choice-text"><b>{ct.label}</b><small>{sub}</small></span>
+                      <span className="ob-check">{on && <Check size={13} strokeWidth={3} />}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Step 4 — Fees */}
+            {step === 4 && (
+              <div className="ob-fields">
+                {form.consult_types.map(type => {
+                  const ct = CONSULT_TYPES.find(c => c.id === type);
+                  const Icon = type === 'video' ? Video : type === 'phone' ? Phone : Building2;
+                  return (
+                    <div key={type} className="ob-fee">
+                      <span className="ob-choice-icon svg"><Icon size={20} /></span>
+                      <b>{ct?.label}</b>
+                      <div className="ob-fee-input">
+                        <span>₹</span>
+                        <input type="number" placeholder="Fee" value={(form.fees as any)[type] || ''}
+                          onChange={e => setForm(f => ({ ...f, fees: { ...f.fees, [type]: e.target.value } }))} />
+                        <small>per session</small>
                       </div>
-                      <span style={{ fontSize:14, fontWeight:600, color: slot.enabled ? 'var(--primary)' : 'var(--text-secondary)', flex:1 }}>{day}</span>
-                      {slot.enabled && (
-                        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                          <select value={slot.from} onChange={e => setAvailability(a => ({ ...a, [day]: { ...a[day], from: e.target.value } }))} style={{ padding:'4px 8px', borderRadius:'var(--r-sm)', border:'1px solid var(--border)', fontSize:13, color:'var(--text-primary)', outline:'none' }}>
+                    </div>
+                  );
+                })}
+                <div className="ob-note"><IndianRupee size={16} /><span>Fees are in Indian Rupees (₹). You can update them anytime from your profile.</span></div>
+              </div>
+            )}
+
+            {/* Step 5 — Availability */}
+            {step === 5 && (
+              <div className="ob-days">
+                {DAYS.map(day => {
+                  const slot = availability[day];
+                  return (
+                    <div key={day} className={`ob-day ${slot.enabled ? 'on' : ''}`}>
+                      <button type="button" role="switch" aria-checked={slot.enabled} aria-label={`${day} available`} className="ob-switch"
+                        onClick={() => setAvailability(a => ({ ...a, [day]: { ...a[day], enabled: !a[day].enabled } }))}><i /></button>
+                      <b>{day}</b>
+                      {slot.enabled ? (
+                        <div className="ob-times">
+                          <select value={slot.from} onChange={e => setAvailability(a => ({ ...a, [day]: { ...a[day], from: e.target.value } }))}>
                             {SLOTS.slice(0,-1).map(s => <option key={s} value={s}>{s}</option>)}
                           </select>
-                          <span style={{ fontSize:13, color:'var(--text-muted)' }}>to</span>
-                          <select value={slot.to} onChange={e => setAvailability(a => ({ ...a, [day]: { ...a[day], to: e.target.value } }))} style={{ padding:'4px 8px', borderRadius:'var(--r-sm)', border:'1px solid var(--border)', fontSize:13, color:'var(--text-primary)', outline:'none' }}>
+                          <span>to</span>
+                          <select value={slot.to} onChange={e => setAvailability(a => ({ ...a, [day]: { ...a[day], to: e.target.value } }))}>
                             {SLOTS.slice(1).map(s => <option key={s} value={s}>{s}</option>)}
                           </select>
                         </div>
-                      )}
+                      ) : <small className="ob-off">Not available</small>}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {error && (
-            <div style={{ marginTop:16, padding:'12px 16px', borderRadius:'var(--r-md)', background:'var(--error-light)', color:'var(--error)', fontSize:13, border:'1px solid #FECACA' }}>
-              {error}
-            </div>
-          )}
-
-          {/* Step 6 — Commission */}
-          {step === 6 && (
-            <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-              <div style={{ padding:'18px 20px', borderRadius:'var(--r-lg)', background:'linear-gradient(135deg,#E6F4F1,#fff)', border:'1px solid #9ADBCF' }}>
-                <div style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:4 }}>Deemona Doctors platform commission</div>
-                <div style={{ fontSize:36, fontWeight:800, color:'var(--primary)', fontFamily:'var(--font-display)' }}>{pct == null ? '…' : `${pct}%`}</div>
-                <div style={{ fontSize:13, color:'var(--text-secondary)' }}>of each consultation fee you receive through the app</div>
+                  );
+                })}
               </div>
-              {pct != null && form.consult_types.length > 0 && (
-                <div style={{ border:'1px solid var(--border)', borderRadius:'var(--r-lg)', overflow:'hidden' }}>
-                  {form.consult_types.map(t => {
-                    const fee = parseFloat((form.fees as any)[t]) || 0;
-                    const cut = Math.round(fee * pct) / 100;
-                    return (
-                      <div key={t} style={{ display:'flex', justifyContent:'space-between', padding:'10px 14px', fontSize:13.5, borderBottom:'1px solid var(--border)', textTransform:'capitalize' }}>
-                        <span>{t} · ₹{fee}</span>
-                        <span>Commission ₹{cut.toFixed(0)} · <strong>You receive ₹{(fee - cut).toFixed(0)}</strong></span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              <label style={{ display:'flex', gap:10, alignItems:'flex-start', fontSize:13.5, color:'var(--text-primary)', lineHeight:1.5, cursor:'pointer' }}>
-                <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop:3 }} />
-                I agree that Deemona Doctors will keep {pct ?? '…'}% of each consultation fee as platform commission. I understand that I can only be verified and listed on the platform if I accept this commission.
-              </label>
-              <button type="button" disabled={saving} onClick={() => handleSave(false)} style={{ alignSelf:'flex-start', background:'none', border:'none', color:'#B91C1C', fontSize:13, cursor:'pointer', padding:0, textDecoration:'underline' }}>
-                I do not accept this commission
-              </button>
-            </div>
-          )}
+            )}
 
-          {/* Navigation */}
-          <div style={{ display:'flex', gap:10, marginTop:28 }}>
-            {step === 0 && (
-              <button type="button" onClick={() => { if (window.confirm('Sign out? Your progress on this page will not be saved.')) logout(); }} style={{ padding:'12px 24px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', background:'#fff', fontSize:14, fontWeight:500, cursor:'pointer', color:'var(--text-secondary)' }}>
-                Cancel &amp; sign out
-              </button>
+            {/* Step 6 — Commission */}
+            {step === 6 && (
+              <div className="ob-fields">
+                <div className="ob-commission">
+                  <div>
+                    <small>Deemona Doctors platform commission</small>
+                    <strong>{pct == null ? '…' : `${pct}%`}</strong>
+                    <span>of each consultation fee you receive through the app</span>
+                  </div>
+                  <Percent size={46} />
+                </div>
+                {pct != null && form.consult_types.length > 0 && (
+                  <div className="ob-split">
+                    {form.consult_types.map(t => {
+                      const fee = parseFloat((form.fees as any)[t]) || 0;
+                      const cut = Math.round(fee * pct) / 100;
+                      return (
+                        <div key={t}>
+                          <span>{t} · ₹{fee}</span>
+                          <span>Commission ₹{cut.toFixed(0)} · <strong>You receive ₹{(fee - cut).toFixed(0)}</strong></span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <label className="ob-agree">
+                  <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+                  <span>I agree that Deemona Doctors will keep {pct ?? '…'}% of each consultation fee as platform commission. I understand that I can only be verified and listed on the platform if I accept this commission.</span>
+                </label>
+                <button type="button" disabled={saving} onClick={() => handleSave(false)} className="ob-decline">
+                  I do not accept this commission
+                </button>
+              </div>
             )}
-            {step > 0 && (
-              <button onClick={() => setStep(s => s-1)} style={{ padding:'12px 24px', borderRadius:'var(--r-md)', border:'1.5px solid var(--border)', background:'#fff', fontSize:14, fontWeight:500, cursor:'pointer', color:'var(--text-secondary)' }}>
-                ← Back
-              </button>
-            )}
-            {step < STEPS.length-1 ? (
-              <button onClick={() => setStep(s => s+1)} disabled={!canNext()} style={{
-                flex:1, padding:'12px', borderRadius:'var(--r-md)', border:'none',
-                background: canNext() ? 'var(--primary)' : 'var(--border)',
-                color: canNext() ? '#fff' : 'var(--text-muted)',
-                fontSize:15, fontWeight:600, cursor: canNext() ? 'pointer' : 'not-allowed',
-              }}>
-                Continue →
-              </button>
-            ) : (
-              <button onClick={() => handleSave(true)} disabled={saving || !agreed || pct == null} style={{
-                flex:1, padding:'12px', borderRadius:'var(--r-md)', border:'none',
-                background: saving || !agreed ? 'var(--border)' : 'var(--primary)',
-                color: saving || !agreed ? 'var(--text-muted)' : '#fff',
-                fontSize:15, fontWeight:600, cursor: saving || !agreed ? 'not-allowed' : 'pointer',
-              }}>
-                {saving ? 'Saving...' : 'Accept & complete setup →'}
-              </button>
-            )}
+
+            {error && <div className="ob-error"><AlertCircle size={16} /> {error}</div>}
+
+            {/* Navigation */}
+            <div className="ob-nav">
+              {step === 0 && <button type="button" className="ob-btn ghost" onClick={signOut}>Cancel &amp; sign out</button>}
+              {step > 0 && <button type="button" className="ob-btn ghost" onClick={() => setStep(s => s-1)}><ArrowLeft size={16} /> Back</button>}
+              {step < STEPS.length-1 ? (
+                <button type="button" className="ob-btn primary" onClick={() => setStep(s => s+1)} disabled={!canNext()}>
+                  Continue <ArrowRight size={16} />
+                </button>
+              ) : (
+                <button type="button" className="ob-btn primary" onClick={() => handleSave(true)} disabled={saving || !agreed || pct == null}>
+                  {saving ? 'Saving…' : <>Accept &amp; complete setup <ArrowRight size={16} /></>}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+const OB_CSS = `
+.ob-page{min-height:100vh;background:#F7F5FD;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:flex;flex-direction:column}
+.ob-page *{box-sizing:border-box}
+.ob-top{display:flex;align-items:center;gap:14px;padding:14px clamp(14px,3vw,30px);background:#fff;border-bottom:1px solid #ECE8F7}
+.ob-brand{display:flex;align-items:center;gap:10px}
+.ob-logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#7C3AED,#4F46E5);color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px rgba(109,40,217,.3)}
+.ob-brand b{display:block;font-size:16px;color:#1B1446}
+.ob-brand small{display:block;font-size:11.5px;color:#8A87A8}
+.ob-top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.ob-stepcount{font-size:13px;font-weight:700;color:#6D28D9;background:#F3EEFF;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.ob-signout{display:inline-flex;align-items:center;gap:6px;border:1px solid #E4DFF3;background:#fff;color:#4A4870;font:700 13px Inter,ui-sans-serif,system-ui;padding:8px 13px;border-radius:11px;cursor:pointer}
+.ob-topbar{height:3px;background:#ECE8F7}.ob-topbar i{display:block;height:100%;background:linear-gradient(90deg,#7C3AED,#4F46E5);transition:width .3s}
+.ob-body{flex:1;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:26px;width:100%;max-width:1200px;margin:0 auto;padding:26px clamp(14px,3vw,30px) 40px;align-items:start}
+.ob-aside{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px}
+.ob-photo{border-radius:24px;min-height:290px;box-shadow:0 16px 36px rgba(60,40,150,.18)}
+.ob-photo-overlay{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,rgba(91,59,234,.05) 15%,rgba(41,26,120,.93) 85%);color:#fff}
+.ob-photo-tag{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);padding:6px 11px;border-radius:999px;margin-bottom:10px}
+.ob-photo h2{margin:0 0 6px;font-size:22px;line-height:1.2;letter-spacing:-.5px;color:#fff}
+.ob-photo p{margin:0;font-size:13px;line-height:1.55;color:#E4DDFF}
+.ob-steps{list-style:none;margin:0;padding:10px;background:#fff;border:1px solid #ECE8F7;border-radius:20px}
+.ob-steps li{display:flex;align-items:center;gap:11px;padding:8px 8px;border-radius:13px}
+.ob-steps li.current{background:#F3EEFF}
+.ob-step-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:#F1EEF9;color:#8A87A8;flex-shrink:0}
+.ob-steps li.done .ob-step-dot{background:#7C3AED;color:#fff}
+.ob-steps li.current .ob-step-dot{background:linear-gradient(135deg,#7C3AED,#4F46E5);color:#fff;box-shadow:0 0 0 4px rgba(124,58,237,.15)}
+.ob-steps b{display:block;font-size:13.5px;color:#1B1446}
+.ob-steps li:not(.current):not(.done) b{color:#6B6890}
+.ob-steps small{display:block;font-size:11.5px;color:#9A97B5;margin-top:1px}
+.ob-trust{display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:#5B5880;padding:0 6px}
+.ob-trust div{display:flex;align-items:center;gap:8px}.ob-trust svg{color:#7C3AED;flex-shrink:0}
+.ob-card{background:#fff;border:1px solid #ECE8F7;border-radius:26px;padding:28px clamp(18px,3vw,34px);box-shadow:0 14px 36px rgba(40,30,110,.07)}
+.ob-card-head{margin-bottom:24px}
+.ob-kicker{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.ob-card h1{margin:8px 0 4px;font-size:28px;letter-spacing:-.7px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-weight:800}
+.ob-card-head p{margin:0;font-size:14.5px;color:#6B6890}
+.ob-segs{display:flex;gap:6px;margin-top:16px}.ob-segs i{flex:1;height:5px;border-radius:9px;background:#F1EEF9}.ob-segs i.on{background:linear-gradient(90deg,#7C3AED,#5B3BEA)}
+.ob-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ob-grid2.tight{gap:14px}
+.ob-choice{display:flex;align-items:center;gap:13px;text-align:left;padding:15px;border-radius:17px;border:1.5px solid #E9E4F6;background:#fff;cursor:pointer;font-family:inherit;transition:.16s;width:100%}
+.ob-choice:hover{border-color:#C9B8F8;transform:translateY(-1px)}
+.ob-choice.on{border-color:#7C3AED;background:#FAF7FF;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
+.ob-choice-icon{width:46px;height:46px;border-radius:14px;background:#F3EEFF;display:grid;place-items:center;font-size:24px;flex-shrink:0}
+.ob-choice-icon.svg{color:#6D28D9}
+.ob-choice.on .ob-choice-icon{background:linear-gradient(135deg,#EDE4FF,#E0E7FF)}
+.ob-choice-text{flex:1;min-width:0}
+.ob-choice-text b{display:block;font-size:15px;color:#1B1446}
+.ob-choice-text small{display:block;font-size:12.5px;color:#8A87A8;margin-top:2px}
+.ob-check{width:22px;height:22px;border-radius:50%;border:2px solid #DCD5F0;display:grid;place-items:center;flex-shrink:0;color:#fff}
+.ob-choice.on .ob-check{background:#7C3AED;border-color:#7C3AED}
+.ob-fields{display:flex;flex-direction:column;gap:15px}
+.ob-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.ob-field>span{font-size:13px;font-weight:700;color:#2E2A5A}
+.ob-input{width:100%;border:1.5px solid #E6E1F4;background:#FCFBFF;border-radius:13px;padding:12px 14px;font:14.5px Inter,ui-sans-serif,system-ui;color:#1B1446;outline:none;transition:.15s;resize:vertical}
+.ob-input:focus{border-color:#8B5CF6;background:#fff;box-shadow:0 0 0 4px rgba(139,92,246,.13)}
+.ob-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ob-chips button{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #E6E1F4;background:#fff;color:#4A4870;font:600 13px Inter,ui-sans-serif,system-ui;padding:8px 14px;border-radius:999px;cursor:pointer;transition:.15s}
+.ob-chips button:hover{border-color:#C9B8F8}
+.ob-chips button.on{background:linear-gradient(120deg,#7C3AED,#5B3BEA);border-color:transparent;color:#fff}
+.ob-note{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;color:#4C3F8F;background:#F5F1FF;border:1px solid #E7DEFF;border-radius:14px;padding:12px 14px}
+.ob-note svg{flex-shrink:0;color:#7C3AED;margin-top:2px}
+.ob-fee{display:flex;align-items:center;gap:13px;padding:14px 16px;border:1.5px solid #E9E4F6;border-radius:17px;flex-wrap:wrap}
+.ob-fee>b{font-size:15px;flex:1;min-width:90px}
+.ob-fee-input{display:flex;align-items:center;gap:8px;border:1.5px solid #E6E1F4;border-radius:13px;padding:0 12px;background:#FCFBFF}
+.ob-fee-input:focus-within{border-color:#8B5CF6;box-shadow:0 0 0 4px rgba(139,92,246,.13)}
+.ob-fee-input span{font-size:18px;font-weight:700;color:#6D28D9}
+.ob-fee-input input{width:110px;border:0;outline:none;background:transparent;font:700 17px Inter,ui-sans-serif,system-ui;color:#1B1446;padding:11px 0}
+.ob-fee-input small{font-size:12px;color:#8A87A8;white-space:nowrap}
+.ob-days{display:flex;flex-direction:column;gap:8px}
+.ob-day{display:flex;align-items:center;gap:13px;padding:11px 14px;border-radius:15px;border:1.5px solid #ECE8F7;background:#fff;flex-wrap:wrap}
+.ob-day.on{border-color:#D9CCFB;background:#FBF9FF}
+.ob-day>b{flex:1;font-size:14.5px;min-width:90px;color:#1B1446}
+.ob-day:not(.on)>b{color:#8A87A8}
+.ob-switch{width:42px;height:24px;border-radius:99px;border:0;background:#DCD7EA;position:relative;cursor:pointer;flex-shrink:0;transition:.15s;padding:0}
+.ob-switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.15s}
+.ob-day.on .ob-switch{background:#7C3AED}.ob-day.on .ob-switch i{left:21px}
+.ob-times{display:flex;align-items:center;gap:8px}
+.ob-times select{border:1.5px solid #E6E1F4;border-radius:10px;padding:7px 9px;font:600 13.5px Inter,ui-sans-serif,system-ui;color:#1B1446;background:#fff;outline:none}
+.ob-times span,.ob-off{font-size:13px;color:#8A87A8}
+.ob-commission{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 14px 30px rgba(79,70,229,.22)}
+.ob-commission small{display:block;font-size:13px;color:#E4DDFF}
+.ob-commission strong{display:block;font-size:42px;font-weight:850;letter-spacing:-1px;line-height:1.15}
+.ob-commission span{font-size:13px;color:#E4DDFF}
+.ob-commission svg{opacity:.35;flex-shrink:0}
+.ob-split{border:1.5px solid #ECE8F7;border-radius:16px;overflow:hidden}
+.ob-split div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 15px;font-size:13.5px;border-top:1px solid #F1EEF9}.ob-split div span:first-child{text-transform:capitalize}
+.ob-split div:first-child{border-top:0}
+.ob-split strong{color:#5B21B6}
+.ob-agree{display:flex;gap:11px;align-items:flex-start;font-size:13.5px;line-height:1.55;color:#2E2A5A;cursor:pointer;background:#FAF8FF;border:1px solid #EEE9FF;border-radius:14px;padding:13px 14px}
+.ob-agree input{width:18px;height:18px;margin-top:2px;accent-color:#7C3AED;flex-shrink:0}
+.ob-decline{align-self:flex-start;background:none;border:0;color:#B91C1C;font:600 13px Inter,ui-sans-serif,system-ui;cursor:pointer;padding:0;text-decoration:underline}
+.ob-error{display:flex;gap:8px;align-items:center;margin-top:16px;padding:12px 14px;border-radius:13px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:13.5px}
+.ob-nav{display:flex;gap:10px;margin-top:26px;padding-top:20px;border-top:1px solid #F1EEF9}
+.ob-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 22px;font:700 14.5px Inter,ui-sans-serif,system-ui;cursor:pointer;transition:.16s}
+.ob-btn.ghost{border:1.5px solid #E4DFF3;background:#fff;color:#4A4870}
+.ob-btn.ghost:hover{border-color:#C9B8F8;color:#5B21B6}
+.ob-btn.primary{flex:1;border:0;background:linear-gradient(120deg,#7C3AED,#5B3BEA 60%,#4F46E5);color:#fff;box-shadow:0 10px 22px rgba(91,59,234,.3)}
+.ob-btn.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 26px rgba(91,59,234,.36)}
+.ob-btn.primary:disabled{background:#E7E3F2;color:#A29FBD;box-shadow:none;cursor:not-allowed}
+@media(max-width:900px){.ob-body{grid-template-columns:1fr;gap:16px;padding-top:16px}.ob-aside{position:static}.ob-photo{min-height:200px}.ob-steps,.ob-trust{display:none}}
+@media(max-width:600px){.ob-brand small,.ob-signout span{display:none}.ob-grid2{grid-template-columns:1fr}.ob-card{padding:20px 16px;border-radius:22px}.ob-card h1{font-size:24px}.ob-photo{min-height:180px;border-radius:20px}.ob-photo h2{font-size:19px}.ob-day{gap:10px}.ob-times{width:100%;padding-left:55px}.ob-commission strong{font-size:34px}.ob-nav{flex-wrap:wrap}.ob-btn.ghost{padding:13px 16px}}
+`;

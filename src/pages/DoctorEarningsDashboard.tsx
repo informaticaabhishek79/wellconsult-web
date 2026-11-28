@@ -2,6 +2,23 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useState } from 'react';
 import { rupees } from '../utils/checkout';
+import { CalendarCheck, CheckCircle2, Star, IndianRupee, Wallet, Landmark, Info, TrendingUp, Clock, Video, MessageSquare, Phone, Sparkles } from 'lucide-react';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
+
+const PERIODS = [
+  { id: 'week', label: 'This week' },
+  { id: 'month', label: 'This month' },
+  { id: 'year', label: 'This year' },
+] as const;
+
+const STATUS: Record<string, { bg: string; fg: string }> = {
+  completed: { bg: '#ECFDF5', fg: '#047857' },
+  confirmed: { bg: '#EEF2FF', fg: '#4338CA' },
+  booked:    { bg: '#F5F3FF', fg: '#6D28D9' },
+  cancelled: { bg: '#FEF2F2', fg: '#B91C1C' },
+};
+
+const typeIcon = (t: string) => t === 'video' ? <Video size={14} /> : t === 'phone' ? <Phone size={14} /> : <MessageSquare size={14} />;
 
 export default function DoctorEarningsDashboard() {
   const [period, setPeriod] = useState<'week'|'month'|'year'>('month');
@@ -27,8 +44,6 @@ export default function DoctorEarningsDashboard() {
     queryFn: async () => (await api.get('/billing/doctor/balance')).data.data,
   });
 
-  if (isLoading) return <div style={{ padding:40, textAlign:'center', color:'var(--text-muted)' }}>Loading earnings...</div>;
-
   // All amounts from the server are in paise; net figures already have the accepted commission removed.
   const netEarnings = Number(stats?.total_earnings || 0);
   const grossEarnings = Number(stats?.gross_earnings || 0);
@@ -38,127 +53,196 @@ export default function DoctorEarningsDashboard() {
   const completedConsultations = parseInt(stats?.completed_consultations || 0);
   const avgRating = stats?.avg_rating || 0;
 
+  const earned = Number(balance?.earned_paise || 0);
+  const due = Number(balance?.balance_paise || 0);
+  const paid = Number(balance?.paid_out_paise || 0);
+  const paidPct = earned > 0 ? Math.min(100, Math.round((paid / earned) * 100)) : 0;
+  const periodLabel = PERIODS.find(p => p.id === period)!.label.toLowerCase();
+
+  const STATS = [
+    { Icon: CalendarCheck, bg: '#EEF2FF', fg: '#4F46E5', label: 'Total consultations', value: totalConsultations },
+    { Icon: CheckCircle2,  bg: '#ECFDF5', fg: '#059669', label: 'Completed', value: completedConsultations },
+    { Icon: Star,          bg: '#FFF7E6', fg: '#D97706', label: 'Average rating', value: avgRating ? parseFloat(avgRating).toFixed(1) : '—' },
+    { Icon: IndianRupee,   bg: '#F5F3FF', fg: '#7C3AED', label: 'Avg per session', value: completedConsultations > 0 ? rupees(Math.round(netEarnings/completedConsultations)) : '₹0' },
+  ];
+
   return (
-    <div className="dd-redesign" style={{ fontFamily:'var(--font-body)', maxWidth:900, margin:'0 auto', padding:'0 16px' }}>
-<style>{`
-.dd-redesign{--dd-ink:#151d40;--dd-muted:#7b83a1;--dd-line:#e7e9f5;--dd-violet:#7057e8;--dd-blue:#4569e9;color:var(--dd-ink)!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
-.dd-redesign h1,.dd-redesign h2,.dd-redesign h3{color:#171f43!important;letter-spacing:-.35px}
-.dd-redesign input:not([type=checkbox]):not([type=radio]),.dd-redesign textarea,.dd-redesign select{border-radius:11px!important;border-color:#e2e5f2!important;padding:11px 13px!important}
-.dd-redesign button{transition:all .18s ease}
-.dd-redesign button:not(:disabled):hover{filter:brightness(1.04);transform:translateY(-1px)}
-.dd-redesign .dd-search{padding-left:38px!important}.dd-photo-hero{position:relative;overflow:hidden;min-height:176px;border-radius:22px;margin:0 0 24px;padding:26px 30px;display:flex;align-items:center;color:white;background-position:center;background-size:cover}
-.dd-photo-hero h1{color:#fff!important;font-size:26px!important;margin:0 0 8px!important}
-.dd-photo-hero p{color:#e0e2ff!important;font-size:13px;max-width:560px;line-height:1.6;margin:0}
-.dd-photo-hero .dd-eyebrow{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c5ff;font-weight:800;margin-bottom:9px}
-.dd-photo-hero-content{position:relative;z-index:1;max-width:650px}
-@media(max-width:650px){.de-stats{grid-template-columns:repeat(2,1fr)!important}.de-row{grid-template-columns:1fr 58px 84px 64px!important;gap:8px!important}.dd-redesign .dd-search{padding-left:38px!important}.dd-photo-hero{padding:22px 19px;min-height:150px}.dd-photo-hero h1{font-size:22px!important}}
-`}</style>
-      <div className="dd-photo-hero" style={{backgroundImage:"linear-gradient(100deg,rgba(15,23,56,.97),rgba(40,39,103,.88) 54%,rgba(76,64,165,.45)),url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1100&q=85')"}}><div className="dd-photo-hero-content"><div className="dd-eyebrow">Practitioner workspace · Finance</div><h1>Practice earnings</h1><p>Track consultation revenue, pending payouts and your practice performance in one place.</p></div></div>
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24, flexWrap:'wrap', gap:12 }}>
-        <h1 style={{ fontFamily:'var(--font-display)', fontSize:24, fontWeight:800, color:'var(--text-primary)', margin:0 }}>
-          💰 Earnings Dashboard
-        </h1>
-        <div style={{ display:'flex', gap:6 }}>
-          {(['week','month','year'] as const).map(p => (
-            <button key={p} onClick={() => setPeriod(p)} style={{
-              padding:'7px 16px', borderRadius:20, border:'none', fontSize:13, fontWeight:600, cursor:'pointer',
-              background: period === p ? 'var(--primary)' : 'var(--bg)',
-              color: period === p ? '#fff' : 'var(--text-secondary)',
-            }}>
-              {p === 'week' ? 'This Week' : p === 'month' ? 'This Month' : 'This Year'}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="de-page">
+      <style>{CSS}</style>
 
-      {/* Main earnings card */}
-      <div style={{ background:'linear-gradient(135deg, var(--primary) 0%, #0E9E8A 100%)', borderRadius:'var(--r-xl)', padding:'28px 32px', marginBottom:20, color:'#fff' }}>
-        <div style={{ fontSize:13, opacity:0.8, marginBottom:8 }}>Net Earnings ({period === 'week' ? 'This Week' : period === 'month' ? 'This Month' : 'This Year'})</div>
-        <div style={{ fontSize:48, fontWeight:800, marginBottom:4 }}>{rupees(netEarnings)}</div>
-        <div style={{ display:'flex', gap:20, flexWrap:'wrap' }}>
-          <div style={{ fontSize:13, opacity:0.8 }}>Gross fees: {rupees(grossEarnings)}</div>
-          <div style={{ fontSize:13, opacity:0.8 }}>Platform commission: −{rupees(commission)}</div>
-          {pendingEarnings > 0 && <div style={{ fontSize:13, opacity:0.8 }}>Confirmed, not yet completed: {rupees(pendingEarnings)}</div>}
-        </div>
-      </div>
-
-      {/* Stats grid */}
-      <div className="de-stats" style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:20 }}>
-        {[
-          { label:'Total Consultations', value:totalConsultations, icon:'📅', color:'#2563EB' },
-          { label:'Completed', value:completedConsultations, icon:'✅', color:'#16A34A' },
-          { label:'Avg Rating', value:avgRating ? `⭐ ${parseFloat(avgRating).toFixed(1)}` : 'N/A', icon:'⭐', color:'#D97706' },
-          { label:'Avg per Session', value:completedConsultations > 0 ? rupees(Math.round(netEarnings/completedConsultations)) : '₹0', icon:'💵', color:'#7C3AED' },
-        ].map(s => (
-          <div key={s.label} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px' }}>
-            <div style={{ fontSize:22, marginBottom:4 }}>{s.icon}</div>
-            <div style={{ fontSize:20, fontWeight:800, color:s.color }}>{s.value}</div>
-            <div style={{ fontSize:11, color:'var(--text-muted)' }}>{s.label}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Payout info */}
-      <div style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px 18px', marginBottom:20 }}>
-        <div style={{ fontSize:14, fontWeight:700, marginBottom:12 }}>💳 Payout Information</div>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-          <div style={{ padding:'12px', background:'#ECFDF5', borderRadius:'var(--r-md)' }}>
-            <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>Total earned on Deemona</div>
-            <div style={{ fontSize:15, fontWeight:700, color:'#065F46' }}>{rupees(balance?.earned_paise || 0)}</div>
-          </div>
-          <div style={{ padding:'12px', background:'#EFF6FF', borderRadius:'var(--r-md)' }}>
-            <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>Balance due to you</div>
-            <div style={{ fontSize:15, fontWeight:700, color:'#1D4ED8' }}>{rupees(balance?.balance_paise || 0)}</div>
-            <div style={{ fontSize:11, color:'var(--text-muted)' }}>Paid out so far: {rupees(balance?.paid_out_paise || 0)}</div>
-          </div>
-        </div>
-        <div style={{ marginTop:12, padding:'10px 12px', background:'#FFFBEB', borderRadius:'var(--r-md)', fontSize:12, color:'#92400E' }}>
-          ℹ️ Earnings are credited when you mark a paid consultation complete. Your accepted platform commission is deducted; payouts are recorded by Deemona and shown here.
-        </div>
-      </div>
-
-      {/* Consultation history */}
-      <div style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px 18px', marginBottom:32 }}>
-        <div style={{ fontSize:14, fontWeight:700, marginBottom:12 }}>📋 Consultation History</div>
-        {(!history || history.length === 0) ? (
-          <div style={{ textAlign:'center', padding:40 }}>
-            <div style={{ fontSize:36, marginBottom:8 }}>📅</div>
-            <div style={{ fontSize:13, color:'var(--text-muted)' }}>No consultations in this period</div>
-          </div>
-        ) : (
-          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-            {/* Header */}
-            <div className="de-row" style={{ display:'grid', gridTemplateColumns:'1fr 100px 100px 100px', gap:12, padding:'8px 12px', background:'var(--bg)', borderRadius:'var(--r-md)', fontSize:11, fontWeight:600, color:'var(--text-muted)' }}>
-              <span>Patient</span>
-              <span>Date</span>
-              <span>Type</span>
-              <span style={{ textAlign:'right' }}>Fee</span>
-            </div>
-            {history.map((item: any) => (
-              <div key={item.id} className="de-row" style={{ display:'grid', gridTemplateColumns:'1fr 100px 100px 100px', gap:12, padding:'10px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', alignItems:'center' }}>
-                <div>
-                  <div style={{ fontSize:13, fontWeight:500 }}>{item.patient_name}</div>
-                  <div style={{ fontSize:11, color:'var(--text-muted)' }}>{item.consult_type}</div>
-                </div>
-                <div style={{ fontSize:12, color:'var(--text-secondary)' }}>
-                  {new Date(item.appt_date).toLocaleDateString('en-IN', { day:'numeric', month:'short' })}
-                </div>
-                <div>
-                  <span style={{ padding:'2px 8px', borderRadius:20, fontSize:11, fontWeight:600,
-                    background: item.status === 'completed' ? '#ECFDF5' : item.status === 'confirmed' ? '#EFF6FF' : '#F3F4F6',
-                    color: item.status === 'completed' ? '#065F46' : item.status === 'confirmed' ? '#1D4ED8' : '#374151',
-                  }}>
-                    {item.status}
-                  </span>
-                </div>
-                <div style={{ fontSize:13, fontWeight:700, color:'var(--primary)', textAlign:'right' }}>
-                  {rupees(item.fee || 0)}
-                </div>
-              </div>
+      {/* Hero */}
+      <section className="de-hero">
+        <div className="de-hero-main">
+          <div className="de-eyebrow"><Sparkles size={13} /> Practice finance</div>
+          <h1>Your earnings</h1>
+          <p className="de-hero-sub">Revenue from consultations, your platform commission and payouts — all in one place.</p>
+          <div className="de-periods" role="tablist">
+            {PERIODS.map(p => (
+              <button key={p.id} role="tab" aria-selected={period === p.id} className={period === p.id ? 'on' : ''} onClick={() => setPeriod(p.id)}>{p.label}</button>
             ))}
           </div>
-        )}
+          <div className="de-net-label">Net earnings · {periodLabel}</div>
+          <div className="de-net">{isLoading ? <span className="de-skel" style={{ width: 200, height: 46 }} /> : rupees(netEarnings)}</div>
+          <div className="de-chips">
+            <span>Gross fees <b>{rupees(grossEarnings)}</b></span>
+            <span>Platform commission <b>−{rupees(commission)}</b></span>
+            {pendingEarnings > 0 && <span><Clock size={12} /> Confirmed, not yet completed <b>{rupees(pendingEarnings)}</b></span>}
+          </div>
+        </div>
+        <StockPhoto src={PHOTOS.earnings} w={800} alt="Doctor reviewing a patient's records" className="de-hero-photo" position="center 30%">
+          <div className="de-photo-chip">
+            <span className="de-chip-icon"><Wallet size={16} /></span>
+            <div><small>Balance due to you</small><b>{rupees(due)}</b></div>
+          </div>
+        </StockPhoto>
+      </section>
+
+      {/* Stats */}
+      <section className="de-stats">
+        {STATS.map(s => (
+          <div key={s.label} className="de-stat">
+            <span className="de-stat-icon" style={{ background: s.bg, color: s.fg }}><s.Icon size={20} /></span>
+            <div>
+              <strong>{isLoading ? '…' : s.value}</strong>
+              <small>{s.label}</small>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <div className="de-grid">
+        {/* History */}
+        <section className="de-card">
+          <div className="de-card-head">
+            <div><div className="de-kicker">Consultation history</div><h2>Fees {periodLabel}</h2></div>
+            <span className="de-count">{(history || []).length} records</span>
+          </div>
+          {(!history || history.length === 0) ? (
+            <div className="de-empty">
+              <span><CalendarCheck size={24} /></span>
+              <b>No consultations in this period</b>
+              <small>Completed paid consultations will appear here.</small>
+            </div>
+          ) : (
+            <div className="de-table">
+              <div className="de-row de-row-head"><span>Patient</span><span>Date</span><span>Status</span><span>Fee</span></div>
+              {history.map((item: any) => {
+                const st = STATUS[item.status] || { bg: '#F3F4F6', fg: '#374151' };
+                const initials = item.patient_name?.split(' ').map((w: string) => w[0]).slice(0, 2).join('') || 'P';
+                return (
+                  <div key={item.id} className="de-row">
+                    <div className="de-patient">
+                      <span className="de-avatar">{initials}</span>
+                      <div><b>{item.patient_name}</b><small>{typeIcon(item.consult_type)} {item.consult_type}</small></div>
+                    </div>
+                    <span className="de-date">{new Date(item.appt_date).toLocaleDateString('en-IN', { day:'numeric', month:'short' })}</span>
+                    <span><i className="de-status" style={{ background: st.bg, color: st.fg }}>{item.status}</i></span>
+                    <span className="de-fee">{rupees(item.fee || 0)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Side */}
+        <aside className="de-side">
+          <section className="de-card">
+            <div className="de-card-head"><div><div className="de-kicker">Payouts</div><h2>Your balance</h2></div><span className="de-bank"><Landmark size={18} /></span></div>
+            <div className="de-balance">
+              <div><small>Total earned on Deemona</small><b>{rupees(earned)}</b></div>
+              <div className="due"><small>Balance due to you</small><b>{rupees(due)}</b></div>
+            </div>
+            <div className="de-progress-label"><span>Paid out so far</span><b>{rupees(paid)}</b></div>
+            <div className="de-progress"><i style={{ width: `${paidPct}%` }} /></div>
+            <div className="de-note"><Info size={15} /><span>Earnings are credited when you mark a paid consultation complete. Your accepted platform commission is deducted; payouts are recorded by Deemona and shown here.</span></div>
+          </section>
+
+          <StockPhoto src={PHOTOS.doctor} w={600} alt="Smiling doctor" className="de-grow" position="center 20%">
+            <div className="de-grow-overlay">
+              <span className="de-grow-icon"><TrendingUp size={17} /></span>
+              <h3>Grow your practice</h3>
+              <ul>
+                <li>Keep your weekly hours up to date</li>
+                <li>Reply to patient questions quickly</li>
+                <li>Send a care plan after every visit</li>
+              </ul>
+            </div>
+          </StockPhoto>
+        </aside>
       </div>
     </div>
   );
 }
+
+const CSS = `
+.de-page{max-width:1180px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.de-page *{box-sizing:border-box}
+.de-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:0;border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);box-shadow:0 20px 44px rgba(79,70,229,.22);margin-bottom:20px;color:#fff}
+.de-hero-main{padding:30px 32px 28px}
+.de-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.de-hero h1{font-size:32px;letter-spacing:-.8px;margin:14px 0 6px;color:#fff;font-weight:800}
+.de-hero-sub{font-size:14px;line-height:1.6;color:#E4DDFF;margin:0 0 18px;max-width:440px}
+.de-periods{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.14);margin-bottom:22px}
+.de-periods button{border:0;background:transparent;color:#EDE9FE;font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit}
+.de-periods button.on{background:#fff;color:#5B21B6;box-shadow:0 4px 12px rgba(30,20,90,.2)}
+.de-net-label{font-size:13px;color:#DDD6FE;font-weight:600}
+.de-net{font-size:50px;font-weight:850;letter-spacing:-1.5px;line-height:1.1;margin:4px 0 14px}
+.de-chips{display:flex;flex-wrap:wrap;gap:8px}
+.de-chips span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#EDE9FE;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:7px 11px;border-radius:10px}
+.de-chips b{color:#fff}
+.de-hero-photo{min-height:300px}
+.de-hero-photo:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(91,59,234,.55) 0%,rgba(91,59,234,0) 40%);z-index:1}
+.de-photo-chip{position:absolute;z-index:2;left:18px;bottom:18px;display:flex;align-items:center;gap:10px;background:#fff;color:#1B1446;padding:11px 15px 11px 11px;border-radius:16px;box-shadow:0 14px 30px rgba(20,14,70,.25)}
+.de-chip-icon{width:36px;height:36px;border-radius:11px;background:#F1ECFF;color:#6D28D9;display:grid;place-items:center}
+.de-photo-chip small{display:block;font-size:11.5px;color:#6B6890}
+.de-photo-chip b{font-size:17px}
+.de-skel{display:inline-block;border-radius:10px;background:rgba(255,255,255,.2)}
+.de-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.de-stat{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid #ECE8F7;border-radius:18px;padding:16px 18px;box-shadow:0 6px 18px rgba(40,30,110,.05)}
+.de-stat-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.de-stat strong{display:block;font-size:23px;font-weight:800;letter-spacing:-.5px;color:#1B1446}
+.de-stat small{display:block;font-size:12.5px;color:#6B6890;margin-top:2px}
+.de-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.9fr);gap:18px;align-items:start}
+.de-side{display:flex;flex-direction:column;gap:18px}
+.de-card{background:#fff;border:1px solid #ECE8F7;border-radius:22px;padding:20px 22px;box-shadow:0 6px 20px rgba(40,30,110,.05)}
+.de-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.de-kicker{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.de-card h2{font-size:18px;margin:4px 0 0;color:#1B1446;letter-spacing:-.3px}
+.de-count{font-size:12px;font-weight:700;color:#6D28D9;background:#F3EEFF;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.de-bank{width:40px;height:40px;border-radius:13px;background:#F3EEFF;color:#6D28D9;display:grid;place-items:center}
+.de-table{display:flex;flex-direction:column}
+.de-row{display:grid;grid-template-columns:minmax(0,1fr) 80px 110px 90px;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid #F1EEF9}
+.de-row-head{border-top:0;padding-top:0;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#9A97B5}
+.de-row-head span:last-child,.de-fee{text-align:right}
+.de-patient{display:flex;align-items:center;gap:11px;min-width:0}
+.de-avatar{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#EDE7FF,#E0E7FF);color:#5B21B6;display:grid;place-items:center;font-size:12.5px;font-weight:800;flex-shrink:0}
+.de-patient b{display:block;font-size:14px;color:#1B1446;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.de-patient small{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#8A87A8;text-transform:capitalize;margin-top:2px}
+.de-date{font-size:13px;color:#4A4870}
+.de-status{font-style:normal;display:inline-block;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;text-transform:capitalize}
+.de-fee{font-size:14.5px;font-weight:800;color:#5B21B6}
+.de-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:36px 10px;text-align:center}
+.de-empty span{width:54px;height:54px;border-radius:17px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;margin-bottom:6px}
+.de-empty b{font-size:15px;color:#1B1446}
+.de-empty small{font-size:13px;color:#8A87A8}
+.de-balance{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.de-balance>div{border-radius:15px;padding:13px 14px;background:#F7F5FF;border:1px solid #EEE9FF}
+.de-balance>div.due{background:linear-gradient(135deg,#7C3AED,#5B3BEA);border:0}
+.de-balance small{display:block;font-size:12px;color:#6B6890;margin-bottom:5px}
+.de-balance b{font-size:19px;color:#1B1446}
+.de-balance .due small{color:#E4DDFF}.de-balance .due b{color:#fff}
+.de-progress-label{display:flex;justify-content:space-between;font-size:13px;color:#4A4870;margin-bottom:7px}
+.de-progress{height:8px;border-radius:99px;background:#F1EEF9;overflow:hidden;margin-bottom:16px}
+.de-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7C3AED,#4F46E5)}
+.de-note{display:flex;gap:9px;font-size:12.5px;line-height:1.55;color:#5B5880;background:#FAF8FF;border:1px solid #EEE9FF;border-radius:13px;padding:11px 12px}
+.de-note svg{flex-shrink:0;color:#7C3AED;margin-top:2px}
+.de-grow{border-radius:22px;min-height:300px;box-shadow:0 12px 28px rgba(40,30,110,.12)}
+.de-grow-overlay{position:absolute;inset:0;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,rgba(27,20,70,0) 20%,rgba(27,20,70,.92) 78%);color:#fff}
+.de-grow-icon{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;margin-bottom:10px;backdrop-filter:blur(6px)}
+.de-grow h3{margin:0 0 8px;font-size:18px;color:#fff}
+.de-grow ul{margin:0;padding-left:18px;font-size:13px;line-height:1.75;color:#E4DDFF}
+@media(max-width:980px){.de-hero{grid-template-columns:1fr}.de-hero-photo{min-height:220px}.de-hero-photo:before{background:linear-gradient(180deg,rgba(91,59,234,.5),rgba(91,59,234,0) 45%)}.de-grid{grid-template-columns:1fr}.de-side{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.de-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.de-stat{padding:13px;gap:10px}.de-stat-icon{width:38px;height:38px}.de-stat strong{font-size:19px}.de-side{display:flex}.de-hero-main{padding:24px 20px}.de-hero h1{font-size:27px}.de-net{font-size:40px}.de-card{padding:17px 15px}
+.de-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.de-row-head{display:none}.de-date{grid-column:1;font-size:12px;padding-left:49px;margin-top:-4px}.de-fee{grid-row:1;grid-column:2}.de-row>span:nth-child(3){grid-column:2;grid-row:2;text-align:right}}
+`;
