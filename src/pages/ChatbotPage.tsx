@@ -195,40 +195,28 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
   };
 
   const renderCard = (c: Card, i: number) => {
-    const box: any = { background:'#fff', border:'1px solid #E6ECF5', borderRadius:16, padding:14, boxShadow:'0 2px 10px rgba(30,64,120,.06)', maxWidth:560, width:'100%' };
     if (c.type === 'emergency') {
       return (
-        <div key={i} style={{ ...box, background:'#FEF2F2', border:'1px solid #FCA5A5' }}>
-          <div style={{ fontSize:14, fontWeight:800, color:'#991B1B', marginBottom:4 }}>🚨 This may be an emergency</div>
-          <div style={{ fontSize:13, color:'#7F1D1D', marginBottom:10 }}>{c.reason}. Do not wait — call emergency services or go to the nearest hospital now.</div>
-          <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-            <a href="tel:112" style={{ padding:'9px 16px', borderRadius:10, background:'#DC2626', color:'#fff', fontSize:13, fontWeight:700, textDecoration:'none' }}>📞 Call 112</a>
-            <button onClick={() => onNav?.('/online')} style={{ padding:'9px 16px', borderRadius:10, border:'1px solid #FCA5A5', background:'#fff', color:'#991B1B', fontSize:13, fontWeight:700, cursor:'pointer' }}>See online doctors</button>
-          </div>
+        <div key={i} className="veda-card veda-emergency" role="alert">
+          <b>🚨 This may be an emergency</b>
+          <p>{c.reason}. Do not wait — call emergency services or go to the nearest hospital now.</p>
+          <a href="tel:112">📞 Call 112</a>
+          <button onClick={() => onNav?.('/online')}>See online doctors</button>
         </div>
       );
     }
     if (c.type === 'doctors') {
       return (
-        <div key={i} style={{ display:'flex', flexDirection:'column', gap:8, maxWidth:560, width:'100%' }}>
+        <div key={i} className="veda-cards" style={{ marginTop: 0 }}>
           {c.doctors.map((d: any) => (
-            <div key={d.id} style={{ ...box, display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ width:44, height:44, borderRadius:'50%', background:'linear-gradient(135deg,#0A7B6C,#52B0A0)', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, flexShrink:0 }}>
-                {d.full_name?.replace(/^Dr\.?\s*/i, '').split(' ').map((w: string) => w[0]).slice(0, 2).join('')}
+            <div key={d.id} className="veda-card veda-doc">
+              <div className="veda-doc-av">{d.full_name?.replace(/^Dr\.?\s*/i, '').split(' ').map((w: string) => w[0]).slice(0, 2).join('')}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b>{d.full_name}</b>
+                <small>{d.medical_system ? d.medical_system[0].toUpperCase() + d.medical_system.slice(1) : ''}{d.specialization ? ` · ${d.specialization}` : ''}{d.experience_years ? ` · ${d.experience_years} yrs` : ''}</small>
+                <em>{d.avg_rating ? `★ ${parseFloat(d.avg_rating).toFixed(1)}` : ''}{d.min_fee ? `  ·  from ₹${Math.round(d.min_fee)}` : ''}{c.online ? '  ·  🟢 online now' : ''}</em>
               </div>
-              <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:14, fontWeight:700, color:'#0F1F4B' }}>{d.full_name}</div>
-                <div style={{ fontSize:12, color:'var(--text-secondary)', textTransform:'capitalize' }}>
-                  {d.medical_system}{d.specialization ? ` · ${d.specialization}` : ''}{d.experience_years ? ` · ${d.experience_years} yrs` : ''}
-                </div>
-                <div style={{ fontSize:12, color:'var(--text-muted)' }}>
-                  {d.avg_rating ? `⭐ ${parseFloat(d.avg_rating).toFixed(1)}` : ''}{d.min_fee ? `  ·  from ₹${Math.round(d.min_fee)}` : ''}{c.online ? '  ·  🟢 online now' : ''}
-                </div>
-              </div>
-              <button onClick={() => sendMessage(`Check slots for ${d.full_name}`, `Check the earliest available slots for ${d.full_name} (doctor_id: ${d.id}), starting today.`)}
-                style={{ padding:'8px 12px', borderRadius:10, border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:700, cursor:'pointer', whiteSpace:'nowrap' }}>
-                Check slots
-              </button>
+              <button className="veda-chip-btn" onClick={() => sendMessage(`Check slots for ${d.full_name}`, `Check the earliest available slots for ${d.full_name} (doctor_id: ${d.id}), starting today.`)}>Check slots</button>
             </div>
           ))}
         </div>
@@ -236,40 +224,24 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
     }
     if (c.type === 'slots') {
       return (
-        <div key={i} style={box}>
-          <div style={{ fontSize:13, fontWeight:700, color:'#0F1F4B', marginBottom:8 }}>🗓️ {c.doctor_name} · {c.date}</div>
-          <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-            {c.slots.map((t: string) => (
-              <button key={t} onClick={() => slotMessage(c, t)}
-                style={{ padding:'7px 14px', borderRadius:10, border:'1px solid #CFE3DF', background:'#F2FAF8', color:'var(--primary)', fontSize:13, fontWeight:700, cursor:'pointer' }}>{t}</button>
-            ))}
-          </div>
+        <div key={i} className="veda-card">
+          <div className="veda-card-title">🗓️ {c.doctor_name} · {c.date}</div>
+          <div className="veda-slots">{c.slots.map((t: string) => <button key={t} onClick={() => slotMessage(c, t)}>{t}</button>)}</div>
         </div>
       );
     }
-    // booking_proposal
     const st = bookingState[c.proposal_id];
     return (
-      <div key={i} style={{ ...box, border:'1px solid #9ADBCF', background:'linear-gradient(135deg,#F2FAF8,#fff)' }}>
-        <div style={{ fontSize:12, fontWeight:700, color:'var(--primary)', marginBottom:6, textTransform:'uppercase', letterSpacing:'.04em' }}>Please confirm your appointment</div>
-        <div style={{ fontSize:15, fontWeight:800, color:'#0F1F4B' }}>{c.doctor_name}</div>
-        <div style={{ fontSize:13, color:'var(--text-secondary)', margin:'2px 0 10px' }}>
-          <span style={{ textTransform:'capitalize' }}>{c.medical_system}</span> · {c.date} at {c.time} · {c.consult_type} consultation{c.fee != null ? ` · ₹${Math.round(c.fee)}` : ''}
-        </div>
-        {st === 'done' ? (
-          <div style={{ fontSize:13, fontWeight:700, color:'#16A34A' }}>✓ Confirmed</div>
-        ) : st === 'dismissed' ? (
-          <div style={{ fontSize:13, color:'var(--text-muted)' }}>Cancelled</div>
-        ) : (
-          <div style={{ display:'flex', gap:8 }}>
-            <button disabled={st === 'loading'} onClick={() => confirmBooking(c)}
-              style={{ flex:1, padding:'10px', borderRadius:10, border:'none', background:'linear-gradient(135deg,#0A7B6C,#12A58F)', color:'#fff', fontSize:13, fontWeight:700, cursor: st === 'loading' ? 'wait' : 'pointer' }}>
-              {st === 'loading' ? 'Booking…' : '✓ Confirm & book'}
-            </button>
-            <button disabled={st === 'loading'} onClick={() => setBookingState(p => ({ ...p, [c.proposal_id]: 'dismissed' }))}
-              style={{ padding:'10px 14px', borderRadius:10, border:'1px solid var(--border)', background:'#fff', color:'var(--text-secondary)', fontSize:13, cursor:'pointer' }}>Cancel</button>
-          </div>
-        )}
+      <div key={i} className="veda-card veda-proposal">
+        <div className="eyebrow">PLEASE CONFIRM YOUR APPOINTMENT</div>
+        <div className="who">{c.doctor_name}</div>
+        <div className="what"><span style={{ textTransform: 'capitalize' }}>{c.medical_system}</span> · {c.date} at {c.time} · {c.consult_type} consultation{c.fee != null ? ` · ₹${Math.round(c.fee)}` : ''}</div>
+        {st === 'done' ? <div className="veda-ok">✓ Confirmed</div>
+          : st === 'dismissed' ? <div className="veda-muted">Cancelled</div>
+          : <div className="row">
+              <button className="veda-confirm" disabled={st === 'loading'} onClick={() => confirmBooking(c)}>{st === 'loading' ? 'Booking…' : '✓ Confirm & book'}</button>
+              <button className="veda-dismiss" disabled={st === 'loading'} onClick={() => setBookingState(p => ({ ...p, [c.proposal_id]: 'dismissed' }))}>Cancel</button>
+            </div>}
       </div>
     );
   };
@@ -283,137 +255,124 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
   ];
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100vh', background:'var(--bg)', fontFamily:'var(--font-body)' }}>
-      {/* Header */}
-      <div style={{ padding:'14px 20px', background:'#fff', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', gap:12, flexShrink:0 }}>
-        <div style={{ width:40, height:40, borderRadius:'50%', background:'linear-gradient(135deg, var(--primary) 0%, #7C3AED 100%)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>
-          🤖
+    <div className="veda-shell">
+      <header className="veda-topbar">
+        <div className="veda-brand">
+          <div className="veda-brand-mark">✦</div>
+          <div><strong>Deemona Doctors</strong><span>PERSONAL HEALTH COMPANION</span></div>
         </div>
-        <div style={{ flex:1 }}>
-          <div style={{ fontSize:16, fontWeight:700, color:'var(--text-primary)', fontFamily:'var(--font-display)' }}>Veda — your AI health agent</div>
-          <div style={{ fontSize:12, color:'#22C55E', display:'flex', alignItems:'center', gap:4 }}>
-            <div style={{ width:6, height:6, borderRadius:'50%', background:'#22C55E' }}/>
-            Guides you · finds doctors · books for you · English & Hindi
-          </div>
+        <div className="veda-top-actions">
+          <div className="veda-secure"><span /> Private health conversation</div>
+          <button className={`veda-voice-toggle ${voiceEnabled ? 'is-on' : ''}`} onClick={() => { setVoiceEnabled(!voiceEnabled); stopSpeaking(); }}>
+            {voiceEnabled ? '🔊 Voice on' : '🔇 Voice off'}
+          </button>
         </div>
-        <button onClick={() => { setVoiceEnabled(!voiceEnabled); stopSpeaking(); }}
-          style={{ padding:'6px 12px', borderRadius:20, border:'1px solid var(--border)', background: voiceEnabled ? 'var(--primary-light)' : '#fff', color: voiceEnabled ? 'var(--primary)' : 'var(--text-muted)', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-          {voiceEnabled ? '🔊 Voice On' : '🔇 Voice Off'}
-        </button>
-      </div>
+      </header>
 
-      {/* Messages */}
-      <div style={{ flex:1, overflowY:'auto', padding:'16px 20px', display:'flex', flexDirection:'column', gap:12 }}>
-        {messages.map(msg => (
-          <div key={msg.id} style={{ display:'flex', flexDirection:'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start', gap:4 }}>
-            {msg.role === 'assistant' && (
-              <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-                <div style={{ width:24, height:24, borderRadius:'50%', background:'linear-gradient(135deg, var(--primary) 0%, #7C3AED 100%)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12 }}>🤖</div>
-                <span style={{ fontSize:11, color:'var(--text-muted)', fontWeight:600 }}>Veda</span>
+      <main className="veda-layout">
+        <aside className="veda-side">
+          <div className="veda-side-orb">✧</div>
+          <div className="veda-eyebrow">MEET YOUR HEALTH AGENT</div>
+          <h1>Care that<br /><em>starts with</em><br />a conversation.</h1>
+          <p className="veda-side-copy">Veda guides you, finds the right doctor and books your appointment — you just tap Confirm.</p>
+          <div className="veda-feature-list">
+            <div><span className="veda-feature-icon">✚</span><section><b>Understand your concern</b><small>Guidance and precautions in your own words</small></section></div>
+            <div><span className="veda-feature-icon">⌕</span><section><b>Find the right doctor</b><small>Live availability across all medical systems</small></section></div>
+            <div><span className="veda-feature-icon">↗</span><section><b>Book in one tap</b><small>Veda prepares it, you confirm and pay</small></section></div>
+          </div>
+          <div className="veda-systems">
+            <span>CARE SYSTEMS</span>
+            <div>Allopathy <i>·</i> Ayurveda <i>·</i> Homeopathy</div>
+            <div>Yoga Therapy <i>·</i> Naturopathy <i>·</i> Unani</div>
+          </div>
+          <div className="veda-disclaimer">Veda offers general guidance, not a medical diagnosis. In an emergency call 112 or go to the nearest hospital.</div>
+        </aside>
+
+        <section className="veda-chat-panel">
+          <div className="veda-chat-heading">
+            <div className="veda-avatar">V</div>
+            <div className="veda-heading-copy"><h2>Chat with Veda</h2><p><span className="veda-online-dot" /> Your AI health agent · English &amp; Hindi</p></div>
+            <div className="veda-session-tag">AI AGENT</div>
+          </div>
+
+          <div className="veda-messages">
+            {messages.map(msg => (
+              <div key={msg.id} className={`veda-message-row ${msg.role === 'user' ? 'from-user' : 'from-veda'}`}>
+                {msg.role === 'assistant' && <div className="veda-message-avatar">V</div>}
+                <div className="veda-message-content">
+                  {msg.role === 'assistant' && <div className="veda-sender">VEDA <span>· HEALTH AGENT</span></div>}
+                  <div className={`veda-bubble ${msg.role === 'user' ? 'user-bubble' : 'assistant-bubble'}`}>{msg.text}</div>
+                  {msg.role === 'assistant' && msg.steps && msg.steps.length > 0 && <div className="veda-steps">{msg.steps.map(s => <span key={s}>{s}</span>)}</div>}
+                  {msg.role === 'assistant' && msg.cards && msg.cards.length > 0 && <div className="veda-cards">{msg.cards.map((c, i) => renderCard(c, i))}</div>}
+                  {msg.role === 'assistant' && (
+                    <div className="veda-message-tools">
+                      <button onClick={() => speak(msg.text)}>🔊 Listen</button>
+                      {msg.actions?.includes('book') && <button className="veda-action-link" onClick={() => onNav?.('/doctors')}>Find a doctor ↗</button>}
+                      {msg.actions?.includes('appointments') && <button className="veda-action-link" onClick={() => onNav?.('/appointments')}>View my appointments ↗</button>}
+                      {msg.actions?.includes('online') && <button className="veda-action-link" onClick={() => onNav?.('/online')}>See online doctors ↗</button>}
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-            <div style={{
-              maxWidth:'80%', padding:'10px 14px', borderRadius: msg.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-              background: msg.role === 'user' ? 'var(--primary)' : '#fff',
-              color: msg.role === 'user' ? '#fff' : 'var(--text-primary)',
-              border: msg.role === 'assistant' ? '1px solid var(--border)' : 'none',
-              fontSize:14, lineHeight:1.6, boxShadow:'var(--shadow-sm)',
-              whiteSpace:'pre-wrap' as any,
-            }}>
-              {msg.text}
+            ))}
+            {loading && <div className="veda-message-row from-veda"><div className="veda-message-avatar">V</div><div className="veda-bubble assistant-bubble veda-typing"><i /><i /><i /></div></div>}
+            {speaking && <div className="veda-speaking"><span /> Veda is speaking <button onClick={stopSpeaking}>Stop</button></div>}
+            <div ref={bottomRef} />
+          </div>
+
+          {messages.length <= 2 && <div className="veda-suggestions"><div className="veda-suggestions-title">NOT SURE WHERE TO START?</div><div className="veda-suggestion-list">{quickQuestions.map(q => <button key={q} onClick={() => sendMessage(q.replace(/^[^\s]+\s/, ''))}>{q}</button>)}</div></div>}
+
+          <div className="veda-composer-wrap">
+            <div className="veda-composer">
+              <textarea value={input} onChange={e => setInput(e.target.value)} aria-label="Message Veda"
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
+                placeholder={listening ? 'Listening… speak now' : 'Tell Veda what’s on your mind…'} rows={1} />
+              <button className={`veda-mic ${listening ? 'recording' : ''}`} onClick={listening ? stopListening : startListening} title={listening ? 'Stop listening' : 'Use voice input'} aria-label={listening ? 'Stop listening' : 'Use voice input'}>{listening ? '■' : '🎤'}</button>
+              <button className="veda-send" onClick={() => sendMessage()} disabled={!input.trim() || loading} aria-label="Send">↑</button>
             </div>
-            {msg.role === 'assistant' && msg.steps && msg.steps.length > 0 && (
-              <div style={{ fontSize:11, color:'var(--text-muted)', display:'flex', gap:10, flexWrap:'wrap' }}>
-                {msg.steps.map(st => <span key={st}>✓ {st}</span>)}
-              </div>
-            )}
-            {msg.role === 'assistant' && msg.cards && msg.cards.length > 0 && (
-              <div style={{ display:'flex', flexDirection:'column', gap:8, width:'100%', maxWidth:'75%' }}>
-                {msg.cards.map((c, i) => renderCard(c, i))}
-              </div>
-            )}
-            {msg.role === 'assistant' && (
-              <div style={{ display:'flex', gap:6, flexWrap:'wrap', alignItems:'center' }}>
-                <button onClick={() => speak(msg.text)}
-                  style={{ fontSize:11, color:'var(--text-muted)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px' }}>
-                  🔊 Replay
-                </button>
-                {msg.actions?.includes('book') && (
-                  <button onClick={() => onNav?.('/appointments')}
-                    style={{ fontSize:11, padding:'4px 10px', borderRadius:20, border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', cursor:'pointer', fontWeight:600 }}>
-                    📅 Book Appointment
-                  </button>
-                )}
-                {msg.actions?.includes('appointments') && (
-                  <button onClick={() => onNav?.('/appointments')}
-                    style={{ fontSize:11, padding:'4px 10px', borderRadius:20, border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', cursor:'pointer', fontWeight:600 }}>
-                    📅 View my appointments
-                  </button>
-                )}
-                {msg.actions?.includes('online') && (
-                  <button onClick={() => onNav?.('/online')}
-                    style={{ fontSize:11, padding:'4px 10px', borderRadius:20, border:'1px solid #22C55E', background:'#ECFDF5', color:'#16A34A', cursor:'pointer', fontWeight:600 }}>
-                    ⚡ See Online Doctors
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="veda-composer-foot"><span>Enter to send <b>·</b> Shift + Enter for a new line</span><span>🔒 Your conversation is private</span></div>
           </div>
-        ))}
+        </section>
+      </main>
+      <style>{`
+        .veda-shell{height:100vh;min-height:620px;display:flex;flex-direction:column;background:#f4f2fc;color:#151b48;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+        .veda-topbar{height:76px;flex-shrink:0;background:#111943;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,58px);box-shadow:0 8px 28px #10184222}
+        .veda-brand{display:flex;align-items:center;gap:12px}.veda-brand-mark{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,#9b42f5,#315df4);display:grid;place-items:center;font-size:25px;color:white;box-shadow:0 6px 18px #753df455}.veda-brand strong{display:block;font-size:16px;letter-spacing:-.3px}.veda-brand span{display:block;font-size:9px;letter-spacing:1.6px;color:#b9c3f4;margin-top:3px}
+        .veda-top-actions{display:flex;align-items:center;gap:18px}.veda-secure{font-size:11px;color:#c8d0f4}.veda-secure span,.veda-online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#48d6b0;margin-right:7px;box-shadow:0 0 0 4px #48d6b022}.veda-voice-toggle{border:1px solid #56618f;background:#202b5c;color:#dfe4ff;border-radius:30px;padding:9px 14px;font-size:12px;font-weight:650;cursor:pointer}.veda-voice-toggle.is-on{background:#34256f;border-color:#8c64f5;color:#fff}
+        .veda-layout{width:min(1440px,100%);margin:0 auto;flex:1;min-height:0;padding:26px clamp(16px,3vw,42px);display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:22px}
+        .veda-side{position:relative;overflow:hidden;border-radius:25px;padding:34px 28px;background:radial-gradient(circle at 90% 8%,#6949d7 0,transparent 34%),linear-gradient(155deg,#151d50 0%,#202568 60%,#39217c 100%);color:white;display:flex;flex-direction:column;box-shadow:0 18px 45px #1b1c5630}.veda-side:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #a99bff35;border-radius:50%;right:-170px;bottom:100px;box-shadow:0 0 0 28px #a99bff0c,0 0 0 58px #a99bff0a}.veda-side-orb{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#a44bff,#3d70ff);display:grid;place-items:center;font-size:25px;margin-bottom:26px}.veda-eyebrow{font-size:9px;letter-spacing:2px;color:#c6baff;font-weight:800}.veda-side h1{font-size:clamp(28px,2.6vw,38px);line-height:1.12;letter-spacing:-1.6px;margin:14px 0}.veda-side h1 em{font-style:normal;color:#b58cff}.veda-side-copy{font-size:13px;line-height:1.75;color:#d1d6f5;max-width:250px;margin:0 0 25px}.veda-feature-list{display:grid;gap:17px;margin-top:4px}.veda-feature-list>div{display:flex;gap:12px;align-items:center}.veda-feature-icon{width:35px;height:35px;flex-shrink:0;border-radius:12px;background:#ffffff16;border:1px solid #ffffff22;display:grid;place-items:center;color:#d4bdff;font-size:17px}.veda-feature-list b{display:block;font-size:12px}.veda-feature-list small{display:block;color:#bfc7ee;font-size:10px;margin-top:4px}.veda-systems{margin-top:auto;padding-top:25px;color:#e2e4ff;font-size:10px;line-height:1.9}.veda-systems>span{display:block;font-size:8px;letter-spacing:1.7px;color:#aeb8ee;margin-bottom:7px}.veda-systems i{color:#a989ff;font-style:normal;padding:0 3px}.veda-disclaimer{border-top:1px solid #ffffff24;margin-top:16px;padding-top:13px;color:#aeb8dc;font-size:9px;line-height:1.6}
+        .veda-chat-panel{min-width:0;min-height:0;background:#fff;border:1px solid #e5e1f6;border-radius:25px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 50px #25205c12}.veda-chat-heading{height:78px;flex-shrink:0;display:flex;align-items:center;gap:13px;padding:0 25px;border-bottom:1px solid #eeeaf8;background:linear-gradient(90deg,#fff,#faf9ff)}.veda-avatar,.veda-message-avatar{display:grid;place-items:center;background:linear-gradient(135deg,#873cf1,#315ef5);color:white;font-weight:800}.veda-avatar{width:43px;height:43px;border-radius:15px;font-size:20px;box-shadow:0 6px 16px #7048d633}.veda-heading-copy{flex:1}.veda-heading-copy h2{font-size:15px;margin:0 0 4px;letter-spacing:-.3px}.veda-heading-copy p{margin:0;font-size:10px;color:#777b9e}.veda-online-dot{width:6px;height:6px;background:#22c99a}.veda-session-tag{font-size:8px;font-weight:800;letter-spacing:1.2px;color:#7545d7;background:#f1ebff;border:1px solid #e4d8ff;border-radius:20px;padding:7px 10px}
+        .veda-messages{flex:1;min-height:0;overflow-y:auto;padding:25px clamp(16px,3vw,42px);display:flex;flex-direction:column;gap:20px;background:radial-gradient(ellipse at 100% 0%,#f6f2ff 0,transparent 32%),#fff}.veda-message-row{display:flex;gap:10px;align-items:flex-start}.veda-message-row.from-user{justify-content:flex-end}.veda-message-avatar{width:30px;height:30px;border-radius:11px;font-size:13px;flex-shrink:0}.veda-message-content{max-width:min(76%,650px)}.veda-sender{font-size:9px;letter-spacing:1px;font-weight:800;color:#6c55b8;margin:0 0 7px 3px}.veda-sender span{color:#a0a0ba;font-weight:600}.veda-bubble{padding:14px 17px;font-size:13px;line-height:1.75;white-space:pre-wrap;box-shadow:0 5px 18px #29205c0a}.assistant-bubble{background:#f6f4fc;color:#292d54;border:1px solid #ebe7f7;border-radius:4px 17px 17px 17px}.user-bubble{background:linear-gradient(120deg,#713be8,#315ff2);color:#fff;border-radius:17px 4px 17px 17px;box-shadow:0 8px 20px #6049d52b}.veda-message-tools{display:flex;align-items:center;gap:8px;margin:7px 0 0 3px;flex-wrap:wrap}.veda-message-tools button{border:0;background:transparent;color:#8585a5;font-size:10px;cursor:pointer;padding:4px 6px}.veda-message-tools .veda-action-link{color:#7040d9;font-weight:750;background:#f3efff;border-radius:20px;padding:6px 11px}.veda-typing{display:flex;gap:5px;align-items:center}.veda-typing i{width:6px;height:6px;border-radius:50%;background:#8c68e6;animation:vedaPulse 1s infinite}.veda-typing i:nth-child(2){animation-delay:.15s}.veda-typing i:nth-child(3){animation-delay:.3s}.veda-speaking{align-self:center;color:#7040d9;background:#f3efff;border-radius:20px;padding:7px 12px;font-size:10px}.veda-speaking span{display:inline-block;width:6px;height:6px;background:#8c4df0;border-radius:50%;margin-right:5px}.veda-speaking button{border:0;background:none;color:#7040d9;font-weight:700;cursor:pointer}
+        .veda-suggestions{padding:0 clamp(16px,3vw,42px) 15px}.veda-suggestions-title{font-size:8px;letter-spacing:1.5px;font-weight:800;color:#9996b5;margin-bottom:9px}.veda-suggestion-list{display:flex;gap:7px;flex-wrap:wrap}.veda-suggestion-list button{border:1px solid #e5e0f4;background:#fff;border-radius:20px;padding:8px 12px;color:#5d5b81;font-size:10px;cursor:pointer;transition:.18s}.veda-suggestion-list button:hover{border-color:#9970ed;background:#f7f3ff;color:#6038c7}
+        .veda-composer-wrap{padding:15px clamp(16px,3vw,42px) 14px;border-top:1px solid #efedf7;background:#fcfbff}.veda-composer{display:flex;align-items:flex-end;gap:9px;padding:8px;border:1px solid #ded9f1;border-radius:17px;background:#fff;box-shadow:0 5px 20px #30236d0b}.veda-composer:focus-within{border-color:#9871ed;box-shadow:0 0 0 3px #8c5cf21a}.veda-composer textarea{flex:1;min-width:0;max-height:110px;resize:none;border:0;outline:0;padding:9px 10px;font:13px/1.5 inherit;color:#22264f;background:transparent}.veda-composer textarea::placeholder{color:#a2a0b8}.veda-mic,.veda-send{width:38px;height:38px;flex-shrink:0;border:0;border-radius:12px;cursor:pointer;font-size:17px}.veda-mic{background:#f2effb;color:#6953ad}.veda-mic.recording{background:#fff0f2;color:#e34e72}.veda-send{background:linear-gradient(135deg,#873cf1,#315ef5);color:#fff;font-size:22px;box-shadow:0 5px 13px #6549d533}.veda-send:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}.veda-composer-foot{display:flex;justify-content:space-between;gap:10px;margin:8px 4px 0;color:#a09db5;font-size:9px}.veda-composer-foot b{padding:0 4px;color:#c4bfda}
+        @keyframes vedaPulse{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}@media(max-width:900px){.veda-layout{grid-template-columns:1fr;padding:14px}.veda-side{display:none}.veda-topbar{height:66px}.veda-messages{padding:18px}.veda-message-content{max-width:88%}}@media(max-width:520px){.veda-secure{display:none}.veda-brand strong{font-size:14px}.veda-chat-heading{padding:0 15px}.veda-session-tag{display:none}.veda-suggestion-list{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.veda-suggestion-list button{white-space:nowrap}.veda-composer-foot span:last-child{display:none}.veda-bubble{font-size:12px;padding:12px 13px}}
 
-        {loading && (
-          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <div style={{ width:24, height:24, borderRadius:'50%', background:'linear-gradient(135deg, var(--primary) 0%, #7C3AED 100%)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12 }}>🤖</div>
-            <div style={{ padding:'10px 14px', borderRadius:'16px 16px 16px 4px', background:'#fff', border:'1px solid var(--border)', display:'flex', gap:4 }}>
-              {[0,1,2].map(i => <div key={i} style={{ width:7, height:7, borderRadius:'50%', background:'var(--primary)', animation:`pulse 1.2s ${i*0.2}s ease-in-out infinite` }}/>)}
-            </div>
-          </div>
-        )}
-
-        {speaking && (
-          <div style={{ display:'flex', justifyContent:'center' }}>
-            <div style={{ padding:'6px 14px', borderRadius:20, background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:6 }}>
-              <div style={{ width:8, height:8, borderRadius:'50%', background:'var(--primary)', animation:'pulse 0.8s ease-in-out infinite' }}/>
-              Veda is speaking...
-              <button onClick={stopSpeaking} style={{ background:'none', border:'none', cursor:'pointer', fontSize:11, color:'var(--primary)', marginLeft:4 }}>Stop</button>
-            </div>
-          </div>
-        )}
-
-        <div ref={bottomRef}/>
-      </div>
-
-      {/* Quick questions */}
-      {messages.length <= 2 && (
-        <div style={{ padding:'0 20px 12px', display:'flex', gap:8, flexWrap:'wrap' }}>
-          {quickQuestions.map(q => (
-            <button key={q} onClick={() => sendMessage(q.replace(/^[^\s]+\s/, ''))}
-              style={{ padding:'6px 12px', borderRadius:20, border:'1px solid var(--border)', background:'#fff', color:'var(--text-secondary)', fontSize:12, cursor:'pointer', whiteSpace:'nowrap' }}>
-              {q}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Input */}
-      <div style={{ padding:'12px 20px', background:'#fff', borderTop:'1px solid var(--border)', display:'flex', gap:10, alignItems:'flex-end', flexShrink:0 }}>
-        <div style={{ flex:1, position:'relative' }}>
-          <textarea value={input} onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
-            placeholder={listening ? '🎤 Listening...' : 'Ask Veda anything about your health...'}
-            rows={1}
-            style={{ width:'100%', padding:'10px 14px', borderRadius:12, border:'1px solid var(--border)', fontSize:14, outline:'none', resize:'none', fontFamily:'var(--font-body)', lineHeight:1.5, background: listening ? 'var(--primary-light)' : '#fff', boxSizing:'border-box' as any }}/>
-        </div>
-        <button onClick={listening ? stopListening : startListening}
-          style={{ width:42, height:42, borderRadius:'50%', border:'none', background: listening ? '#EF4444' : 'var(--bg)', cursor:'pointer', fontSize:18, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-          {listening ? '⏹' : '🎤'}
-        </button>
-        <button onClick={() => sendMessage()} disabled={!input.trim() || loading}
-          style={{ width:42, height:42, borderRadius:'50%', border:'none', background: !input.trim() || loading ? 'var(--bg)' : 'var(--primary)', color: !input.trim() || loading ? 'var(--text-muted)' : '#fff', cursor: !input.trim() || loading ? 'not-allowed' : 'pointer', fontSize:18, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-          ➤
-        </button>
-      </div>
-      <style>{"@keyframes pulse { 0%,60%,100% { opacity:0.3; transform:scale(1); } 30% { opacity:1; transform:scale(1.2); } }"}</style>
+        .veda-cards{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-width:560px}
+        .veda-card{background:#fff;border:1px solid #e9e4f8;border-radius:16px;padding:14px 15px;box-shadow:0 6px 18px #29205c0d}
+        .veda-doc{display:flex;align-items:center;gap:12px}
+        .veda-doc-av{width:42px;height:42px;border-radius:14px;flex-shrink:0;display:grid;place-items:center;background:linear-gradient(135deg,#ede6ff,#e4ecff);color:#5b3bd0;font-weight:800;font-size:13px}
+        .veda-doc b{display:block;font-size:13.5px;color:#1b1f4b}.veda-doc small{display:block;font-size:11.5px;color:#7a7c9f;margin-top:2px}
+        .veda-doc em{display:block;font-style:normal;font-size:11px;color:#9a98b4;margin-top:2px}
+        .veda-chip-btn{border:1px solid #d9cdfb;background:#f5f0ff;color:#6a3fd6;border-radius:11px;padding:8px 12px;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+        .veda-chip-btn:hover{background:#ece3ff}
+        .veda-card-title{font-size:12.5px;font-weight:800;color:#1b1f4b;margin-bottom:9px}
+        .veda-slots{display:flex;flex-wrap:wrap;gap:7px}
+        .veda-slots button{border:1px solid #ddd3fb;background:#faf8ff;color:#5b3bd0;border-radius:10px;padding:7px 13px;font-size:12.5px;font-weight:750;cursor:pointer}
+        .veda-slots button:hover{background:linear-gradient(135deg,#873cf1,#315ef5);color:#fff;border-color:transparent}
+        .veda-proposal{border:1.5px solid #c9b6fb;background:linear-gradient(140deg,#f6f1ff,#fff 70%)}
+        .veda-proposal .eyebrow{font-size:9px;letter-spacing:1.4px;font-weight:800;color:#7545d7;margin-bottom:6px}
+        .veda-proposal .who{font-size:15px;font-weight:800;color:#1b1f4b}.veda-proposal .what{font-size:12px;color:#6f7196;margin:3px 0 12px}
+        .veda-proposal .row{display:flex;gap:8px}
+        .veda-confirm{flex:1;border:0;border-radius:12px;padding:11px;background:linear-gradient(135deg,#873cf1,#315ef5);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px #6549d533}
+        .veda-confirm:disabled{opacity:.6;cursor:wait}
+        .veda-dismiss{border:1px solid #e3def3;background:#fff;color:#6f7196;border-radius:12px;padding:11px 14px;font-size:13px;cursor:pointer}
+        .veda-ok{font-size:13px;font-weight:800;color:#13a37a}.veda-muted{font-size:13px;color:#9a98b4}
+        .veda-emergency{background:#fff3f5;border:1.5px solid #ffc2cf}
+        .veda-emergency b{display:block;font-size:14px;color:#b0234a;margin-bottom:4px}.veda-emergency p{margin:0 0 11px;font-size:12.5px;color:#8a2442;line-height:1.6}
+        .veda-emergency a{display:inline-block;padding:9px 16px;border-radius:11px;background:#e11d48;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;margin-right:8px}
+        .veda-emergency button{padding:9px 14px;border-radius:11px;border:1px solid #ffc2cf;background:#fff;color:#b0234a;font-size:12.5px;font-weight:700;cursor:pointer}
+        .veda-steps{display:flex;flex-wrap:wrap;gap:6px 12px;margin:7px 0 0 3px;font-size:10px;color:#8d8aa9}.veda-steps span:before{content:"✓ ";color:#22c99a}
+      `}</style>
     </div>
   );
 }
