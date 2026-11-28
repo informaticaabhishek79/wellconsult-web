@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Search, Bell, HelpCircle, MapPin, ChevronDown, ChevronRight, ShieldCheck, Zap, Lock, HeartPulse,
   Video, MessageCircle, Phone, CalendarPlus, RefreshCw, UploadCloud, Calendar, Stethoscope,
-  Bot, Baby, Heart, Bone, Ear, Brain, Sparkles, Pill, FolderOpen, Clock, CheckCircle2,
+  Bot, Baby, Heart, Bone, Ear, Brain, Sparkles, Pill, FolderOpen, CheckCircle2, ArrowRight, Star,
 } from 'lucide-react';
 import { useAuth } from '../store';
 import { api } from '../api';
-import { Person, Tile } from '../components/Illustrations';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 const SYSTEMS = [
   { id:'allopathy',   label:'Allopathy',    sub:'Modern Medicine',      icon:'⚕️', tint:'#E8F0FE', color:'#2563EB' },
@@ -30,33 +31,112 @@ const POPULAR = [
 ];
 
 const CSS = `
-.ph-bg{background:radial-gradient(circle at 1px 1px,rgba(37,99,235,.10) 1.2px,transparent 1.5px) 0 0/26px 26px, linear-gradient(180deg,#F1F6FF 0%,#FFFFFF 70%)}
-.ph-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center}
-.ph-collage{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr 1fr;gap:14px;height:440px}
-.ph-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ph-page{min-height:100vh;background:linear-gradient(180deg,#F6F3FF 0%,#FBFAFF 340px,#fff 100%);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#1B1446}
+.ph-page *{box-sizing:border-box}
+.ph-top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border-bottom:1px solid #ECE8F7;padding:12px 28px;display:flex;align-items:center;gap:12px}
+.ph-search{position:relative;flex:1;min-width:0;max-width:620px;display:flex;align-items:center;gap:9px;border:1.5px solid #E6E1F4;background:#fff;border-radius:14px;padding:0 14px;color:#8A87A8}
+.ph-search:focus-within{border-color:#8B5CF6;box-shadow:0 0 0 4px rgba(139,92,246,.12)}
+.ph-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:14px Inter,ui-sans-serif,system-ui;color:#1B1446;padding:11px 0}
+.ph-spacer{flex:1}
+.ph-city{display:flex;align-items:center;gap:6px;padding:9px 14px;font-size:13px;font-weight:600;border:1px solid #ECE8F7;background:#fff;border-radius:14px;color:#1B1446}
+.ph-city svg:first-child{color:#7C3AED}
+.ph-icon{width:40px;height:40px;border-radius:13px;border:1px solid #ECE8F7;background:#fff;cursor:pointer;display:grid;place-items:center;color:#5B5880;flex-shrink:0}
+.ph-icon:hover{color:#5B21B6;border-color:#CDBDF8}
+.ph-me{display:flex;align-items:center;gap:9px;cursor:pointer;padding-left:4px;color:#8A87A8}
+.ph-me span{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#4F46E5);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.ph-me b{font-size:14px;color:#1B1446}
+.ph-wrap{max-width:1240px;margin:0 auto;padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
+.ph-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;border-radius:30px;padding:34px;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 24px 50px rgba(79,70,229,.25);position:relative;overflow:hidden}
+.ph-hero:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%);left:-140px;bottom:-200px}
+.ph-hero-text{position:relative;min-width:0}
+.ph-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22);font-size:12.5px;font-weight:700;color:#F1EDFF;margin-bottom:18px}
+.ph-hero h1{font-size:clamp(32px,4.2vw,52px);line-height:1.06;font-weight:850;letter-spacing:-.03em;margin:0 0 14px;color:#fff;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ph-hero h1 em{font-style:normal;background:linear-gradient(90deg,#FDE68A,#FBCFE8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.ph-hero p{font-size:15.5px;line-height:1.6;color:#E4DDFF;max-width:470px;margin:0 0 22px}
+.ph-cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.ph-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:14px;font:800 14px Inter,ui-sans-serif,system-ui;cursor:pointer;border:1px solid #E4DFF3;background:#fff;color:#1B1446;transition:transform .15s,box-shadow .15s}
+.ph-btn:hover{transform:translateY(-1px)}
+.ph-btn.white{background:#fff;color:#5B21B6;border:0;box-shadow:0 10px 24px rgba(20,14,70,.22)}
+.ph-btn.glass{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.ph-btn.glass:hover{background:rgba(255,255,255,.22)}
+.ph-btn.pri{background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;border:0;box-shadow:0 8px 18px rgba(91,59,234,.28)}
+.ph-btn.sm{padding:10px 16px;font-size:13px}
+.ph-trust{display:flex;flex-wrap:wrap;gap:10px 20px}
+.ph-trust span{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#EDE9FE}
+.ph-art{position:relative;min-width:0}
+.ph-collage{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr 1fr;gap:12px;height:420px}
+.ph-ph{border-radius:22px;overflow:hidden;box-shadow:0 14px 30px rgba(20,14,70,.25);border:3px solid rgba(255,255,255,.25)}
+.ph-ph.big{grid-row:1 / span 2}
+.ph-ph:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(27,20,70,.55),rgba(27,20,70,0) 50%)}
+.ph-ph-label{position:absolute;z-index:2;left:14px;bottom:12px;font-size:13px;font-weight:800;color:#fff;letter-spacing:-.1px}
+.ph-ph.big .ph-ph-label{top:14px;bottom:auto}
+.ph-ph.big:after{background:linear-gradient(180deg,rgba(27,20,70,.5),rgba(27,20,70,0) 40%)}
+.ph-badge{position:absolute;z-index:3;top:-12px;right:10px;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:0 10px 22px rgba(20,14,70,.22);font-size:13px;font-weight:800;color:#DC2626}
+.ph-badge.ok{color:#16A34A}
+.ph-float{position:absolute;z-index:3;left:-14px;bottom:26px;max-width:270px;display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:18px;background:#fff;box-shadow:0 16px 36px rgba(20,14,70,.28);cursor:pointer;color:#1B1446;transition:transform .15s}
+.ph-float:hover{transform:translateY(-2px)}
+.ph-float>span{width:44px;height:44px;border-radius:13px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;flex-shrink:0}
+.ph-float>div{min-width:0}
+.ph-float b{display:block;font-size:14px}
+.ph-float small{display:block;font-size:12px;color:#6B6890;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-card{background:#fff;border:1px solid #ECE8F7;border-radius:22px;box-shadow:0 8px 24px rgba(40,30,110,.05)}
+.ph-pad{padding:22px}
+.ph-hover{transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer}
+.ph-hover:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(91,59,234,.13);border-color:#D6CBFA}
+.ph-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ph-stat{padding:16px 18px;display:flex;align-items:center;gap:14px}
+.ph-stat>span{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex-shrink:0}
+.ph-stat>div{flex:1;min-width:0}
+.ph-stat b{display:block;font-size:25px;font-weight:850;letter-spacing:-.5px;line-height:1.1}
+.ph-stat small{display:block;font-size:13px;color:#6B6890;font-weight:500}
+.ph-stat-go{color:#C4BCE0;flex-shrink:0}
+.ph-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.ph-kicker{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.ph-kicker.light{color:#FDE68A}
+.ph-page h2{font-size:19px;font-weight:850;margin:3px 0 0;letter-spacing:-.3px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ph-head p{font-size:12.5px;color:#6B6890;margin:3px 0 0}
+.ph-link{background:none;border:0;color:#6D28D9;font:700 13px Inter,ui-sans-serif,system-ui;cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap;padding:4px 0}
+.ph-actions{padding:20px 22px}
+.ph-actions .ph-head{margin-bottom:14px}
+.ph-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.ph-tile{padding:16px 8px;text-align:center;border:1px solid #F0ECFA;border-radius:18px;background:#FCFBFF}
+.ph-tile span{width:46px;height:46px;margin:0 auto 9px;border-radius:15px;display:grid;place-items:center}
+.ph-tile b{display:block;font-size:12.5px;font-weight:700}
 .ph-two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
-.ph-systems{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.ph-pop{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
-.ph-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-.ph-card{background:#fff;border:1px solid #E6ECF5;border-radius:20px;box-shadow:0 2px 10px rgba(30,64,120,.06)}
-.ph-hover{transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;cursor:pointer}
-.ph-hover:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(10,123,108,.14);border-color:var(--primary-mid)}
-.ph-btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:14px;font-size:14.5px;font-weight:700;cursor:pointer;border:1px solid #E1E8F3;background:#fff;color:#0F1F4B;transition:transform .15s ease, box-shadow .15s ease}
-.ph-btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(30,64,120,.12)}
-.ph-btn.pri{background:linear-gradient(135deg,#0A7B6C,#12A58F);color:#fff;border:none;box-shadow:0 10px 22px rgba(10,123,108,.3)}
-@media (max-width:1100px){.ph-hero{grid-template-columns:1fr}.ph-two{grid-template-columns:1fr}.ph-stats{grid-template-columns:repeat(2,1fr)}.ph-tiles{grid-template-columns:repeat(3,1fr)}.ph-pop{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:820px){.ph-float{display:none!important}.ph-city{display:none!important}.ph-collage{height:340px}}
-@media (max-width:560px){.ph-collage{height:280px;gap:8px}.ph-systems{grid-template-columns:repeat(2,1fr)}.ph-tiles{grid-template-columns:repeat(2,1fr)}.ph-pop{grid-template-columns:repeat(2,1fr)}.ph-stats{gap:8px}}
+.ph-systems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ph-sys{border-radius:18px;padding:16px 10px;text-align:center;border:1px solid transparent}
+.ph-sys-ico{font-size:30px;margin-bottom:6px}
+.ph-sys b{display:block;font-size:13.5px;font-weight:800}
+.ph-sys small{display:block;font-size:11px;color:#6B6890;margin-top:2px;line-height:1.3}
+.ph-side{display:flex;flex-direction:column;gap:20px;min-width:0}
+.ph-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:4px 0}
+.ph-empty>span{width:46px;height:46px;border-radius:15px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center}
+.ph-empty small{font-size:13px;color:#6B6890;margin-bottom:4px}
+.ph-rem{display:flex;align-items:center;gap:12px;padding:11px;border-radius:16px;border:1px solid #F0ECFA;background:#FCFBFF;margin-bottom:10px}
+.ph-rem:last-child{margin-bottom:0}
+.ph-rem-text{flex:1;min-width:0}
+.ph-rem b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-rem small{display:block;font-size:12px;color:#6B6890;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-rem em{font-style:normal;padding:4px 10px;border-radius:999px;background:#F3EEFF;color:#6D28D9;font-size:11px;font-weight:800;text-transform:capitalize;flex-shrink:0}
+.ph-veda{border-radius:22px;padding:20px;background:linear-gradient(135deg,#1B1446,#3B2A8C);color:#fff;display:flex;align-items:center;gap:14px;border:1px solid transparent}
+.ph-veda-text{flex:1;min-width:0}
+.ph-veda-text b{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:4px}
+.ph-veda-text small{display:block;font-size:12.5px;color:#CFC6F5;margin-bottom:12px;line-height:1.5}
+.ph-veda-text span{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:#fff;color:#5B21B6;font-size:13px;font-weight:800}
+.ph-veda-ico{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#8B5CF6,#6366F1);display:grid;place-items:center;box-shadow:0 10px 22px rgba(139,92,246,.4);flex-shrink:0}
+.ph-pop{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.ph-popi{padding:15px 6px;text-align:center;border:1px solid #F0ECFA;border-radius:18px;background:#FCFBFF}
+.ph-popi span{width:44px;height:44px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center}
+.ph-popi b{display:block;font-size:12px;font-weight:700;line-height:1.25}
+.ph-promise{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#1B1446,#3B2A8C);color:#fff;box-shadow:0 18px 40px rgba(27,20,70,.22)}
+.ph-promise-photo{min-height:240px}
+.ph-promise-text{padding:30px 32px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.ph-promise-text h2{color:#fff!important;font-size:24px!important;line-height:1.25;margin:8px 0 8px!important}
+.ph-promise-text p{font-size:14px;color:#CFC6F5;margin:0 0 18px;line-height:1.6}
+@media (max-width:1100px){.ph-hero{grid-template-columns:1fr}.ph-two{grid-template-columns:1fr}.ph-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.ph-pop{grid-template-columns:repeat(4,minmax(0,1fr))}.ph-collage{height:360px}.ph-float{left:10px}}
+@media (max-width:820px){.ph-city,.ph-hide-sm,.ph-spacer{display:none!important}.ph-top{gap:8px}.ph-top{padding:10px 14px}.ph-wrap{padding:16px 14px 40px;gap:16px}.ph-promise{grid-template-columns:1fr}.ph-promise-photo{min-height:180px}}
+@media (max-width:560px){.ph-hero{padding:22px 18px;border-radius:24px}.ph-collage{height:260px;gap:8px}.ph-ph{border-radius:16px}.ph-float{position:relative;left:auto;bottom:auto;margin-top:-30px;margin-left:10px;max-width:calc(100% - 20px)}.ph-cta .ph-btn{flex:1 1 100%;justify-content:center}.ph-systems{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-pop{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-stats{gap:10px}.ph-stat{padding:13px;gap:10px}.ph-stat>span{width:40px;height:40px}.ph-stat b{font-size:20px}.ph-stat-go{display:none}.ph-pad,.ph-actions{padding:17px 15px}.ph-promise-text{padding:22px 18px}.ph-icon{width:36px;height:36px}}
 `;
-
-function Avatar({ name, size = 56 }: { name?: string; size?: number }) {
-  const initials = name?.replace(/^Dr\.?\s*/i, '').split(' ').map(w => w[0]).slice(0, 2).join('') || 'D';
-  return (
-    <div style={{ width:size, height:size, borderRadius:'50%', background:'linear-gradient(135deg,#0A7B6C,#52B0A0)', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:size*0.34, flexShrink:0 }}>
-      {initials}
-    </div>
-  );
-}
 
 export default function PatientHome({ onNav }: { onNav: (path: string) => void }) {
   const { user } = useAuth();
@@ -114,219 +194,181 @@ export default function PatientHome({ onNav }: { onNav: (path: string) => void }
   ];
 
   return (
-    <div className="ph-bg" style={{ minHeight:'100vh', fontFamily:'var(--font-body)' }}>
+    <div className="ph-page">
       <style>{CSS}</style>
 
       {/* Top bar */}
-      <header style={{ position:'sticky', top:0, zIndex:20, background:'rgba(255,255,255,.85)', backdropFilter:'blur(10px)', borderBottom:'1px solid #E6ECF5', padding:'12px 28px', display:'flex', alignItems:'center', gap:14 }}>
-        <div style={{ position:'relative', flex:1, maxWidth:620 }}>
-          <Search size={17} color="var(--text-muted)" style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)' }} />
+      <header className="ph-top">
+        <div className="ph-search">
+          <Search size={17} />
           <input
             placeholder="Search doctors, specialities, symptoms, or health topics..."
             value={search}
             onChange={e => { setSearch(e.target.value); if (e.target.value) onNav('/doctors'); }}
             onFocus={() => onNav('/doctors')}
-            style={{ width:'100%', padding:'11px 16px 11px 42px', borderRadius:14, border:'1px solid #E1E8F3', fontSize:14, outline:'none', background:'#fff' }}
           />
         </div>
-        <div style={{ flex:1 }} />
-        <div className="ph-city ph-card" style={{ display:'flex', alignItems:'center', gap:6, padding:'9px 14px', fontSize:13, fontWeight:500, color:'var(--text-primary)', borderRadius:14 }}>
-          <MapPin size={15} color="var(--primary)" /> New Delhi <ChevronDown size={14} color="var(--text-muted)" />
-        </div>
-        <button aria-label="Notifications" style={{ width:40, height:40, borderRadius:14, border:'1px solid #E1E8F3', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <Bell size={18} color="var(--text-secondary)" />
-        </button>
-        <button aria-label="Help" onClick={() => onNav('/ask')} style={{ width:40, height:40, borderRadius:14, border:'1px solid #E1E8F3', background:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
-          <HelpCircle size={18} color="var(--text-secondary)" />
-        </button>
-        <div onClick={() => onNav('/profile')} style={{ display:'flex', alignItems:'center', gap:10, cursor:'pointer', paddingLeft:6 }}>
-          <div style={{ width:36, height:36, borderRadius:'50%', background:'var(--primary)', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:13 }}>{initials}</div>
-          <span className="ph-city" style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)' }}>{firstName}</span>
-          <ChevronDown size={14} color="var(--text-muted)" />
+        <div className="ph-spacer" />
+        <div className="ph-city"><MapPin size={15} /> New Delhi <ChevronDown size={14} /></div>
+        <button className="ph-icon" aria-label="Notifications"><Bell size={18} /></button>
+        <button className="ph-icon" aria-label="Help" onClick={() => onNav('/ask')}><HelpCircle size={18} /></button>
+        <div className="ph-me" onClick={() => onNav('/profile')}>
+          <span>{initials}</span>
+          <b className="ph-hide-sm">{firstName}</b>
+          <ChevronDown size={14} />
         </div>
       </header>
 
-      <div style={{ maxWidth:1240, margin:'0 auto', padding:'28px 28px 48px' }}>
+      <div className="ph-wrap">
 
         {/* ───────── Hero ───────── */}
-        <section className="ph-hero" style={{ marginBottom:28 }}>
-          <div style={{ minWidth:0 }}>
-            <div style={{ display:'inline-flex', alignItems:'center', gap:8, padding:'8px 14px', borderRadius:999, background:'#fff', border:'1px solid #E1E8F3', fontSize:13, fontWeight:700, color:'#1D4ED8', marginBottom:22 }}>
-              <HeartPulse size={15} color="#DC2626" /> Your health &amp; care
+        <section className="ph-hero">
+          <div className="ph-hero-text">
+            <span className="ph-eyebrow"><HeartPulse size={14} /> Your health &amp; care</span>
+            <h1>{greeting}, {firstName}.<br/><em>Care is a tap away.</em></h1>
+            <p>Talk to verified doctors across six systems of medicine by chat, voice or video — and get a response in 15 minutes, or a full refund.</p>
+            <div className="ph-cta">
+              <button className="ph-btn white" onClick={() => onNav('/ask')}><Video size={18} /> Consult a doctor</button>
+              <button className="ph-btn glass" onClick={() => onNav('/doctors')}><CalendarPlus size={18} /> Book appointment</button>
+              <button className="ph-btn glass" onClick={() => onNav('/records')}><UploadCloud size={18} /> Upload reports</button>
             </div>
-            <h1 style={{ fontFamily:'var(--font-display)', fontSize:'clamp(34px,4.6vw,56px)', lineHeight:1.05, fontWeight:800, color:'#0F1F4B', letterSpacing:'-0.02em', marginBottom:16 }}>
-              {greeting},<br/>{firstName}.<br/>
-              <span style={{ background:'linear-gradient(90deg,#0A7B6C,#12A58F)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>Care is a tap away.</span>
-            </h1>
-            <p style={{ fontSize:16, lineHeight:1.6, color:'var(--text-secondary)', maxWidth:470, marginBottom:24 }}>
-              Talk to verified doctors across six systems of medicine by chat, voice or video — and get a response in 15 minutes, or a full refund.
-            </p>
-            <div style={{ display:'flex', flexWrap:'wrap', gap:12, marginBottom:22 }}>
-              <button className="ph-btn pri" onClick={() => onNav('/ask')}><Video size={18} /> Consult a doctor</button>
-              <button className="ph-btn" onClick={() => onNav('/doctors')}><CalendarPlus size={18} color="#2563EB" /> Book appointment</button>
-              <button className="ph-btn" onClick={() => onNav('/records')}><UploadCloud size={18} color="#7C3AED" /> Upload reports</button>
-            </div>
-            <div style={{ display:'flex', flexWrap:'wrap', gap:'10px 22px' }}>
-              {[
-                { Icon: ShieldCheck, label:'Verified Doctors', color:'#16A34A' },
-                { Icon: Zap,         label:'Consult in 15 mins', color:'#F59E0B' },
-                { Icon: Lock,        label:'Secure & Private', color:'#2563EB' },
-              ].map(({ Icon, label, color }) => (
-                <div key={label} style={{ display:'flex', alignItems:'center', gap:7, fontSize:13, fontWeight:600, color:'var(--text-secondary)' }}>
-                  <Icon size={17} color={color} /> {label}
-                </div>
-              ))}
+            <div className="ph-trust">
+              <span><ShieldCheck size={16} /> Verified Doctors</span>
+              <span><Zap size={16} /> Consult in 15 mins</span>
+              <span><Lock size={16} /> Secure &amp; Private</span>
             </div>
           </div>
 
-          {/* Collage of people */}
-          <div style={{ position:'relative' }}>
+          {/* Photo collage */}
+          <div className="ph-art">
             <div className="ph-collage">
-              <Tile bg="linear-gradient(160deg,#F7B267 0%,#F4845F 55%,#C65D7B 100%)" label="Care that listens" style={{ gridRow:'1 / span 2' }}>
-                <svg viewBox="0 0 300 440" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                  <circle cx="220" cy="90" r="70" fill="rgba(255,255,255,.22)" /><circle cx="60" cy="200" r="50" fill="rgba(255,255,255,.14)" />
-                  <Person x={20} y={120} w={260} h={312} skin="#E8B48C" hair="#2B1B17" coat="#FFFFFF" shirt="#0A7B6C" long steth />
-                </svg>
-              </Tile>
-              <Tile bg="linear-gradient(160deg,#7BD389 0%,#2FA66A 100%)" label="Healthy together">
-                <svg viewBox="0 0 300 200" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                  <circle cx="240" cy="40" r="46" fill="rgba(255,255,255,.2)" />
-                  <Person x={10} y={50} w={120} h={144} skin="#C98E65" hair="#1E1E1E" coat="#2563EB" shirt="#DBEAFE" />
-                  <Person x={86} y={34} w={130} h={156} skin="#F0C3A0" hair="#6B3F2A" coat="#F59E0B" shirt="#FEF3C7" long />
-                  <Person x={178} y={96} w={84} h={100} skin="#E3AC82" hair="#2B1B17" coat="#EA580C" shirt="#FFEDD5" />
-                </svg>
-              </Tile>
-              <Tile bg="linear-gradient(160deg,#8EC5FC 0%,#4F8EF7 100%)" label="Trusted doctors">
-                <svg viewBox="0 0 300 200" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                  <circle cx="70" cy="50" r="46" fill="rgba(255,255,255,.22)" />
-                  <Person x={60} y={20} w={190} h={228} skin="#D9A57E" hair="#8A8F94" coat="#FFFFFF" shirt="#2563EB" steth />
-                </svg>
-              </Tile>
+              <StockPhoto src={PHOTOS.doctor} w={700} alt="Friendly doctor" className="ph-ph big" position="center 20%">
+                <span className="ph-ph-label">Care that listens</span>
+              </StockPhoto>
+              <StockPhoto src={PHOTOS.family} w={600} alt="Healthy family" className="ph-ph" position="center 35%">
+                <span className="ph-ph-label">Healthy together</span>
+              </StockPhoto>
+              <StockPhoto src={PHOTOS.clinic} w={600} alt="Doctor with patient" className="ph-ph" position="center 30%">
+                <span className="ph-ph-label">Trusted doctors</span>
+              </StockPhoto>
             </div>
 
             {/* floating status badge */}
-            <div style={{ position:'absolute', top:-14, right:8, display:'flex', alignItems:'center', gap:6, padding:'8px 14px', borderRadius:999, background:'#fff', boxShadow:'0 8px 20px rgba(30,64,120,.15)', fontSize:13, fontWeight:700, color: next ? '#0A7B6C' : '#DC2626' }}>
-              <CheckCircle2 size={15} /> {next ? `${upcoming.length} upcoming` : 'All caught up'}
-            </div>
+            <div className={`ph-badge ${next ? 'ok' : ''}`}><CheckCircle2 size={15} /> {next ? `${upcoming.length} upcoming` : 'All caught up'}</div>
             {/* floating next-appointment card */}
-            <div onClick={() => onNav('/appointments')} className="ph-hover ph-float" style={{ position:'absolute', left:-18, bottom:30, maxWidth:260, display:'flex', alignItems:'center', gap:12, padding:'12px 16px', borderRadius:18, background:'#fff', boxShadow:'0 14px 34px rgba(30,64,120,.18)' }}>
-              <div style={{ width:44, height:44, borderRadius:12, background:'#E6F4F1', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                <Calendar size={22} color="#0A7B6C" />
-              </div>
-              <div style={{ minWidth:0 }}>
-                <div style={{ fontSize:14, fontWeight:800, color:'#0F1F4B' }}>{next ? 'Next appointment' : 'No appointments yet'}</div>
-                <div className="truncate" style={{ fontSize:12, color:'var(--text-secondary)' }}>
-                  {next ? `${next.doctor_name} · ${dateLabel(next.appt_date, next.appt_time)}` : 'Book a consultation in minutes'}
-                </div>
+            <div onClick={() => onNav('/appointments')} className="ph-float">
+              <span><Calendar size={21} /></span>
+              <div>
+                <b>{next ? 'Next appointment' : 'No appointments yet'}</b>
+                <small>{next ? `${next.doctor_name} · ${dateLabel(next.appt_date, next.appt_time)}` : 'Book a consultation in minutes'}</small>
               </div>
             </div>
           </div>
         </section>
 
         {/* ───────── Stats ───────── */}
-        <section className="ph-stats" style={{ marginBottom:24 }}>
+        <section className="ph-stats">
           {[
-            { label:'Upcoming', value: appts ? upcoming.length : undefined, Icon: Calendar,    bg:'#E6F4F1', color:'#0A7B6C', path:'/appointments' },
-            { label:'Prescriptions', value: rxCount,  Icon: Pill,        bg:'#E8F0FE', color:'#2563EB', path:'/prescriptions' },
-            { label:'Medical records', value: recCount, Icon: FolderOpen,  bg:'#F3EBFE', color:'#7C3AED', path:'/records' },
-            { label:'Consultations', value: total,    Icon: Stethoscope, bg:'#FDEBEC', color:'#DC2626', path:'/appointments' },
+            { label:'Upcoming', value: appts ? upcoming.length : undefined, Icon: Calendar,    bg:'#F3EEFF', color:'#7C3AED', path:'/appointments' },
+            { label:'Prescriptions', value: rxCount,  Icon: Pill,        bg:'#EEF2FF', color:'#4F46E5', path:'/prescriptions' },
+            { label:'Medical records', value: recCount, Icon: FolderOpen,  bg:'#ECFDF5', color:'#059669', path:'/records' },
+            { label:'Consultations', value: total,    Icon: Stethoscope, bg:'#FEF2F2', color:'#DC2626', path:'/appointments' },
           ].map(({ label, value, Icon, bg, color, path }) => (
-            <div key={label} className="ph-card ph-hover" onClick={() => onNav(path)} style={{ padding:'16px 18px', display:'flex', alignItems:'center', gap:14 }}>
-              <div style={{ width:48, height:48, borderRadius:14, background:bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                <Icon size={22} color={color} />
-              </div>
-              <div>
-                <div style={{ fontSize:24, fontWeight:800, color:'#0F1F4B', fontFamily:'var(--font-display)', lineHeight:1.1 }}>{value ?? '—'}</div>
-                <div style={{ fontSize:13, color:'var(--text-secondary)', fontWeight:500 }}>{label}</div>
-              </div>
+            <div key={label} className="ph-card ph-hover ph-stat" onClick={() => onNav(path)}>
+              <span style={{ background:bg, color }}><Icon size={22} /></span>
+              <div><b>{value ?? '—'}</b><small>{label}</small></div>
+              <ArrowRight size={16} className="ph-stat-go" />
             </div>
           ))}
         </section>
 
         {/* ───────── Quick actions ───────── */}
-        <section className="ph-tiles" style={{ marginBottom:24 }}>
-          {ACTIONS.map(({ label, Icon, color, path }) => (
-            <div key={label} className="ph-card ph-hover" onClick={() => onNav(path)} style={{ padding:'16px 8px', textAlign:'center' }}>
-              <div style={{ width:42, height:42, margin:'0 auto 8px', borderRadius:13, background:`${color}14`, display:'flex', alignItems:'center', justifyContent:'center' }}>
-                <Icon size={21} color={color} />
+        <section className="ph-card ph-actions">
+          <div className="ph-head"><div><div className="ph-kicker">Quick actions</div><h2>How can we help today?</h2></div></div>
+          <div className="ph-tiles">
+            {ACTIONS.map(({ label, Icon, color, path }) => (
+              <div key={label} className="ph-tile ph-hover" onClick={() => onNav(path)}>
+                <span style={{ background:`${color}14`, color }}><Icon size={22} /></span>
+                <b>{label}</b>
               </div>
-              <div style={{ fontSize:12.5, fontWeight:700, color:'#0F1F4B' }}>{label}</div>
-            </div>
-          ))}
+            ))}
+          </div>
         </section>
 
         {/* ───────── Systems + reminders ───────── */}
-        <section className="ph-two" style={{ marginBottom:24 }}>
-          <div className="ph-card" style={{ padding:22 }}>
-            <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', marginBottom:14 }}>
-              <div>
-                <h2 style={{ fontSize:18, fontWeight:800, color:'#0F1F4B' }}>Choose by medical system</h2>
-                <p style={{ fontSize:12.5, color:'var(--text-secondary)', marginTop:2 }}>Modern and traditional care, all in one place.</p>
-              </div>
-              <button onClick={() => onNav('/doctors')} style={{ background:'none', border:'none', color:'var(--primary)', fontSize:13, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:4 }}>
-                View all <ChevronRight size={15} />
-              </button>
+        <section className="ph-two">
+          <div className="ph-card ph-pad">
+            <div className="ph-head">
+              <div><div className="ph-kicker">Six systems of medicine</div><h2>Choose by medical system</h2><p>Modern and traditional care, all in one place.</p></div>
+              <button className="ph-link" onClick={() => onNav('/doctors')}>View all <ChevronRight size={15} /></button>
             </div>
             <div className="ph-systems">
               {SYSTEMS.map(s => (
-                <div key={s.id} className="ph-hover" onClick={() => onNav('/doctors')} style={{ background:s.tint, borderRadius:16, padding:'16px 10px', textAlign:'center', border:'1px solid transparent' }}>
-                  <div style={{ fontSize:30, marginBottom:6 }}>{s.icon}</div>
-                  <div style={{ fontSize:13.5, fontWeight:800, color:s.color }}>{s.label}</div>
-                  <div style={{ fontSize:11, color:'var(--text-secondary)', marginTop:2, lineHeight:1.3 }}>{s.sub}</div>
+                <div key={s.id} className="ph-sys ph-hover" onClick={() => onNav('/doctors')} style={{ background:s.tint }}>
+                  <div className="ph-sys-ico">{s.icon}</div>
+                  <b style={{ color:s.color }}>{s.label}</b>
+                  <small>{s.sub}</small>
                 </div>
               ))}
             </div>
           </div>
 
-          <div style={{ display:'flex', flexDirection:'column', gap:20, minWidth:0 }}>
-            <div className="ph-card" style={{ padding:22 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-                <div style={{ width:34, height:34, borderRadius:10, background:'#E8F0FE', display:'flex', alignItems:'center', justifyContent:'center' }}><Calendar size={18} color="#2563EB" /></div>
-                <h2 style={{ fontSize:18, fontWeight:800, color:'#0F1F4B' }}>Your care reminders</h2>
-              </div>
+          <div className="ph-side">
+            <div className="ph-card ph-pad">
+              <div className="ph-head"><div><div className="ph-kicker">Coming up</div><h2>Your care reminders</h2></div></div>
               {upcoming.length === 0 ? (
-                <div style={{ textAlign:'center', padding:'8px 0 2px' }}>
-                  <div style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:12 }}>You have no upcoming appointments.</div>
-                  <button className="ph-btn pri" onClick={() => onNav('/doctors')} style={{ padding:'10px 18px', fontSize:13 }}>Book an appointment</button>
+                <div className="ph-empty">
+                  <span><Calendar size={22} /></span>
+                  <small>You have no upcoming appointments.</small>
+                  <button className="ph-btn pri sm" onClick={() => onNav('/doctors')}>Book an appointment</button>
                 </div>
               ) : upcoming.slice(0, 3).map(a => (
-                <div key={a.id} onClick={() => onNav('/appointments')} className="ph-hover" style={{ display:'flex', alignItems:'center', gap:12, padding:12, borderRadius:14, border:'1px solid #E6ECF5', background:'#FAFCFF', marginBottom:10 }}>
-                  <Avatar name={a.doctor_name} size={42} />
-                  <div style={{ flex:1, minWidth:0 }}>
-                    <div className="truncate" style={{ fontSize:14, fontWeight:700, color:'#0F1F4B' }}>{a.doctor_name}</div>
-                    <div className="truncate" style={{ fontSize:12, color:'var(--text-secondary)', textTransform:'capitalize' }}>{dateLabel(a.appt_date, a.appt_time)} · {a.consult_type}</div>
+                <div key={a.id} onClick={() => onNav('/appointments')} className="ph-rem ph-hover">
+                  <DoctorPhoto item={{ doctor_name: a.doctor_name, doctor_avatar: a.doctor_avatar }} size={44} round />
+                  <div className="ph-rem-text">
+                    <b>{a.doctor_name}</b>
+                    <small>{dateLabel(a.appt_date, a.appt_time)} · {a.consult_type}</small>
                   </div>
-                  <span style={{ padding:'4px 10px', borderRadius:999, background:'#DBEAFE', color:'#1D4ED8', fontSize:11, fontWeight:700, textTransform:'capitalize' }}>{a.status}</span>
+                  <em>{a.status}</em>
                 </div>
               ))}
             </div>
 
-            <div className="ph-hover" onClick={() => onNav('/veda')} style={{ borderRadius:20, padding:20, background:'linear-gradient(135deg,#EFE9FE,#E4ECFE)', border:'1px solid #DCD3F8', display:'flex', alignItems:'center', gap:14 }}>
-              <div style={{ flex:1 }}>
-                <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:17, fontWeight:800, color:'#4C1D95', marginBottom:4 }}><Bot size={20} /> Ask Veda AI</div>
-                <div style={{ fontSize:12.5, color:'#5B5675', marginBottom:12 }}>Your 24×7 health assistant — symptom guidance and doctor recommendations.</div>
-                <span style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'8px 14px', borderRadius:12, background:'#fff', border:'1px solid #CFC3F5', color:'#5B21B6', fontSize:13, fontWeight:700 }}>Ask Veda AI <ChevronRight size={14} /></span>
+            <div className="ph-veda ph-hover" onClick={() => onNav('/veda')}>
+              <div className="ph-veda-text">
+                <b><Bot size={19} /> Ask Veda AI</b>
+                <small>Your 24×7 health assistant — symptom guidance and doctor recommendations.</small>
+                <span>Ask Veda AI <ChevronRight size={14} /></span>
               </div>
-              <div style={{ width:64, height:64, borderRadius:18, background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 6px 16px rgba(124,58,237,.2)', flexShrink:0 }}><Bot size={34} color="#7C3AED" /></div>
+              <div className="ph-veda-ico"><Bot size={32} /></div>
             </div>
           </div>
         </section>
 
         {/* ───────── Popular specialities ───────── */}
-        <section>
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
-            <h2 style={{ fontSize:18, fontWeight:800, color:'#0F1F4B' }}>Popular specialties</h2>
-            <button onClick={() => onNav('/symptom')} style={{ background:'none', border:'none', color:'var(--primary)', fontSize:13, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:4 }}>
-              Find by symptom <ChevronRight size={15} />
-            </button>
+        <section className="ph-card ph-pad">
+          <div className="ph-head">
+            <div><div className="ph-kicker">Most consulted</div><h2>Popular specialties</h2></div>
+            <button className="ph-link" onClick={() => onNav('/symptom')}>Find by symptom <ChevronRight size={15} /></button>
           </div>
           <div className="ph-pop">
             {POPULAR.map(({ label, Icon, color }) => (
-              <div key={label} className="ph-card ph-hover" onClick={() => onNav('/doctors')} style={{ padding:'14px 6px', textAlign:'center' }}>
-                <div style={{ width:40, height:40, margin:'0 auto 8px', borderRadius:'50%', background:`${color}14`, display:'flex', alignItems:'center', justifyContent:'center' }}><Icon size={19} color={color} /></div>
-                <div style={{ fontSize:12, fontWeight:700, color:'#0F1F4B', lineHeight:1.25 }}>{label}</div>
+              <div key={label} className="ph-popi ph-hover" onClick={() => onNav('/doctors')}>
+                <span style={{ background:`${color}14`, color }}><Icon size={20} /></span>
+                <b>{label}</b>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* ───────── Promise banner ───────── */}
+        <section className="ph-promise">
+          <StockPhoto src={PHOTOS.onboarding} w={800} alt="Doctor on a video consultation" className="ph-promise-photo" position="center 30%" />
+          <div className="ph-promise-text">
+            <div className="ph-kicker light"><Star size={12} /> The Deemona promise</div>
+            <h2>A doctor responds in 15 minutes — or your money back.</h2>
+            <p>Every doctor is verified. Every consultation is private. Your records stay with you.</p>
+            <button className="ph-btn white" onClick={() => onNav('/online')}><Video size={17} /> See doctors online now</button>
           </div>
         </section>
       </div>

@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
+import { FolderHeart, Lock, ScanLine, FlaskConical, FileText, Eye, Trash2, Check, CheckCircle2, Search, X, Plus, RefreshCw, UploadCloud, Loader2, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
 
 // ── Diagnostic Tests (Imaging & Radiology) ──────────────────────────────────
 const DIAGNOSTIC_TESTS = [
@@ -213,166 +215,207 @@ export default function MedicalRecordsPage() {
     } catch { alert('Delete failed.'); }
   };
 
+  const diagCount = (records || []).filter((r: any) => r.category === 'diagnostic').length;
+  const labCount = (records || []).filter((r: any) => r.category === 'pathological').length;
+  const CAT_ICON: Record<string, any> = { diagnostic: ScanLine, pathological: FlaskConical };
+
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+    <div className="mr-page">
+      <style>{MR_CSS}</style>
       {/* Hidden file input */}
       <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" style={{ display: 'none' }} onChange={handleFileChange}/>
 
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>Medical Records</h1>
-        <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Upload and manage your diagnostic and pathological reports — shared securely with your doctor</p>
-      </div>
+      <section className="mr-hero">
+        <div className="mr-hero-text">
+          <span className="mr-eyebrow"><FolderHeart size={13} /> Your health records</span>
+          <h1>Medical Records</h1>
+          <p>Upload and manage your diagnostic and pathological reports — shared securely with your doctor.</p>
+          <div className="mr-hero-stats">
+            <div><b>{records ? records.length : '…'}</b><span>reports uploaded</span></div>
+            <div><b>{records ? diagCount : '…'}</b><span>imaging & diagnostic</span></div>
+            <div><b>{records ? labCount : '…'}</b><span>lab reports</span></div>
+          </div>
+        </div>
+        <StockPhoto src={PHOTOS.earnings} w={900} alt="Doctor reviewing medical reports" className="mr-hero-photo" position="center 30%">
+          <div className="mr-photo-chip"><Lock size={15} /> Encrypted & private</div>
+        </StockPhoto>
+      </section>
 
       {/* Uploaded records summary */}
       {records && records.length > 0 && (
-        <div style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', padding: '14px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ fontSize: 32 }}>📁</div>
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{records.length} reports uploaded</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
-              {records.filter((r: any) => r.category === 'diagnostic').length} diagnostic · {records.filter((r: any) => r.category === 'pathological').length} pathological
-            </div>
+        <section className="mr-card mr-recent">
+          <div className="mr-card-head"><div><div className="mr-kicker">Recently uploaded</div><h2>Your reports</h2></div><span className="mr-count">{records.length}</span></div>
+          <div className="mr-recent-list">
+            {records.slice(0, 6).map((r: any) => { const Icon = CAT_ICON[r.category] || FileText; return (
+              <div key={r.id} className={`mr-file ${r.category}`}>
+                <span className="mr-file-icon"><Icon size={18} /></span>
+                <div className="mr-file-text"><b>{r.test_name}</b><small>{r.file_name}{r.report_date ? ` · ${new Date(r.report_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</small></div>
+                <button onClick={() => handleView(r)} aria-label="View" className="mr-icon-btn"><Eye size={15} /></button>
+                <button onClick={() => handleDelete(r)} aria-label="Delete" className="mr-icon-btn danger"><Trash2 size={15} /></button>
+              </div>); })}
           </div>
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {records.slice(0, 3).map((r: any) => (
-              <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 'var(--r-full)', background: r.category === 'diagnostic' ? '#EFF6FF' : '#F5F3FF', color: r.category === 'diagnostic' ? '#2563EB' : '#7C3AED', fontSize: 11, fontWeight: 500 }}>
-                {r.category === 'diagnostic' ? '🔬' : '🧪'} {r.test_name}
-                <span onClick={() => handleView(r)} style={{ cursor: 'pointer', marginLeft: 2 }}>👁️</span>
-                <span onClick={() => handleDelete(r)} style={{ cursor: 'pointer', color: 'var(--error)' }}>✕</span>
-              </div>
-            ))}
-            {records.length > 3 && <div style={{ padding: '4px 10px', borderRadius: 'var(--r-full)', background: 'var(--bg)', color: 'var(--text-muted)', fontSize: 11 }}>+{records.length - 3} more</div>}
-          </div>
-        </div>
+          {records.length > 6 && <div className="mr-more">+{records.length - 6} more in the lists below</div>}
+        </section>
       )}
 
       {/* Category tabs */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-        {CATEGORIES.map(c => (
-          <button key={c.id} onClick={() => { setActiveCategory(c.id as any); setSearch(''); setPage(0); }} style={{
-            flex: 1, padding: '12px 16px', borderRadius: 'var(--r-lg)', cursor: 'pointer', transition: 'all 0.2s',
-            border: `2px solid ${activeCategory === c.id ? c.color : 'var(--border)'}`,
-            background: activeCategory === c.id ? `${c.color}10` : '#fff',
-            color: activeCategory === c.id ? c.color : 'var(--text-secondary)',
-            fontSize: 14, fontWeight: activeCategory === c.id ? 700 : 500,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          }}>
-            <span style={{ fontSize: 20 }}>{c.icon}</span>
-            <div style={{ textAlign: 'left' }}>
-              <div>{c.label}</div>
-              <div style={{ fontSize: 11, opacity: 0.7, fontWeight: 400 }}>{c.tests.length}+ tests</div>
-            </div>
-          </button>
-        ))}
+      <div className="mr-cats">
+        {CATEGORIES.map(c => { const Icon = CAT_ICON[c.id]; const on = activeCategory === c.id; return (
+          <button key={c.id} className={on ? 'on' : ''} style={{ ['--c' as any]: c.color }} onClick={() => { setActiveCategory(c.id as any); setSearch(''); setPage(0); }}>
+            <span><Icon size={22} /></span>
+            <div><b>{c.label}</b><small>{c.tests.length}+ tests · {(records || []).filter((r: any) => r.category === c.id).length} uploaded</small></div>
+            {on && <Check size={18} className="mr-cat-check" />}
+          </button>); })}
       </div>
 
-      {/* Search */}
-      <div style={{ position: 'relative', marginBottom: 12 }}>
-        <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 16, color: 'var(--text-muted)' }}>🔍</span>
-        <input placeholder={`Search ${cat.label.toLowerCase()}...`} value={search}
-          onChange={e => { setSearch(e.target.value); setPage(0); }}
-          style={{ width: '100%', padding: '11px 16px 11px 44px', borderRadius: 'var(--r-lg)', border: '1.5px solid var(--border)', fontSize: 14, outline: 'none', background: '#fff', boxSizing: 'border-box' as any }}/>
-        {search && <button onClick={() => { setSearch(''); setPage(0); }} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--text-muted)' }}>✕</button>}
-      </div>
-
-      {/* Count */}
-      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-        Showing {paged.length} of {filtered.length} tests {search && `matching "${search}"`}
-      </div>
-
-      {/* Tests list */}
-      <div style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', overflow: 'hidden', marginBottom: 12 }}>
-        {paged.length === 0 ? (
-          <div style={{ padding: 32, textAlign: 'center' }}>
-            <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>No tests found</div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>Add your test manually below</div>
-            <button onClick={() => { setShowCustom(true); setCustomTest(search); }} style={{ padding: '8px 16px', borderRadius: 'var(--r-md)', background: cat.color, color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-              + Add "{search}"
-            </button>
-          </div>
-        ) : paged.map((test, i) => {
-          const record = getRecord(test);
-          const isUploading = uploading === test;
-          return (
-            <div key={test} style={{
-              display: 'flex', alignItems: 'center', gap: 12, padding: '11px 16px',
-              borderBottom: i < paged.length - 1 ? '1px solid var(--border)' : 'none',
-              background: record ? `${cat.color}06` : '#fff',
-              transition: 'background 0.1s',
-            }}>
-              <div style={{ flex: 1, fontSize: 13, color: record ? cat.color : 'var(--text-primary)', fontWeight: record ? 600 : 400 }}>
-                {test}
-                {record && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 8 }}>• {record.file_name} • {new Date(record.report_date).toLocaleDateString('en-IN')}</span>}
-              </div>
-              {record ? (
-                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                  <button onClick={() => handleView(record)} style={{ padding: '5px 12px', borderRadius: 'var(--r-md)', border: `1px solid ${cat.color}`, background: `${cat.color}10`, color: cat.color, fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
-                    👁️ View
-                  </button>
-                  <button onClick={() => handleUploadClick(test)} style={{ padding: '5px 12px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', color: 'var(--text-secondary)', fontSize: 11, cursor: 'pointer' }}>
-                    🔄 Replace
-                  </button>
-                  <button onClick={() => handleDelete(record)} style={{ padding: '5px 12px', borderRadius: 'var(--r-md)', border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: 11, cursor: 'pointer' }}>
-                    ✕
-                  </button>
-                </div>
-              ) : (
-                <button onClick={() => handleUploadClick(test)} disabled={isUploading} style={{
-                  padding: '6px 16px', borderRadius: 'var(--r-md)', border: `1.5px solid ${cat.color}`,
-                  background: isUploading ? 'var(--border)' : `${cat.color}10`,
-                  color: isUploading ? 'var(--text-muted)' : cat.color,
-                  fontSize: 12, fontWeight: 600, cursor: isUploading ? 'not-allowed' : 'pointer', flexShrink: 0, whiteSpace: 'nowrap',
-                }}>
-                  {isUploading ? '⏳ Uploading...' : '📤 Upload'}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
-          <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-            style={{ padding: '6px 16px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', cursor: page === 0 ? 'not-allowed' : 'pointer', color: page === 0 ? 'var(--text-muted)' : 'var(--text-primary)', fontSize: 13 }}>
-            ← Prev
-          </button>
-          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Page {page + 1} of {totalPages}</span>
-          <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
-            style={{ padding: '6px 16px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', color: page >= totalPages - 1 ? 'var(--text-muted)' : 'var(--text-primary)', fontSize: 13 }}>
-            Next →
-          </button>
+      <section className="mr-card">
+        {/* Search */}
+        <div className="mr-search">
+          <Search size={17} />
+          <input placeholder={`Search ${cat.label.toLowerCase()}...`} value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+          {search && <button onClick={() => { setSearch(''); setPage(0); }} aria-label="Clear"><X size={15} /></button>}
         </div>
-      )}
+        <div className="mr-showing">Showing {paged.length} of {filtered.length} tests {search && `matching "${search}"`}</div>
 
-      {/* Custom test upload */}
-      <div style={{ marginBottom: 16 }}>
-        {!showCustom ? (
-          <button onClick={() => setShowCustom(true)} style={{ width: '100%', padding: '10px', borderRadius: 'var(--r-md)', border: '1.5px dashed var(--border)', background: '#fff', fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 500 }}>
-            + Can't find your test? Upload with custom name
-          </button>
-        ) : (
-          <div style={{ display: 'flex', gap: 8, padding: 14, background: '#fff', borderRadius: 'var(--r-lg)', border: `1.5px solid ${cat.color}` }}>
-            <input autoFocus placeholder="Enter test name (e.g. Special Blood Panel)..." value={customTest} onChange={e => setCustomTest(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleCustomUpload()}
-              style={{ flex: 1, padding: '8px 12px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', fontSize: 14, outline: 'none' }}/>
-            <button onClick={handleCustomUpload} disabled={!customTest.trim()} style={{ padding: '8px 16px', borderRadius: 'var(--r-md)', background: customTest.trim() ? cat.color : 'var(--border)', color: customTest.trim() ? '#fff' : 'var(--text-muted)', border: 'none', fontSize: 13, fontWeight: 600, cursor: customTest.trim() ? 'pointer' : 'not-allowed' }}>
-              Upload
-            </button>
-            <button onClick={() => { setShowCustom(false); setCustomTest(''); }} style={{ padding: '8px 12px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', fontSize: 13, cursor: 'pointer', color: 'var(--text-secondary)' }}>
-              Cancel
-            </button>
+        {/* Tests list */}
+        <div className="mr-list">
+          {paged.length === 0 ? (
+            <div className="mr-empty">
+              <span><Search size={22} /></span>
+              <b>No tests found</b>
+              <small>Add your test manually below</small>
+              <button className="mr-btn-primary" onClick={() => { setShowCustom(true); setCustomTest(search); }}><Plus size={15} /> Add "{search}"</button>
+            </div>
+          ) : paged.map(test => {
+            const record = getRecord(test);
+            const isUploading = uploading === test;
+            return (
+              <div key={test} className={`mr-row ${record ? 'has' : ''}`} style={{ ['--c' as any]: cat.color }}>
+                <span className="mr-row-dot">{record ? <CheckCircle2 size={17} /> : <FileText size={16} />}</span>
+                <div className="mr-row-text">
+                  <b>{test}</b>
+                  {record && <small>{record.file_name} · {new Date(record.report_date).toLocaleDateString('en-IN')}</small>}
+                </div>
+                {record ? (
+                  <div className="mr-row-actions">
+                    <button className="mr-btn-soft" onClick={() => handleView(record)}><Eye size={14} /> View</button>
+                    <button className="mr-btn-ghost" onClick={() => handleUploadClick(test)}><RefreshCw size={13} /> Replace</button>
+                    <button className="mr-icon-btn danger" onClick={() => handleDelete(record)} aria-label="Delete"><Trash2 size={14} /></button>
+                  </div>
+                ) : (
+                  <button className="mr-btn-upload" onClick={() => handleUploadClick(test)} disabled={isUploading}>
+                    {isUploading ? <><Loader2 size={14} className="mr-spin" /> Uploading...</> : <><UploadCloud size={15} /> Upload</>}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="mr-pages">
+            <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}><ChevronLeft size={15} /> Prev</button>
+            <span>Page {page + 1} of {totalPages}</span>
+            <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}>Next <ChevronRight size={15} /></button>
           </div>
         )}
-      </div>
+
+        {/* Custom test upload */}
+        {!showCustom ? (
+          <button className="mr-custom-btn" onClick={() => setShowCustom(true)}><Plus size={16} /> Can't find your test? Upload with custom name</button>
+        ) : (
+          <div className="mr-custom">
+            <input autoFocus placeholder="Enter test name (e.g. Special Blood Panel)..." value={customTest} onChange={e => setCustomTest(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleCustomUpload()} />
+            <button className="mr-btn-primary" onClick={handleCustomUpload} disabled={!customTest.trim()}><UploadCloud size={15} /> Upload</button>
+            <button className="mr-btn-ghost" onClick={() => { setShowCustom(false); setCustomTest(''); }}>Cancel</button>
+          </div>
+        )}
+      </section>
 
       {/* Security note */}
-      <div style={{ padding: '12px 16px', borderRadius: 'var(--r-md)', background: 'var(--bg)', border: '1px solid var(--border)', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-        🔒 <strong>Privacy:</strong> Your reports are encrypted and stored securely on Cloudflare R2. Only you and doctors you consult with can access them. Accepted formats: PDF, JPG, PNG, WebP (max 10MB).
-      </div>
+      <div className="mr-note"><ShieldCheck size={17} /><span><b>Privacy:</b> Your reports are encrypted and stored securely on Cloudflare R2. Only you and doctors you consult with can access them. Accepted formats: PDF, JPG, PNG, WebP (max 10MB).</span></div>
     </div>
   );
 }
+
+const MR_CSS = `
+.mr-page{max-width:1120px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.mr-page *{box-sizing:border-box}
+.mr-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 20px 44px rgba(79,70,229,.22);margin-bottom:18px}
+.mr-hero-text{padding:30px 32px}
+.mr-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.mr-hero h1{font-size:34px;letter-spacing:-.9px;margin:14px 0 6px;color:#fff;font-weight:850;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.mr-hero p{font-size:14.5px;line-height:1.6;color:#E4DDFF;margin:0 0 18px;max-width:460px}
+.mr-hero-stats{display:flex;gap:10px;flex-wrap:wrap}
+.mr-hero-stats div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:9px 14px}
+.mr-hero-stats b{display:block;font-size:21px;color:#fff}.mr-hero-stats span{font-size:12px;color:#DDD6FE}
+.mr-hero-photo{min-height:260px}
+.mr-hero-photo:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(91,59,234,.55),rgba(91,59,234,0) 45%)}
+.mr-photo-chip{position:absolute;z-index:2;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:#fff;color:#4C1D95;font-size:12.5px;font-weight:700;padding:10px 13px;border-radius:14px;box-shadow:0 12px 26px rgba(20,14,70,.25)}
+.mr-card{background:#fff;border:1px solid #ECE8F7;border-radius:24px;padding:20px;box-shadow:0 10px 28px rgba(40,30,110,.06)}
+.mr-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.mr-kicker{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.mr-page h2{font-size:18px;margin:3px 0 0;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.mr-count{font-size:12.5px;font-weight:800;color:#6D28D9;background:#F3EEFF;padding:5px 11px;border-radius:999px}
+.mr-recent{margin-bottom:18px}
+.mr-recent-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
+.mr-file{min-width:0;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:16px;border:1px solid #EEE9FF;background:#FCFBFF}
+.mr-file-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;background:#EFF6FF;color:#2563EB}
+.mr-file.pathological .mr-file-icon{background:#F5F3FF;color:#7C3AED}
+.mr-file-text{flex:1;min-width:0}
+.mr-file-text b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-file-text small{display:block;font-size:11.5px;color:#8A87A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-icon-btn{width:32px;height:32px;border-radius:10px;border:1px solid #E4DFF3;background:#fff;color:#5B5880;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.mr-icon-btn:hover{border-color:#B9A6F5;color:#5B21B6}
+.mr-icon-btn.danger{border-color:#FECACA;background:#FEF2F2;color:#DC2626}
+.mr-more{font-size:12.5px;color:#8A87A8;margin-top:10px}
+.mr-cats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.mr-cats button{display:flex;align-items:center;gap:13px;text-align:left;padding:15px 16px;border-radius:20px;border:1.5px solid #ECE8F7;background:#fff;cursor:pointer;font-family:inherit;transition:.16s;position:relative}
+.mr-cats button:hover{border-color:#CDBDF8}
+.mr-cats button>span{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 10%,white);color:var(--c);flex-shrink:0}
+.mr-cats button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 5%,white);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 14%,transparent)}
+.mr-cats b{display:block;font-size:14.5px;color:#1B1446}
+.mr-cats small{display:block;font-size:12px;color:#8A87A8;margin-top:2px}
+.mr-cat-check{margin-left:auto;color:var(--c);flex-shrink:0}
+.mr-search{display:flex;align-items:center;gap:9px;border:1.5px solid #E6E1F4;background:#FCFBFF;border-radius:14px;padding:0 12px;color:#8A87A8}
+.mr-search:focus-within{border-color:#8B5CF6;background:#fff;box-shadow:0 0 0 4px rgba(139,92,246,.13)}
+.mr-search input{flex:1;border:0;outline:none;background:transparent;font:14px Inter,ui-sans-serif,system-ui;color:#1B1446;padding:12px 0}
+.mr-search button{border:0;background:#F3EEFF;color:#6D28D9;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.mr-showing{font-size:12.5px;color:#8A87A8;margin:10px 2px}
+.mr-list{display:flex;flex-direction:column;border:1px solid #F1EEF9;border-radius:16px;overflow:hidden}
+.mr-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid #F1EEF9;transition:background .12s}
+.mr-row:first-child{border-top:0}
+.mr-row:hover{background:#FCFBFF}
+.mr-row.has{background:color-mix(in srgb,var(--c) 4%,white)}
+.mr-row-dot{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#F7F5FC;color:#A3A0BD;flex-shrink:0}
+.mr-row.has .mr-row-dot{background:color-mix(in srgb,var(--c) 12%,white);color:var(--c)}
+.mr-row-text{flex:1;min-width:0}
+.mr-row-text b{display:block;font-size:13.5px;font-weight:600;color:#1B1446}
+.mr-row.has .mr-row-text b{color:var(--c);font-weight:700}
+.mr-row-text small{display:block;font-size:11.5px;color:#8A87A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr-row-actions{display:flex;gap:6px;flex-shrink:0}
+.mr-btn-soft{display:inline-flex;align-items:center;gap:5px;border:1px solid #E4DAFE;background:#F3EEFF;color:#5B21B6;font:700 12px Inter,ui-sans-serif,system-ui;padding:7px 11px;border-radius:10px;cursor:pointer}
+.mr-btn-ghost{display:inline-flex;align-items:center;gap:5px;border:1px solid #E4DFF3;background:#fff;color:#4A4870;font:700 12px Inter,ui-sans-serif,system-ui;padding:7px 11px;border-radius:10px;cursor:pointer}
+.mr-btn-upload{display:inline-flex;align-items:center;gap:6px;border:0;background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;font:700 12.5px Inter,ui-sans-serif,system-ui;padding:8px 14px;border-radius:10px;cursor:pointer;flex-shrink:0;white-space:nowrap;box-shadow:0 6px 14px rgba(91,59,234,.22)}
+.mr-btn-upload:disabled{background:#E7E3F2;color:#8A87A8;box-shadow:none;cursor:not-allowed}
+.mr-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;font:800 13.5px Inter,ui-sans-serif,system-ui;padding:10px 16px;border-radius:12px;cursor:pointer;white-space:nowrap}
+.mr-btn-primary:disabled{background:#E7E3F2;color:#A29FBD;cursor:not-allowed}
+.mr-spin{animation:mrspin .8s linear infinite}@keyframes mrspin{to{transform:rotate(360deg)}}
+.mr-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 12px;text-align:center}
+.mr-empty>span{width:50px;height:50px;border-radius:16px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;margin-bottom:4px}
+.mr-empty b{font-size:15px}.mr-empty small{font-size:13px;color:#8A87A8;margin-bottom:8px}
+.mr-pages{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.mr-pages span{font-size:13px;color:#8A87A8}
+.mr-pages button{display:inline-flex;align-items:center;gap:4px;border:1px solid #E4DFF3;background:#fff;color:#4A4870;font:700 13px Inter,ui-sans-serif,system-ui;padding:8px 13px;border-radius:10px;cursor:pointer}
+.mr-pages button:disabled{opacity:.45;cursor:not-allowed}
+.mr-custom-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:14px;padding:12px;border-radius:14px;border:1.5px dashed #D3C8F2;background:#FCFBFF;color:#5B21B6;font:700 13.5px Inter,ui-sans-serif,system-ui;cursor:pointer}
+.mr-custom-btn:hover{background:#F5F1FF}
+.mr-custom{display:flex;gap:8px;margin-top:14px;padding:12px;border-radius:16px;border:1.5px solid #C9B8F8;background:#FCFBFF;flex-wrap:wrap}
+.mr-custom input{flex:1;min-width:200px;border:1.5px solid #E6E1F4;border-radius:11px;padding:10px 12px;font:14px Inter,ui-sans-serif,system-ui;outline:none;color:#1B1446}
+.mr-custom input:focus{border-color:#8B5CF6}
+.mr-note{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:12.5px;line-height:1.6;color:#5B5880;background:#FAF8FF;border:1px solid #EEE9FF;border-radius:16px;padding:13px 15px}
+.mr-note svg{flex-shrink:0;color:#7C3AED;margin-top:1px}.mr-note b{color:#1B1446}
+@media(max-width:860px){.mr-hero{grid-template-columns:1fr}.mr-hero-photo{min-height:180px;order:-1}.mr-hero-photo:before{background:linear-gradient(0deg,rgba(91,59,234,.55),rgba(91,59,234,0) 55%)}.mr-cats{grid-template-columns:1fr}}
+@media(max-width:600px){.mr-hero-text{padding:22px 18px}.mr-hero h1{font-size:27px}.mr-card{padding:15px 13px}.mr-row.has{flex-wrap:wrap}.mr-row.has .mr-row-text{flex-basis:calc(100% - 50px)}.mr-row-actions{margin-left:42px}.mr-row{padding:10px 11px;gap:10px}.mr-btn-upload{padding:8px 11px}.mr-recent-list{grid-template-columns:minmax(0,1fr)}}
+`;
