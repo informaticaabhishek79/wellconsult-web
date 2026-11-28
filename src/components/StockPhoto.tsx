@@ -11,7 +11,24 @@ export const PHOTOS = {
   planner:   'https://images.unsplash.com/photo-1506784983877-45594afa4cbe',
 };
 
-export const photoUrl = (src: string, w = 900) => `${src}?auto=format&fit=crop&w=${w}&q=80`;
+/** Free Pexels photos (pexels.com licence: free to use, no attribution needed). */
+const px = (id: number) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg`;
+export const PEXELS = {
+  rxDoctor:     px(8376266), // doctor explaining medication on an online consult
+  onlineDoctor: px(8376236), // senior doctor in white coat, online consultation
+  profileBanner:px(8376255),
+  tabletDoctor: px(7088498), // doctor holding a tablet in a modern office
+  consult:      px(4266930), // doctor and patient in consultation
+  consultTablet:px(4266943),
+  handshake:    px(8313224), // doctor shaking hands with a smiling patient
+  stethoscope:  px(5214996), // female doctor with stethoscope
+  heartCheck:   px(5215016),
+  records:      px(6129444), // doctor discussing health records with a patient
+  vitals:       px(8460083),
+};
+
+export const photoUrl = (src: string, w = 900) =>
+  src.includes('pexels.com') ? `${src}?auto=compress&cs=tinysrgb&w=${w}` : `${src}?auto=format&fit=crop&w=${w}&q=80`;
 
 /** A photo that fills its box; if it cannot load, a soft purple gradient shows instead. */
 export default function StockPhoto({ src, w = 900, alt = '', className, style, position = 'center', children }: {

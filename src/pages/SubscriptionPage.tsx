@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../store';
+import { Check, Crown, Gem, Sparkles, ShieldCheck, RotateCcw, Zap, Lock, Info, CalendarClock, BadgeCheck, CreditCard } from 'lucide-react';
+import StockPhoto, { PEXELS } from '../components/StockPhoto';
 
 declare global { interface Window { Razorpay: any; } }
 
@@ -102,133 +104,206 @@ export default function SubscriptionPage() {
 
   const currentPlan = currentSub?.plan || 'free';
 
-  return (
-    <div style={{ fontFamily:'var(--font-body)', maxWidth:900, margin:'0 auto', padding:'0 16px' }}>
-      <div style={{ textAlign:'center', marginBottom:32 }}>
-        <h1 style={{ fontFamily:'var(--font-display)', fontSize:28, fontWeight:800, color:'var(--text-primary)', marginBottom:8 }}>
-          Choose Your Plan
-        </h1>
-        <p style={{ fontSize:15, color:'var(--text-secondary)' }}>
-          Unlock better healthcare access with Deemona Doctors
-        </p>
-        {currentPlan !== 'free' && (
-          <div style={{ display:'inline-flex', alignItems:'center', gap:8, marginTop:8, padding:'6px 16px', borderRadius:20, background: PLAN_COLORS[currentPlan as keyof typeof PLAN_COLORS]?.light, border:`1px solid ${PLAN_COLORS[currentPlan as keyof typeof PLAN_COLORS]?.primary}` }}>
-            <span style={{ fontSize:13, fontWeight:700, color: PLAN_COLORS[currentPlan as keyof typeof PLAN_COLORS]?.primary }}>
-              {PLAN_COLORS[currentPlan as keyof typeof PLAN_COLORS]?.badge} — Current Plan
-            </span>
-          </div>
-        )}
-      </div>
 
-      {error && (
-        <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:'var(--r-md)', padding:'12px 16px', marginBottom:20, fontSize:13, color:'#DC2626', textAlign:'center' }}>
-          {error}
+  const PLAN_ICON: Record<string, any> = { free: Sparkles, gold: Crown, diamond: Gem };
+  const cur = PLAN_COLORS[currentPlan as keyof typeof PLAN_COLORS];
+
+  return (
+    <div className="sb-page">
+      <style>{CSS}</style>
+
+      <section className="sb-hero">
+        <div className="sb-hero-text">
+          <span className="sb-eyebrow"><Crown size={13} /> Deemona plans</span>
+          <h1>Choose Your Plan</h1>
+          <p>Unlock better healthcare access with Deemona Doctors — free consultations, discounts and priority care for you and your family.</p>
+          {currentPlan !== 'free' && (
+            <div className="sb-current" style={{ color: cur?.primary }}><BadgeCheck size={16} /> {cur?.badge} — Current Plan</div>
+          )}
+          <div className="sb-trust">
+            <span><Lock size={15} /> Secure Razorpay payments</span>
+            <span><RotateCcw size={15} /> Cancel anytime</span>
+          </div>
         </div>
-      )}
+        <StockPhoto src={PEXELS.handshake} w={1000} alt="Doctor shaking hands with a happy patient" className="sb-hero-photo" position="center 30%">
+          <div className="sb-photo-chip"><ShieldCheck size={16} /> Verified doctors · 6 systems of medicine</div>
+        </StockPhoto>
+      </section>
+
+      {error && <div className="sb-error">{error}</div>}
 
       {/* Plan cards */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16, marginBottom:32 }}>
+      <section className="sb-plans">
         {plans && ['free','gold','diamond'].map(planKey => {
           const plan = plans[planKey];
           const colors = PLAN_COLORS[planKey as keyof typeof PLAN_COLORS];
           const isCurrent = currentPlan === planKey;
           const isActive = currentSub?.status === 'active';
+          const Icon = PLAN_ICON[planKey];
 
           return (
-            <div key={planKey} style={{
-              background:'#fff', borderRadius:'var(--r-xl)',
-              border: isCurrent ? `2px solid ${colors.primary}` : '1px solid var(--border)',
-              padding:'24px 20px', position:'relative',
-              boxShadow: isCurrent ? `0 0 0 4px ${colors.primary}20` : 'var(--shadow-sm)',
-            }}>
-              {isCurrent && (
-                <div style={{ position:'absolute', top:-12, left:'50%', transform:'translateX(-50%)', padding:'4px 14px', borderRadius:20, background:colors.primary, color:'#fff', fontSize:11, fontWeight:700, whiteSpace:'nowrap' }}>
-                  Current Plan
-                </div>
-              )}
-              {planKey === 'diamond' && (
-                <div style={{ position:'absolute', top:-12, right:16, padding:'4px 14px', borderRadius:20, background:'#7C3AED', color:'#fff', fontSize:11, fontWeight:700 }}>
-                  Best Value
-                </div>
-              )}
+            <div key={planKey} className={`sb-plan ${planKey} ${isCurrent ? 'current' : ''}`} style={{ ['--c' as any]: colors.primary, ['--l' as any]: colors.light }}>
+              {isCurrent ? <div className="sb-ribbon">Current Plan</div> : planKey === 'diamond' ? <div className="sb-ribbon best">Best Value</div> : null}
 
-              <div style={{ marginBottom:16 }}>
-                <div style={{ fontSize:24, marginBottom:6 }}>
-                  {planKey === 'free' ? '🆓' : planKey === 'gold' ? '⭐' : '💎'}
-                </div>
-                <div style={{ fontSize:20, fontWeight:800, color:'var(--text-primary)', marginBottom:2 }}>{plan.name}</div>
-                <div style={{ display:'flex', alignItems:'baseline', gap:4 }}>
-                  <span style={{ fontSize:32, fontWeight:800, color:colors.primary }}>
-                    {plan.price === 0 ? 'Free' : `₹${plan.price}`}
-                  </span>
-                  {plan.price > 0 && <span style={{ fontSize:13, color:'var(--text-muted)' }}>/month</span>}
+              <div className="sb-plan-top">
+                <span className="sb-plan-ico"><Icon size={24} /></span>
+                <div className="sb-plan-name">{plan.name}</div>
+                <div className="sb-price">
+                  <b>₹{plan.price}</b>
+                  <span>{plan.price > 0 ? '/month' : 'forever'}</span>
                 </div>
               </div>
 
-              <div style={{ display:'flex', flexDirection:'column', gap:8, marginBottom:20 }}>
+              <div className="sb-feats">
                 {plan.features.map((f: string) => (
-                  <div key={f} style={{ display:'flex', alignItems:'flex-start', gap:8, fontSize:13, color:'var(--text-secondary)' }}>
-                    <span style={{ color:colors.primary, flexShrink:0, marginTop:1 }}>✓</span>
-                    <span>{f}</span>
-                  </div>
+                  <div key={f}><span><Check size={13} /></span>{f}</div>
                 ))}
               </div>
 
               {planKey === 'free' ? (
-                <button disabled style={{ width:'100%', padding:'11px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', background:'var(--bg)', color:'var(--text-muted)', fontSize:14, cursor:'not-allowed' }}>
+                <button disabled className="sb-btn muted">
                   {isCurrent ? 'Current Plan' : 'Always Free'}
                 </button>
               ) : isCurrent && isActive ? (
-                <button onClick={handleCancel} style={{ width:'100%', padding:'11px', borderRadius:'var(--r-md)', border:`1px solid ${colors.primary}`, background:'#fff', color:colors.primary, fontSize:14, fontWeight:600, cursor:'pointer' }}>
+                <button onClick={handleCancel} className="sb-btn outline">
                   Cancel Subscription
                 </button>
               ) : (
-                <button onClick={() => handleSubscribe(planKey)} disabled={!!loading}
-                  style={{ width:'100%', padding:'11px', borderRadius:'var(--r-md)', border:'none', background: loading === planKey ? 'var(--border)' : colors.primary, color: loading === planKey ? 'var(--text-muted)' : '#fff', fontSize:14, fontWeight:700, cursor: loading === planKey ? 'not-allowed' : 'pointer' }}>
-                  {loading === planKey ? 'Processing...' : `Subscribe — ₹${plan.price}/mo`}
+                <button onClick={() => handleSubscribe(planKey)} disabled={!!loading} className={`sb-btn solid ${loading === planKey ? 'busy' : ''}`}>
+                  {loading === planKey ? 'Processing...' : <><Zap size={16} /> Subscribe — ₹{plan.price}/mo</>}
                 </button>
               )}
             </div>
           );
         })}
-      </div>
+        {!plans && [0,1,2].map(i => <div key={i} className="sb-plan sb-skel" />)}
+      </section>
 
-      {/* Active subscription details */}
-      {currentSub && currentPlan !== 'free' && (
-        <div style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px 18px', marginBottom:20 }}>
-          <div style={{ fontSize:14, fontWeight:700, marginBottom:12 }}>📋 Subscription Details</div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12 }}>
-            <div>
-              <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:2 }}>Status</div>
-              <div style={{ fontSize:13, fontWeight:600, color: currentSub.status === 'active' ? '#16A34A' : '#D97706' }}>
-                {currentSub.status === 'active' ? '✅ Active' : currentSub.status === 'cancelling' ? '⏳ Cancelling' : currentSub.status}
+      <div className="sb-bottom">
+        <div className="sb-col">
+          {/* Active subscription details */}
+          {currentSub && currentPlan !== 'free' && (
+            <section className="sb-card">
+              <div className="sb-kicker">Your subscription</div>
+              <h2>Subscription Details</h2>
+              <div className="sb-details">
+                <div>
+                  <span className="g"><BadgeCheck size={18} /></span>
+                  <div><small>Status</small>
+                    <b style={{ textTransform: 'capitalize', color: currentSub.status === 'active' ? '#16A34A' : '#D97706' }}>
+                      {currentSub.status === 'active' ? 'Active' : currentSub.status === 'cancelling' ? 'Cancelling' : currentSub.status}
+                    </b></div>
+                </div>
+                <div>
+                  <span className="p"><CreditCard size={18} /></span>
+                  <div><small>Amount</small><b>₹{currentSub.amount}/month</b></div>
+                </div>
+                <div>
+                  <span className="b"><CalendarClock size={18} /></span>
+                  <div><small>Next Renewal</small>
+                    <b>{currentSub.expires_at ? new Date(currentSub.expires_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) : 'N/A'}</b></div>
+                </div>
               </div>
-            </div>
-            <div>
-              <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:2 }}>Amount</div>
-              <div style={{ fontSize:13, fontWeight:600 }}>₹{currentSub.amount}/month</div>
-            </div>
-            <div>
-              <div style={{ fontSize:11, color:'var(--text-muted)', marginBottom:2 }}>Next Renewal</div>
-              <div style={{ fontSize:13, fontWeight:600 }}>
-                {currentSub.expires_at ? new Date(currentSub.expires_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) : 'N/A'}
-              </div>
-            </div>
+            </section>
+          )}
+
+          {/* Refund policy */}
+          <section className="sb-card">
+            <div className="sb-kicker">Good to know</div>
+            <h2><Info size={18} /> Refund Policy</h2>
+            <ul className="sb-policy">
+              <li>Full refund within 24 hours of subscription purchase</li>
+              <li>Pro-rata refund if cancelled mid-month</li>
+              <li>Consultation fees refunded if doctor doesn't join within 15 minutes</li>
+              <li>No refund for completed consultations</li>
+              <li>Overpayments will be refunded within 5-7 business days</li>
+            </ul>
+          </section>
+        </div>
+
+        <StockPhoto src={PEXELS.heartCheck} w={800} alt="Doctor checking a patient's heart" className="sb-promo" position="center 30%">
+          <div className="sb-promo-text">
+            <span><ShieldCheck size={18} /></span>
+            <b>Care for the whole family</b>
+            <small>One plan, trusted doctors across allopathy, ayurveda, homeopathy and more — whenever you need them.</small>
           </div>
-        </div>
-      )}
-
-      {/* Refund policy */}
-      <div style={{ background:'#F8FAFC', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'16px 18px' }}>
-        <div style={{ fontSize:13, fontWeight:700, marginBottom:8 }}>💡 Refund Policy</div>
-        <div style={{ fontSize:12, color:'var(--text-secondary)', lineHeight:1.7 }}>
-          • Full refund within 24 hours of subscription purchase<br/>
-          • Pro-rata refund if cancelled mid-month<br/>
-          • Consultation fees refunded if doctor doesn't join within 15 minutes<br/>
-          • No refund for completed consultations<br/>
-          • Overpayments will be refunded within 5-7 business days
-        </div>
+        </StockPhoto>
       </div>
     </div>
   );
 }
+
+const F = 'Inter,ui-sans-serif,system-ui,sans-serif';
+const CSS = `
+.sb-page{max-width:1120px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px;color:#1B1446;font-family:${F}}
+.sb-page *{box-sizing:border-box}
+.sb-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 20px 44px rgba(79,70,229,.22);margin-bottom:34px}
+.sb-hero-text{padding:32px}
+.sb-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#FDE68A;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.sb-hero h1{font-size:36px;letter-spacing:-1px;margin:14px 0 8px;color:#fff;font-weight:850;font-family:${F}}
+.sb-hero p{font-size:15px;line-height:1.6;color:#E4DDFF;margin:0 0 16px;max-width:470px}
+.sb-current{display:inline-flex;align-items:center;gap:7px;background:#fff;font-size:13px;font-weight:800;padding:8px 14px;border-radius:999px;margin-bottom:16px;box-shadow:0 8px 18px rgba(20,14,70,.2)}
+.sb-trust{display:flex;flex-wrap:wrap;gap:8px 18px}
+.sb-trust span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#EDE9FE}
+.sb-hero-photo{min-height:270px}
+.sb-hero-photo:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(91,59,234,.55),rgba(91,59,234,0) 45%)}
+.sb-photo-chip{position:absolute;z-index:2;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:#fff;color:#4C1D95;font-size:12.5px;font-weight:700;padding:10px 13px;border-radius:14px;box-shadow:0 12px 26px rgba(20,14,70,.25)}
+.sb-error{background:#FEF2F2;border:1px solid #FECACA;border-radius:14px;padding:12px 16px;margin-bottom:20px;font-size:13.5px;color:#DC2626;text-align:center}
+.sb-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:24px;align-items:stretch}
+.sb-plan{position:relative;display:flex;flex-direction:column;background:#fff;border:1.5px solid #ECE8F7;border-radius:26px;padding:26px 22px 22px;box-shadow:0 10px 28px rgba(40,30,110,.06);transition:transform .2s,box-shadow .2s}
+.sb-plan:hover{transform:translateY(-5px);box-shadow:0 22px 44px rgba(40,30,110,.13)}
+.sb-plan.current{border:2px solid var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 14%,transparent),0 16px 36px rgba(40,30,110,.1)}
+.sb-plan.diamond{background:linear-gradient(180deg,#1B1446 0%,#2E1F72 100%);border-color:transparent;color:#fff;box-shadow:0 22px 48px rgba(46,31,114,.35)}
+.sb-plan.diamond.current{border:2px solid #A78BFA}
+.sb-ribbon{position:absolute;top:-13px;left:50%;transform:translateX(-50%);padding:5px 15px;border-radius:999px;background:var(--c);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.15)}
+.sb-ribbon.best{background:linear-gradient(90deg,#F59E0B,#EC4899)}
+.sb-plan-top{margin-bottom:18px}
+.sb-plan-ico{width:52px;height:52px;border-radius:16px;background:var(--l);color:var(--c);display:grid;place-items:center;margin-bottom:14px}
+.sb-plan.diamond .sb-plan-ico{background:rgba(167,139,250,.2);color:#C4B5FD}
+.sb-plan-name{font-size:19px;font-weight:850;letter-spacing:-.3px;margin-bottom:4px}
+.sb-price{display:flex;align-items:baseline;gap:4px}
+.sb-price b{font-size:38px;font-weight:850;letter-spacing:-1.2px;color:var(--c)}
+.sb-plan.diamond .sb-price b{color:#fff}
+.sb-price span{font-size:13.5px;color:#8A87A8}
+.sb-plan.diamond .sb-price span{color:#C4B5FD}
+.sb-feats{display:flex;flex-direction:column;gap:10px;margin-bottom:22px;flex:1;padding-top:16px;border-top:1px dashed #E8E3F5}
+.sb-plan.diamond .sb-feats{border-color:rgba(255,255,255,.18)}
+.sb-feats>div{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;color:#4A4870;line-height:1.45}
+.sb-plan.diamond .sb-feats>div{color:#E4DDFF}
+.sb-feats span{width:20px;height:20px;border-radius:50%;background:var(--l);color:var(--c);display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+.sb-plan.diamond .sb-feats span{background:rgba(167,139,250,.25);color:#DDD6FE}
+.sb-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:13px;border-radius:14px;font:800 14.5px ${F};cursor:pointer}
+.sb-btn.muted{border:1px solid #ECE8F7;background:#F7F5FC;color:#A3A0BD;cursor:not-allowed}
+.sb-btn.outline{border:1.5px solid var(--c);background:transparent;color:var(--c)}
+.sb-plan.diamond .sb-btn.outline{color:#DDD6FE;border-color:#A78BFA}
+.sb-btn.solid{border:0;background:var(--c);color:#fff;box-shadow:0 10px 22px color-mix(in srgb,var(--c) 35%,transparent)}
+.sb-plan.gold .sb-btn.solid{background:linear-gradient(120deg,#F59E0B,#D97706)}
+.sb-plan.diamond .sb-btn.solid{background:linear-gradient(120deg,#A78BFA,#7C3AED)}
+.sb-btn.solid:disabled{cursor:not-allowed;opacity:.7}
+.sb-btn.busy{background:#E7E3F2!important;color:#8A87A8;box-shadow:none}
+.sb-skel{min-height:420px;background:linear-gradient(90deg,#F5F2FC,#FBFAFF,#F5F2FC);background-size:200% 100%;animation:sbsk 1.4s infinite}
+@keyframes sbsk{to{background-position:-200% 0}}
+.sb-bottom{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.sb-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sb-card{background:#fff;border:1px solid #ECE8F7;border-radius:22px;padding:20px;box-shadow:0 8px 24px rgba(40,30,110,.05)}
+.sb-kicker{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.sb-page h2{display:flex;align-items:center;gap:7px;font-size:18px;margin:3px 0 14px;font-weight:850;color:#1B1446;font-family:${F}}
+.sb-page h2 svg{color:#7C3AED}
+.sb-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sb-details>div{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;border:1px solid #F0ECFA;background:#FCFBFF;min-width:0}
+.sb-details span{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0}
+.sb-details .g{background:#F0FDF4;color:#16A34A}.sb-details .p{background:#F3EEFF;color:#7C3AED}.sb-details .b{background:#EEF2FF;color:#4F46E5}
+.sb-details small{display:block;font-size:11.5px;color:#8A87A8}
+.sb-details b{display:block;font-size:14px}
+.sb-policy{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.sb-policy li{position:relative;padding-left:22px;font-size:13.5px;color:#4A4870;line-height:1.5}
+.sb-policy li:before{content:"";position:absolute;left:4px;top:7px;width:7px;height:7px;border-radius:50%;background:#A78BFA;box-shadow:0 0 0 3px #F3EEFF}
+.sb-promo{min-height:300px;border-radius:22px;box-shadow:0 14px 32px rgba(40,30,110,.14)}
+.sb-promo:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(27,20,70,.92),rgba(27,20,70,.05) 70%)}
+.sb-promo-text{position:absolute;z-index:2;left:20px;right:20px;bottom:18px;color:#fff}
+.sb-promo-text span{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.sb-promo-text b{display:block;font-size:18px;margin:10px 0 4px}
+.sb-promo-text small{display:block;font-size:13px;color:#DDD6FE;line-height:1.5}
+@media(max-width:900px){.sb-hero{grid-template-columns:1fr}.sb-hero-photo{min-height:190px;order:-1}.sb-hero-photo:before{background:linear-gradient(0deg,rgba(91,59,234,.55),rgba(91,59,234,0) 55%)}.sb-plans{grid-template-columns:1fr;gap:24px;max-width:480px;margin-left:auto;margin-right:auto}.sb-bottom{grid-template-columns:1fr}.sb-promo{min-height:220px}}
+@media(max-width:600px){.sb-hero-text{padding:22px 18px}.sb-hero h1{font-size:28px}.sb-details{grid-template-columns:1fr}.sb-card{padding:16px 14px}}
+`;

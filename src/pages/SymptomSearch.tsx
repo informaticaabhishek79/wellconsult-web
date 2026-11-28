@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
+import { Search, X, Check, Plus, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, Stethoscope, Star, Briefcase, MapPin, Sparkles, AlertTriangle, CalendarPlus } from 'lucide-react';
+import StockPhoto, { PEXELS } from '../components/StockPhoto';
+import DoctorPhoto from '../components/DoctorPhoto';
 
 // Comprehensive symptom list sorted alphabetically
 const ALL_SYMPTOMS = [
@@ -173,216 +176,190 @@ export default function SymptomSearch({ onBook }: { onBook: (doctorId: string) =
 
   useEffect(() => { setPage(0); }, [searchText]);
 
+
+  const sc = SPECIALTY_COLORS[suggestedSpecialty];
+
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto', padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
+    <div className="ss-page">
+      <style>{CSS}</style>
       {step === 'symptoms' ? (
         <>
           {/* Header */}
-          <div style={{ marginBottom: 24 }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-              What are your symptoms?
-            </h1>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-              Search and select your symptoms — we'll recommend the right specialist
-            </p>
-          </div>
-
-          {/* Search box */}
-          <div style={{ position: 'relative', marginBottom: 16 }}>
-            <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', fontSize: 16, color: 'var(--text-muted)' }}>🔍</span>
-            <input
-              ref={searchRef}
-              placeholder="Search symptoms... (e.g. headache, fever, back pain)"
-              value={searchText}
-              onChange={e => setSearchText(e.target.value)}
-              style={{ width: '100%', padding: '12px 16px 12px 44px', borderRadius: 'var(--r-lg)', border: '1.5px solid var(--border)', fontSize: 14, outline: 'none', background: '#fff', boxSizing: 'border-box' as any }}
-            />
-            {searchText && (
-              <button onClick={() => setSearchText('')} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--text-muted)' }}>✕</button>
-            )}
-          </div>
-
-          {/* Results count */}
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-            Showing {paged.length} of {filtered.length} symptoms
-            {searchText && ` matching "${searchText}"`}
-          </div>
-
-          {/* Symptom list */}
-          <div style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', overflow: 'hidden', marginBottom: 16 }}>
-            {paged.length === 0 ? (
-              <div style={{ padding: 24, textAlign: 'center' }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>No matching symptoms</div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>Can't find your symptom? Add it manually below.</div>
-                <button onClick={() => { setShowCustom(true); setCustomSymptom(searchText); }} style={{ padding: '8px 16px', borderRadius: 'var(--r-md)', background: 'var(--primary)', color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                  + Add "{searchText}" as custom symptom
-                </button>
-              </div>
-            ) : (
-              paged.map((s, i) => {
-                const isSelected = !!selected.find(p => p.id === s.id);
-                const color = SPECIALTY_COLORS[s.specialty];
-                return (
-                  <div key={s.id} onClick={() => toggleSymptom(s)} style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '12px 16px',
-                    borderBottom: i < paged.length-1 ? '1px solid var(--border)' : 'none',
-                    cursor: 'pointer',
-                    background: isSelected ? `${color}08` : '#fff',
-                    transition: 'background 0.1s',
-                  }}>
-                    <div style={{
-                      width: 20, height: 20, borderRadius: 4, border: `2px solid ${isSelected ? color : 'var(--border)'}`,
-                      background: isSelected ? color : '#fff', flexShrink: 0,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      {isSelected && <span style={{ color: '#fff', fontSize: 11, fontWeight: 700 }}>✓</span>}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 14, color: isSelected ? color : 'var(--text-primary)', fontWeight: isSelected ? 600 : 400 }}>
-                        {s.label}
-                      </div>
-                    </div>
-                    <div style={{ fontSize: 11, padding: '2px 8px', borderRadius: 'var(--r-full)', background: `${color}15`, color, fontWeight: 500 }}>
-                      {SPECIALTY_LABELS[s.specialty]}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 16 }}>
-              <button onClick={() => setPage(p => Math.max(0, p-1))} disabled={page === 0} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', cursor: page === 0 ? 'not-allowed' : 'pointer', color: page === 0 ? 'var(--text-muted)' : 'var(--text-primary)', fontSize: 13 }}>
-                ← Prev
-              </button>
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Page {page+1} of {totalPages}</span>
-              <button onClick={() => setPage(p => Math.min(totalPages-1, p+1))} disabled={page >= totalPages-1} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', cursor: page >= totalPages-1 ? 'not-allowed' : 'pointer', color: page >= totalPages-1 ? 'var(--text-muted)' : 'var(--text-primary)', fontSize: 13 }}>
-                Next →
-              </button>
-            </div>
-          )}
-
-          {/* Custom symptom */}
-          <div style={{ marginBottom: 16 }}>
-            {!showCustom ? (
-              <button onClick={() => setShowCustom(true)} style={{ width: '100%', padding: '10px', borderRadius: 'var(--r-md)', border: '1.5px dashed var(--border)', background: '#fff', fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 500 }}>
-                + Can't find your symptom? Add it manually
-              </button>
-            ) : (
-              <div style={{ display: 'flex', gap: 8, padding: 14, background: '#fff', borderRadius: 'var(--r-lg)', border: '1.5px solid var(--primary)' }}>
+          <section className="ss-hero">
+            <div className="ss-hero-text">
+              <span className="ss-eyebrow"><Sparkles size={13} /> Symptom checker</span>
+              <h1>What are your symptoms?</h1>
+              <p>Search and select your symptoms — we'll recommend the right specialist.</p>
+              <div className="ss-hero-search">
+                <Search size={19} />
                 <input
-                  autoFocus
-                  placeholder="Describe your symptom..."
-                  value={customSymptom}
-                  onChange={e => setCustomSymptom(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && addCustomSymptom()}
-                  style={{ flex: 1, padding: '8px 12px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', fontSize: 14, outline: 'none' }}
+                  ref={searchRef}
+                  placeholder="Search symptoms... (e.g. headache, fever, back pain)"
+                  value={searchText}
+                  onChange={e => setSearchText(e.target.value)}
                 />
-                <button onClick={addCustomSymptom} disabled={!customSymptom.trim()} style={{ padding: '8px 16px', borderRadius: 'var(--r-md)', background: 'var(--primary)', color: '#fff', border: 'none', fontSize: 13, fontWeight: 600, cursor: customSymptom.trim() ? 'pointer' : 'not-allowed' }}>
-                  Add
-                </button>
-                <button onClick={() => { setShowCustom(false); setCustomSymptom(''); }} style={{ padding: '8px 12px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', fontSize: 13, cursor: 'pointer', color: 'var(--text-secondary)' }}>
-                  Cancel
-                </button>
+                {searchText && <button onClick={() => setSearchText('')} aria-label="Clear"><X size={15} /></button>}
               </div>
-            )}
-          </div>
-
-          {/* Selected symptoms */}
-          {selected.length > 0 && (
-            <div style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', padding: 16, marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 10 }}>
-                Selected symptoms ({selected.length})
+              <div className="ss-steps">
+                <span className="on"><i>1</i> Pick symptoms</span>
+                <span className={selected.length ? 'on' : ''}><i>2</i> See specialist</span>
+                <span><i>3</i> Book a doctor</span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-                {selected.map(s => (
-                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 'var(--r-full)', background: `${SPECIALTY_COLORS[s.specialty]}15`, border: `1px solid ${SPECIALTY_COLORS[s.specialty]}30`, fontSize: 12, color: SPECIALTY_COLORS[s.specialty] }}>
-                    {s.label}
-                    <span onClick={() => setSelected(prev => prev.filter(p => p.id !== s.id))} style={{ cursor: 'pointer', marginLeft: 2, fontWeight: 700 }}>✕</span>
-                  </div>
-                ))}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
-                Recommended specialist: <strong style={{ color: SPECIALTY_COLORS[suggestedSpecialty], textTransform: 'capitalize' }}>{SPECIALTY_LABELS[suggestedSpecialty]}</strong>
-              </div>
-              <button onClick={() => setStep('results')} style={{ width: '100%', padding: '11px', borderRadius: 'var(--r-md)', border: 'none', background: 'var(--primary)', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-                Find {SPECIALTY_LABELS[suggestedSpecialty]} doctors →
-              </button>
             </div>
-          )}
+            <StockPhoto src={PEXELS.consult} w={1000} alt="Doctor listening to a patient" className="ss-hero-photo" position="center 30%">
+              <div className="ss-photo-chip"><Stethoscope size={15} /> 110+ symptoms · 6 systems</div>
+            </StockPhoto>
+          </section>
+
+          <div className="ss-grid">
+            <div className="ss-main">
+              <section className="ss-card">
+                {/* Results count */}
+                <div className="ss-count">
+                  <span>Showing <b>{paged.length}</b> of {filtered.length} symptoms{searchText && ` matching "${searchText}"`}</span>
+                  {selected.length > 0 && <em>{selected.length} selected</em>}
+                </div>
+
+                {/* Symptom list */}
+                {paged.length === 0 ? (
+                  <div className="ss-empty">
+                    <span><Search size={22} /></span>
+                    <b>No matching symptoms</b>
+                    <small>Can't find your symptom? Add it manually below.</small>
+                    <button className="ss-btn-primary" onClick={() => { setShowCustom(true); setCustomSymptom(searchText); }}><Plus size={15} /> Add "{searchText}" as custom symptom</button>
+                  </div>
+                ) : (
+                  <div className="ss-chips">
+                    {paged.map(s => {
+                      const isSelected = !!selected.find(p => p.id === s.id);
+                      const color = SPECIALTY_COLORS[s.specialty];
+                      return (
+                        <button key={s.id} onClick={() => toggleSymptom(s)} className={`ss-sym ${isSelected ? 'on' : ''}`} style={{ ['--c' as any]: color }}>
+                          <span className="ss-box">{isSelected && <Check size={13} />}</span>
+                          <span className="ss-sym-text"><b>{s.label}</b><small>{SPECIALTY_LABELS[s.specialty]}</small></span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="ss-pages">
+                    <button onClick={() => setPage(p => Math.max(0, p-1))} disabled={page === 0}><ChevronLeft size={15} /> Prev</button>
+                    <span>Page {page+1} of {totalPages}</span>
+                    <button onClick={() => setPage(p => Math.min(totalPages-1, p+1))} disabled={page >= totalPages-1}>Next <ChevronRight size={15} /></button>
+                  </div>
+                )}
+
+                {/* Custom symptom */}
+                {!showCustom ? (
+                  <button className="ss-custom-btn" onClick={() => setShowCustom(true)}><Plus size={16} /> Can't find your symptom? Add it manually</button>
+                ) : (
+                  <div className="ss-custom">
+                    <input
+                      autoFocus
+                      placeholder="Describe your symptom..."
+                      value={customSymptom}
+                      onChange={e => setCustomSymptom(e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && addCustomSymptom()}
+                    />
+                    <button className="ss-btn-primary" onClick={addCustomSymptom} disabled={!customSymptom.trim()}>Add</button>
+                    <button className="ss-btn-ghost" onClick={() => { setShowCustom(false); setCustomSymptom(''); }}>Cancel</button>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <aside className="ss-side">
+              {/* Selected symptoms */}
+              <section className="ss-card ss-sel">
+                <div className="ss-kicker">Your selection</div>
+                <h2>Selected symptoms ({selected.length})</h2>
+                {selected.length === 0 ? (
+                  <p className="ss-hint">Tap the symptoms you have. You can choose more than one.</p>
+                ) : (
+                  <>
+                    <div className="ss-tags">
+                      {selected.map(s => (
+                        <span key={s.id} style={{ ['--c' as any]: SPECIALTY_COLORS[s.specialty] }}>
+                          {s.label}
+                          <button onClick={() => setSelected(prev => prev.filter(p => p.id !== s.id))} aria-label={`Remove ${s.label}`}><X size={12} /></button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="ss-rec" style={{ ['--c' as any]: sc }}>
+                      <span><Stethoscope size={18} /></span>
+                      <div><small>Recommended specialist</small><b>{SPECIALTY_LABELS[suggestedSpecialty]}</b></div>
+                    </div>
+                    <button className="ss-btn-primary wide" onClick={() => setStep('results')}>
+                      Find {SPECIALTY_LABELS[suggestedSpecialty]} doctors <ArrowRight size={16} />
+                    </button>
+                  </>
+                )}
+              </section>
+
+              {selected.length > 0 && (
+                <button className="ss-float" onClick={() => setStep('results')} style={{ ['--c' as any]: sc }}>
+                  <span>{selected.length}</span> Find {SPECIALTY_LABELS[suggestedSpecialty]} doctors <ArrowRight size={16} />
+                </button>
+              )}
+
+              <div className="ss-warn"><AlertTriangle size={16} /><span>Not for emergencies. For chest pain, breathing trouble or severe injury call <a href="tel:112">112</a>.</span></div>
+            </aside>
+          </div>
         </>
       ) : (
         <>
           {/* Results */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-            <button onClick={() => setStep('symptoms')} style={{ padding: '7px 14px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', background: '#fff', fontSize: 13, cursor: 'pointer', color: 'var(--text-secondary)' }}>← Back</button>
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1 }}>Recommended doctors</h2>
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
-                <span style={{ color: SPECIALTY_COLORS[suggestedSpecialty], fontWeight: 600, textTransform: 'capitalize' }}>{SPECIALTY_LABELS[suggestedSpecialty]}</span> specialists for your symptoms
-              </p>
-            </div>
-          </div>
-
-          {/* Selected symptoms chips */}
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 20 }}>
-            {selected.map(s => (
-              <div key={s.id} style={{ padding: '3px 10px', borderRadius: 'var(--r-full)', background: `${SPECIALTY_COLORS[s.specialty]}12`, border: `1px solid ${SPECIALTY_COLORS[s.specialty]}25`, fontSize: 12, color: SPECIALTY_COLORS[s.specialty] }}>
-                {s.label}
+          <section className="ss-res-hero" style={{ ['--c' as any]: sc }}>
+            <StockPhoto src={PEXELS.stethoscope} w={1200} alt="Doctor with a stethoscope" className="ss-res-photo" position="center 30%" />
+            <div className="ss-res-text">
+              <button className="ss-back" onClick={() => setStep('symptoms')}><ArrowLeft size={15} /> Back</button>
+              <div className="ss-kicker light">Matched for you</div>
+              <h2>Recommended doctors</h2>
+              <p><b>{SPECIALTY_LABELS[suggestedSpecialty]}</b> specialists for your symptoms</p>
+              {/* Selected symptoms chips */}
+              <div className="ss-res-tags">
+                {selected.map(s => <span key={s.id}>{s.label}</span>)}
               </div>
-            ))}
-          </div>
+            </div>
+          </section>
 
           {isLoading ? (
-            <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Finding the best doctors for you...</div>
+            <div className="ss-loading"><span className="ss-spin" /> Finding the best doctors for you...</div>
           ) : !doctors?.length ? (
-            <div style={{ textAlign: 'center', padding: 60, background: '#fff', borderRadius: 'var(--r-xl)', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 36, marginBottom: 10 }}>🔍</div>
-              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>No doctors available</div>
-              <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>Try different symptoms or browse all doctors</div>
+            <div className="ss-empty boxed">
+              <span><Search size={24} /></span>
+              <b>No doctors available</b>
+              <small>Try different symptoms or browse all doctors</small>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+            <div className="ss-docs">
               {doctors.map((doc: any) => {
-                const color = SPECIALTY_COLORS[doc.medical_system] || 'var(--primary)';
-                const initials = doc.full_name?.split(' ').map((w: string) => w[0]).slice(0,2).join('') || 'D';
+                const color = SPECIALTY_COLORS[doc.medical_system] || '#7C3AED';
                 const rating = doc.avg_rating ? parseFloat(String(doc.avg_rating)).toFixed(1) : null;
                 const fees = Array.isArray(doc.fees) ? doc.fees : [];
                 const minFee = fees.length > 0 ? Math.min(...fees.filter((f: any) => f?.fee).map((f: any) => f.fee)) : null;
 
                 return (
-                  <div key={doc.id} style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
-                    <div style={{ height: 3, background: color }}/>
-                    <div style={{ padding: 16 }}>
-                      <div style={{ display: 'flex', gap: 12, marginBottom: 10 }}>
-                        <div style={{ width: 44, height: 44, borderRadius: '50%', background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, color, flexShrink: 0 }}>
-                          {initials}
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doc.full_name}</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doc.degree}{doc.specialization ? ` · ${doc.specialization}` : ''}</div>
-                        </div>
+                  <div key={doc.id} className="ss-doc" style={{ ['--c' as any]: color }}>
+                    <div className="ss-doc-top">
+                      <DoctorPhoto item={{ doctor_name: doc.full_name, doctor_avatar: doc.avatar_url || doc.doctor_avatar }} size={60} round />
+                      <div className="ss-doc-name">
+                        <b>{doc.full_name}</b>
+                        <small>{doc.degree}{doc.specialization ? ` · ${doc.specialization}` : ''}</small>
+                        <em>{SPECIALTY_LABELS[doc.medical_system] || doc.medical_system}</em>
                       </div>
-
-                      <div style={{ display: 'flex', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-                        {rating && <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>⭐ {rating}</span>}
-                        {doc.experience_years > 0 && <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>💼 {doc.experience_years} yrs</span>}
-                        {doc.city && <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>📍 {doc.city}</span>}
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <div>
-                          {minFee && <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>₹{(minFee/100).toFixed(0)}</span>}
-                          {minFee && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 3 }}>onwards</span>}
-                        </div>
-                        <button onClick={() => onBook(doc.id)} style={{ padding: '7px 16px', borderRadius: 'var(--r-md)', border: 'none', background: color, color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                          Book
-                        </button>
-                      </div>
+                    </div>
+                    <div className="ss-doc-meta">
+                      {rating && <span className="star"><Star size={13} /> {rating}</span>}
+                      {doc.experience_years > 0 && <span><Briefcase size={13} /> {doc.experience_years} yrs</span>}
+                      {doc.city && <span><MapPin size={13} /> {doc.city}</span>}
+                    </div>
+                    <div className="ss-doc-foot">
+                      <div>{minFee ? <><b>₹{(minFee/100).toFixed(0)}</b><small> onwards</small></> : <small>Fee on booking</small>}</div>
+                      <button onClick={() => onBook(doc.id)}><CalendarPlus size={15} /> Book</button>
                     </div>
                   </div>
                 );
@@ -394,3 +371,103 @@ export default function SymptomSearch({ onBook }: { onBook: (doctorId: string) =
     </div>
   );
 }
+
+const F = 'Inter,ui-sans-serif,system-ui,sans-serif';
+const CSS = `
+.ss-page{max-width:1160px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px;color:#1B1446;font-family:${F}}
+.ss-page *{box-sizing:border-box}
+.ss-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 20px 44px rgba(79,70,229,.22);margin-bottom:20px}
+.ss-hero-text{padding:32px;min-width:0}
+.ss-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.ss-hero h1{font-size:36px;letter-spacing:-1px;margin:14px 0 6px;color:#fff;font-weight:850;font-family:${F}}
+.ss-hero p{font-size:15px;line-height:1.6;color:#E4DDFF;margin:0 0 18px}
+.ss-hero-search{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:0 8px 0 16px;color:#8A87A8;box-shadow:0 14px 30px rgba(20,14,70,.25);max-width:540px}
+.ss-hero-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:15px ${F};color:#1B1446;padding:15px 0}
+.ss-hero-search button{border:0;background:#F3EEFF;color:#6D28D9;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;cursor:pointer}
+.ss-steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.ss-steps span{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#C4B5FD}
+.ss-steps span+span:before{content:"";width:18px;height:1.5px;background:rgba(255,255,255,.3);margin-right:2px}
+.ss-steps i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
+.ss-steps .on{color:#fff}.ss-steps .on i{background:#fff;color:#5B21B6;border-color:#fff}
+.ss-hero-photo{min-height:280px}
+.ss-hero-photo:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(91,59,234,.55),rgba(91,59,234,0) 45%)}
+.ss-photo-chip{position:absolute;z-index:2;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:#fff;color:#4C1D95;font-size:12.5px;font-weight:700;padding:10px 13px;border-radius:14px;box-shadow:0 12px 26px rgba(20,14,70,.25)}
+.ss-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.ss-main{min-width:0}
+.ss-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px}
+.ss-card{background:#fff;border:1px solid #ECE8F7;border-radius:24px;padding:20px;box-shadow:0 10px 28px rgba(40,30,110,.06)}
+.ss-kicker{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.ss-kicker.light{color:#DDD6FE}
+.ss-page h2{font-size:18px;margin:3px 0 12px;font-weight:850;color:#1B1446;font-family:${F}}
+.ss-count{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8A87A8;margin-bottom:14px}
+.ss-count b{color:#1B1446}
+.ss-count em{font-style:normal;font-size:12px;font-weight:800;color:#6D28D9;background:#F3EEFF;padding:4px 10px;border-radius:999px}
+.ss-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px}
+.ss-sym{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border-radius:14px;border:1.5px solid #EEEAF8;background:#FCFBFF;cursor:pointer;font-family:inherit;transition:.14s;min-width:0}
+.ss-sym:hover{border-color:color-mix(in srgb,var(--c) 45%,white);background:#fff;transform:translateY(-1px)}
+.ss-sym.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,white);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 12%,transparent)}
+.ss-box{width:22px;height:22px;border-radius:7px;border:2px solid #D8D2EC;background:#fff;display:grid;place-items:center;color:#fff;flex-shrink:0}
+.ss-sym.on .ss-box{background:var(--c);border-color:var(--c)}
+.ss-sym-text{min-width:0}
+.ss-sym-text b{display:block;font-size:13.5px;font-weight:600;color:#1B1446;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-sym.on .ss-sym-text b{color:var(--c);font-weight:800}
+.ss-sym-text small{display:block;font-size:11px;font-weight:700;color:var(--c);opacity:.85}
+.ss-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;text-align:center}
+.ss-empty.boxed{background:#fff;border:1px dashed #DCD5F0;border-radius:24px;padding:50px 18px}
+.ss-empty>span{width:52px;height:52px;border-radius:16px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;margin-bottom:4px}
+.ss-empty b{font-size:15.5px}.ss-empty small{font-size:13px;color:#8A87A8;margin-bottom:8px}
+.ss-pages{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+.ss-pages span{font-size:13px;color:#8A87A8}
+.ss-pages button{display:inline-flex;align-items:center;gap:4px;border:1px solid #E4DFF3;background:#fff;color:#4A4870;font:700 13px ${F};padding:8px 13px;border-radius:10px;cursor:pointer}
+.ss-pages button:disabled{opacity:.45;cursor:not-allowed}
+.ss-custom-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:14px;padding:12px;border-radius:14px;border:1.5px dashed #D3C8F2;background:#FCFBFF;color:#5B21B6;font:700 13.5px ${F};cursor:pointer}
+.ss-custom{display:flex;gap:8px;margin-top:14px;padding:12px;border-radius:16px;border:1.5px solid #C9B8F8;background:#FCFBFF;flex-wrap:wrap}
+.ss-custom input{flex:1;min-width:180px;border:1.5px solid #E6E1F4;border-radius:11px;padding:10px 12px;font:14px ${F};outline:none;color:#1B1446}
+.ss-custom input:focus{border-color:#8B5CF6}
+.ss-btn-primary,.ss-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:800 13.5px ${F};padding:10px 16px;border-radius:12px;cursor:pointer;white-space:nowrap}
+.ss-btn-primary{border:0;background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;box-shadow:0 8px 18px rgba(91,59,234,.25)}
+.ss-btn-primary:disabled{background:#E7E3F2;color:#A29FBD;box-shadow:none;cursor:not-allowed}
+.ss-btn-primary.wide{width:100%;padding:13px;font-size:14.5px}
+.ss-btn-ghost{border:1.5px solid #E4DFF3;background:#fff;color:#4A4870}
+.ss-hint{font-size:13px;color:#8A87A8;line-height:1.55;margin:0;padding:14px;border-radius:14px;background:#FAF8FF;border:1px dashed #E2DBF5}
+.ss-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.ss-tags span{display:inline-flex;align-items:center;gap:5px;padding:5px 6px 5px 11px;border-radius:999px;background:color-mix(in srgb,var(--c) 9%,white);border:1px solid color-mix(in srgb,var(--c) 25%,white);font-size:12.5px;font-weight:700;color:var(--c)}
+.ss-tags button{border:0;background:color-mix(in srgb,var(--c) 15%,white);color:var(--c);width:18px;height:18px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
+.ss-rec{display:flex;align-items:center;gap:11px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--c) 7%,white);border:1px solid color-mix(in srgb,var(--c) 22%,white);margin-bottom:12px}
+.ss-rec>span{width:40px;height:40px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.ss-rec small{display:block;font-size:11.5px;color:#6B6890}
+.ss-rec b{display:block;font-size:16px;color:var(--c)}
+.ss-warn{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#991B1B;background:#FEF2F2;border:1px solid #FECACA;border-radius:14px;padding:11px 12px;line-height:1.45}
+.ss-warn svg{flex-shrink:0;margin-top:1px}.ss-warn a{color:#991B1B;font-weight:800}
+.ss-res-hero{position:relative;border-radius:26px;overflow:hidden;margin-bottom:20px;min-height:230px;box-shadow:0 20px 44px rgba(79,70,229,.2)}
+.ss-res-photo{position:absolute!important;inset:0}
+.ss-res-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(76,29,149,.95) 0%,rgba(79,70,229,.85) 50%,rgba(79,70,229,.25) 100%)}
+.ss-res-text{position:relative;z-index:2;padding:26px 30px;color:#fff;max-width:640px}
+.ss-back{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:700 13px ${F};padding:8px 13px;border-radius:11px;cursor:pointer;margin-bottom:14px}
+.ss-res-text h2{color:#fff!important;font-size:28px!important;margin:4px 0 4px!important;letter-spacing:-.6px}
+.ss-res-text p{margin:0 0 14px;color:#E4DDFF;font-size:14.5px}.ss-res-text p b{color:#fff}
+.ss-res-tags{display:flex;gap:6px;flex-wrap:wrap}
+.ss-res-tags span{font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25)}
+.ss-loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:60px;color:#8A87A8;font-size:14px}
+.ss-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #E4DCFB;border-top-color:#7C3AED;animation:ssr .8s linear infinite}
+@keyframes ssr{to{transform:rotate(360deg)}}
+.ss-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.ss-doc{background:#fff;border:1px solid #ECE8F7;border-radius:22px;padding:18px;box-shadow:0 8px 24px rgba(40,30,110,.05);transition:transform .15s,box-shadow .15s,border-color .15s;position:relative;overflow:hidden}
+.ss-doc:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.ss-doc:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(91,59,234,.13);border-color:#D6CBFA}
+.ss-doc-top{display:flex;gap:13px;margin-bottom:12px}
+.ss-doc-name{flex:1;min-width:0}
+.ss-doc-name b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-doc-name small{display:block;font-size:12.5px;color:#6B6890;margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-doc-name em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 10%,white);padding:3px 9px;border-radius:999px}
+.ss-doc-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:#6B6890;margin-bottom:14px;padding-bottom:14px;border-bottom:1px dashed #ECE8F7}
+.ss-doc-meta span{display:inline-flex;align-items:center;gap:4px}
+.ss-doc-meta .star{color:#D97706;font-weight:800}
+.ss-doc-foot{display:flex;align-items:center;justify-content:space-between}
+.ss-doc-foot b{font-size:18px;font-weight:850}.ss-doc-foot small{font-size:12px;color:#8A87A8}
+.ss-doc-foot button{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--c);color:#fff;font:800 13.5px ${F};padding:10px 18px;border-radius:12px;cursor:pointer;box-shadow:0 8px 18px color-mix(in srgb,var(--c) 30%,transparent)}
+.ss-float{display:none}
+@media(max-width:960px){.ss-grid{grid-template-columns:1fr}.ss-side{position:static}.ss-float{display:flex;align-items:center;justify-content:center;gap:8px;position:fixed;left:14px;right:14px;bottom:14px;z-index:900;border:0;border-radius:16px;padding:15px;background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;font:800 15px Inter,ui-sans-serif,system-ui;box-shadow:0 14px 34px rgba(76,29,149,.4);cursor:pointer}.ss-float span{width:24px;height:24px;border-radius:50%;background:#fff;color:#5B21B6;display:grid;place-items:center;font-size:12.5px}.ss-page{padding-bottom:96px}}
+@media(max-width:860px){.ss-hero{grid-template-columns:1fr}.ss-hero-photo{min-height:180px;order:-1}.ss-hero-photo:before{background:linear-gradient(0deg,rgba(91,59,234,.55),rgba(91,59,234,0) 55%)}}
+@media(max-width:600px){.ss-hero-text{padding:22px 18px}.ss-hero h1{font-size:27px}.ss-card{padding:15px 13px}.ss-chips{grid-template-columns:1fr 1fr;gap:7px}.ss-sym{padding:9px;gap:8px}.ss-res-text{padding:20px 18px}.ss-res-hero:after{background:linear-gradient(0deg,rgba(76,29,149,.95) 30%,rgba(79,70,229,.6))}.ss-docs{grid-template-columns:1fr}.ss-steps span+span:before{display:none}}
+`;
