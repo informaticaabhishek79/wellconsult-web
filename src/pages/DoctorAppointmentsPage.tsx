@@ -105,7 +105,7 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
   return (
     <>
     {viewingHistory && (
-      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16, overflowY:'auto' }}>
+      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16, overflowY:'auto' }}>
         <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:560, width:'100%', boxShadow:'var(--shadow-xl)', margin:'auto' }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
             <h2 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700, color:'var(--text-primary)' }}>
@@ -206,7 +206,7 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
       />
     )}
     {viewingRecords && (
-      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16, overflowY:'auto' }}>
+      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16, overflowY:'auto' }}>
         <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:700, width:'100%', boxShadow:'var(--shadow-xl)', margin:'auto', maxHeight:'85vh', overflowY:'auto' }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
             <h2 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700, color:'var(--text-primary)' }}>
@@ -261,7 +261,7 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
       </div>
     )}
     {followUp && (
-      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:16 }}>
+      <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
         <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:420, width:'100%', boxShadow:'var(--shadow-xl)' }}>
           <h2 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700, color:'var(--text-primary)', marginBottom:4 }}>Set follow-up period</h2>
           <p style={{ fontSize:13, color:'var(--text-secondary)', marginBottom:20 }}>for {followUp.patient_name}</p>
@@ -289,130 +289,162 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
         </div>
       </div>
     )}
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 24 }}>
-        My Appointments
-      </h1>
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '2px solid var(--border)', marginBottom: 20 }}>
-        {(['upcoming','past'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{
-            padding: '10px 20px', border: 'none', background: 'none',
-            borderBottom: tab===t ? '2px solid var(--primary)' : '2px solid transparent',
-            marginBottom: -2, fontSize: 14, fontWeight: tab===t ? 700 : 500,
-            color: tab===t ? 'var(--primary)' : 'var(--text-secondary)', cursor: 'pointer',
-          }}>
-            {t === 'upcoming' ? `Upcoming (${upcoming.length})` : `Past (${past.length})`}
-          </button>
-        ))}
+    <div className="dap-page">
+      <style>{`
+        .dap-page{--dd-ink:#111a3a;--dd-muted:#727b9a;--dd-line:#e7e9f5;--dd-violet:#7657ee;--dd-blue:#4168ed;--dd-lav:#f1efff;color:var(--dd-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;max-width:1180px;margin:0 auto;padding:28px 26px 48px}
+        .dap-page *{box-sizing:border-box}
+        .dap-hero{position:relative;overflow:hidden;border-radius:24px;padding:27px 30px;color:#fff;background:linear-gradient(112deg,#111936 0%,#25265d 54%,#5943bd 100%);box-shadow:0 18px 42px rgba(43,43,112,.18);margin-bottom:23px}
+        .dap-hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:7%;top:-150px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+        .dap-kicker{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;color:#c9c7ff;font-weight:800;margin-bottom:9px}
+        .dap-hero h1{font-size:27px;line-height:1.2;margin:0 0 8px;font-weight:800;letter-spacing:-.5px;color:#fff}
+        .dap-hero p{font-size:13px;color:#d7d9f5;margin:0;max-width:560px;line-height:1.6}
+        .dap-hero-row{display:flex;justify-content:space-between;align-items:center;gap:18px;position:relative;z-index:1}
+        .dap-hero-icon{width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;font-size:27px;flex-shrink:0}
+        .dap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 23px}
+        .dap-stat{background:#fff;border:1px solid var(--dd-line);border-radius:17px;padding:16px 18px;display:flex;align-items:center;gap:13px;box-shadow:0 5px 16px rgba(31,42,88,.035)}
+        .dap-stat-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:#efedff}
+        .dap-stat:nth-child(2) .dap-stat-icon{background:#eaf1ff}.dap-stat:nth-child(3) .dap-stat-icon{background:#e8f8f4}
+        .dap-stat strong{display:block;font-size:23px;line-height:1.1;font-weight:800;color:#172044}
+        .dap-stat span{display:block;font-size:11px;color:var(--dd-muted);margin-top:4px;font-weight:600}
+        .dap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 17px}
+        .dap-tabs{display:inline-flex;gap:5px;padding:5px;background:#f0eff9;border:1px solid #e9e7f5;border-radius:14px}
+        .dap-tab{border:0;background:transparent;color:#737b99;padding:10px 18px;border-radius:10px;font-size:12px;font-weight:750;cursor:pointer;transition:.18s}
+        .dap-tab.active{background:#fff;color:#4e43b8;box-shadow:0 3px 10px rgba(43,42,92,.09)}
+        .dap-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;margin-left:6px;border-radius:7px;background:#eeecff;color:#5b4bc7;font-size:10px}
+        .dap-section-label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#8990aa;font-weight:800;margin:0 0 12px}
+        .dap-list{display:flex;flex-direction:column;gap:12px}
+        .dap-card{background:#fff;border:1px solid var(--dd-line);border-radius:18px;overflow:hidden;box-shadow:0 6px 18px rgba(32,43,88,.045);transition:transform .18s,box-shadow .18s}
+        .dap-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(32,43,88,.09)}
+        .dap-card-main{display:flex;gap:17px;padding:18px 19px 15px}
+        .dap-datebox{width:62px;min-width:62px;align-self:flex-start;border-radius:14px;background:linear-gradient(160deg,#f0edff,#e9efff);padding:10px 5px;text-align:center;color:#5144bd}
+        .dap-datebox b{display:block;font-size:21px;line-height:1.1;font-weight:850}
+        .dap-datebox small{display:block;font-size:10px;font-weight:800;text-transform:uppercase;margin-top:4px;letter-spacing:.6px}
+        .dap-card-content{min-width:0;flex:1}
+        .dap-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:11px}
+        .dap-patient{display:flex;align-items:center;gap:11px;min-width:0}
+        .dap-avatar{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#dcd7ff,#c9d8ff);color:#3e3a99;display:grid;place-items:center;font-size:13px;font-weight:850;flex-shrink:0}
+        .dap-patient-name{font-size:15px;font-weight:800;color:#192143;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .dap-consult{font-size:11px;color:#858ca7;margin-top:4px;text-transform:capitalize}
+        .dap-status{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;font-size:10px;font-weight:800;text-transform:capitalize;white-space:nowrap}
+        .dap-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+        .dap-meta{display:flex;flex-wrap:wrap;gap:8px 17px;margin:0 0 14px 54px;color:#66708f;font-size:11px;font-weight:650}
+        .dap-meta span{display:inline-flex;align-items:center;gap:6px}
+        .dap-actions{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px 14px 96px;background:#fbfbff;border-top:1px solid #f0f0f8}
+        .dap-btn{border:1px solid #e2e4f2;border-radius:9px;background:#fff;color:#505a7c;padding:8px 12px;font-size:11.5px;font-weight:750;cursor:pointer;transition:.15s}
+        .dap-btn:hover{border-color:#aaa0f5;background:#f6f4ff;color:#5143bb}
+        .dap-btn.primary{background:linear-gradient(100deg,#6855df,#4868e9);border-color:transparent;color:#fff;box-shadow:0 4px 10px rgba(93,83,211,.2)}
+        .dap-btn.primary:hover{filter:brightness(1.06);color:#fff}
+        .dap-btn.green{background:#eaf8f3;border-color:#d5f0e5;color:#16785e}
+        .dap-empty{background:#fff;border:1px dashed #d9dced;border-radius:20px;padding:54px 20px;text-align:center}
+        .dap-empty-icon{width:60px;height:60px;border-radius:19px;background:#f0eeff;margin:0 auto 14px;display:grid;place-items:center;font-size:27px}
+        .dap-empty strong{display:block;font-size:16px;color:#252c51;margin-bottom:6px}
+        .dap-empty span{font-size:12px;color:#8990aa}
+        .dap-care{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px 54px}
+        .dap-chip{border:1px solid #e2e4f2;background:#fff;color:#66708f;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:750;cursor:pointer}
+        .dap-chip:hover{border-color:#aaa0f5;color:#5143bb}
+        .dap-chip.green{border-color:#bfe8d4;background:#effaf4;color:#166534}.dap-chip.red{border-color:#f6c4c4;background:#fef2f2;color:#b91c1c}
+        .dap-chip.teal{border-color:#bfe5df;background:#ecfdf5;color:#0a7b6c}.dap-chip.amber{border-color:#f8dca0;background:#fffbeb;color:#92400e}
+        @media(max-width:700px){.dap-page{padding:18px 13px 34px}.dap-hero{padding:22px 20px;border-radius:19px}.dap-hero h1{font-size:23px}.dap-stats{gap:8px}.dap-stat{padding:12px 10px;gap:8px}.dap-stat-icon{width:34px;height:34px;font-size:16px}.dap-stat strong{font-size:19px}.dap-stat span{font-size:9px}.dap-card-main{padding:14px 12px;gap:10px}.dap-datebox{width:49px;min-width:49px}.dap-datebox b{font-size:18px}.dap-card-top{flex-wrap:wrap}.dap-meta{margin-left:0;gap:8px 12px}.dap-care{margin-left:0}.dap-actions{padding:11px 12px;gap:6px}.dap-btn{padding:8px 9px}.dap-toolbar{align-items:flex-start;flex-direction:column}}
+        @media(max-width:390px){.dap-stats{grid-template-columns:1fr}.dap-stat{padding:10px 13px}.dap-hero-icon{display:none}.dap-patient-name{font-size:13px}}
+      `}</style>
+
+      <section className="dap-hero">
+        <div className="dap-hero-row">
+          <div>
+            <div className="dap-kicker">Practitioner workspace</div>
+            <h1>Appointments</h1>
+            <p>Manage your consultations, connect with patients and keep every care interaction on track.</p>
+          </div>
+          <div className="dap-hero-icon">▦</div>
+        </div>
+      </section>
+
+      <section className="dap-stats">
+        <div className="dap-stat"><div className="dap-stat-icon">◷</div><div><strong>{upcoming.length}</strong><span>Upcoming appointments</span></div></div>
+        <div className="dap-stat"><div className="dap-stat-icon">✓</div><div><strong>{all.filter((a: any) => a.status === 'completed').length}</strong><span>Completed consultations</span></div></div>
+        <div className="dap-stat"><div className="dap-stat-icon">▤</div><div><strong>{all.length}</strong><span>Total appointments</span></div></div>
+      </section>
+
+      <div className="dap-toolbar">
+        <div>
+          <div className="dap-section-label">Your schedule</div>
+          <div className="dap-tabs">
+            {(['upcoming','past'] as const).map(t => (
+              <button key={t} onClick={() => setTab(t)} className={`dap-tab ${tab===t?'active':''}`}>
+                {t === 'upcoming' ? 'Upcoming' : 'Past'} <span className="dap-count">{t === 'upcoming' ? upcoming.length : past.length}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{fontSize:11,color:'#858ca7',fontWeight:650}}>{list.length} {tab === 'upcoming' ? 'scheduled' : 'previous'} records</div>
       </div>
 
       {isLoading ? (
-        <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading...</div>
+        <div className="dap-empty"><div className="dap-empty-icon">◌</div><strong>Loading appointments</strong><span>Your schedule is being refreshed…</span></div>
       ) : list.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 60, background: '#fff', borderRadius: 'var(--r-xl)', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>📅</div>
-          <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
-            {tab === 'upcoming' ? 'No upcoming appointments' : 'No past appointments'}
-          </div>
-          <div style={{ fontSize: 14, color: 'var(--text-muted)' }}>
-            {tab === 'upcoming' ? 'Patient appointments will appear here.' : 'Completed consultations will appear here.'}
-          </div>
+        <div className="dap-empty">
+          <div className="dap-empty-icon">▦</div>
+          <strong>{tab === 'upcoming' ? 'No upcoming appointments' : 'No past appointments yet'}</strong>
+          <span>{tab === 'upcoming' ? 'New patient bookings will appear here.' : 'Completed consultations and previous visits will appear here.'}</span>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="dap-list">
           {list.map((item: any) => {
             const ss = STATUS_STYLE[item.status] || STATUS_STYLE.booked;
             const isUpcoming = tab === 'upcoming';
+            const date = item.appt_date?.slice(0,10);
+            const dateObj = date ? new Date(`${date}T00:00:00`) : null;
+            const initials = item.patient_name?.split(' ').map((w: string) => w[0]).slice(0,2).join('') || 'P';
             return (
-              <div key={item.id} style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: '1px solid var(--border)', overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
-                <div style={{ display: 'flex', alignItems: 'stretch' }}>
-                  <div style={{ width: 4, background: item.status === 'booked' ? 'var(--primary)' : item.status === 'confirmed' ? '#16A34A' : 'var(--border)', flexShrink: 0 }}/>
-                  <div style={{ flex: 1, padding: '14px 16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: '#2563EB', flexShrink: 0 }}>
-                          {item.patient_name?.split(' ').map((w: string) => w[0]).slice(0,2).join('') || 'P'}
-                        </div>
-                        <div>
-                          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{item.patient_name || 'Patient'}</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2, textTransform: 'capitalize' }}>
-                            {item.consult_type} consultation
-                          </div>
+              <article key={item.id} className="dap-card">
+                <div className="dap-card-main">
+                  <div className="dap-datebox">
+                    <b>{dateObj && !Number.isNaN(dateObj.getTime()) ? dateObj.getDate() : '—'}</b>
+                    <small>{dateObj && !Number.isNaN(dateObj.getTime()) ? dateObj.toLocaleDateString('en-IN',{month:'short'}) : 'Date'}</small>
+                  </div>
+                  <div className="dap-card-content">
+                    <div className="dap-card-top">
+                      <div className="dap-patient">
+                        <div className="dap-avatar">{initials}</div>
+                        <div style={{minWidth:0}}>
+                          <div className="dap-patient-name">{item.patient_name || 'Patient'}</div>
+                          <div className="dap-consult">{item.consult_type} consultation</div>
                         </div>
                       </div>
-                      <div style={{ padding: '3px 10px', borderRadius: 'var(--r-full)', background: ss.bg, color: ss.color, fontSize: 11, fontWeight: 700, textTransform: 'capitalize' }}>
-                        {item.status}
-                      </div>
+                      <span className="dap-status" style={{background:ss.bg,color:ss.color}}>{item.status?.replace('_',' ')}</span>
                     </div>
-
+                    <div className="dap-meta">
+                      <span>◷ {item.appt_time?.slice(0,5) || 'Time not set'}</span>
+                      <span>{item.consult_type === 'video' ? '▣ Video consultation' : item.consult_type === 'phone' ? '☎ Phone consultation' : item.consult_type === 'chat' ? '▤ Chat consultation' : '＋ In-person consultation'}</span>
+                    </div>
                     {onCare && (
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                        <button onClick={() => onCare(item.id, 'summary')} style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                          border: `1.5px solid ${item.assessment_urgent ? '#DC2626' : item.has_assessment ? '#16A34A' : 'var(--border)'}`,
-                          background: item.assessment_urgent ? '#FEF2F2' : item.has_assessment ? '#F0FDF4' : '#fff',
-                          color: item.assessment_urgent ? '#B91C1C' : item.has_assessment ? '#166534' : 'var(--text-muted)' }}>
+                      <div className="dap-care">
+                        <button onClick={() => onCare(item.id, 'summary')} className={`dap-chip ${item.assessment_urgent ? 'red' : item.has_assessment ? 'green' : ''}`}>
                           {item.assessment_urgent ? '⚠ Warning signs reported' : item.has_assessment ? '📝 Pre-consultation form' : '📝 No pre-consultation form yet'}
                         </button>
                         {['confirmed', 'ongoing', 'completed'].includes(item.status) && (
-                          <button onClick={() => onCare(item.id, 'plan')} style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                            border: `1.5px solid ${item.has_care_plan ? '#0A7B6C' : '#F59E0B'}`, background: item.has_care_plan ? '#ECFDF5' : '#FFFBEB', color: item.has_care_plan ? '#0A7B6C' : '#92400E' }}>
+                          <button onClick={() => onCare(item.id, 'plan')} className={`dap-chip ${item.has_care_plan ? 'teal' : 'amber'}`}>
                             {item.has_care_plan ? '❤ Care plan sent' : '❤ Write care plan'}
                           </button>
                         )}
-                        <button onClick={() => onCare(item.id, 'timeline')} style={{ padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: 'pointer', border: '1.5px solid var(--border)', background: '#fff', color: 'var(--text-secondary)' }}>🕘 History</button>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', gap: 16, marginBottom: isUpcoming ? 12 : 0, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>📅 {item.appt_date?.slice(0,10)}</span>
-                      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>🕐 {item.appt_time?.slice(0,5)}</span>
-                      <span style={{ fontSize: 13, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
-                        {item.consult_type === 'video' ? '📹' : item.consult_type === 'phone' ? '📞' : '🏥'} {item.consult_type}
-                      </span>
-                    </div>
-
-                    {isUpcoming && (
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {item.status === 'booked' && (
-                          <button onClick={() => handleConfirm(item)} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', background: '#16A34A', color: '#fff', border: 'none', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                            ✓ Confirm
-                          </button>
-                        )}
-                        {onChat && (
-                          <button onClick={() => onChat(item.id, item.patient_name)} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', background: '#2563EB', color: '#fff', border: 'none', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                            💬 Chat
-                          </button>
-                        )}
-                        {onVideo && (
-                          <button onClick={() => onVideo(item.id, item.patient_name)} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', background: '#7C3AED', color: '#fff', border: 'none', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                            📹 Video
-                          </button>
-                        )}
-                        <button onClick={() => setViewingPatient(item)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', background:'#0369A1', color:'#fff', border:'none', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                          👤 Patient Profile
-                        </button>
-                        {onWritePrescription && ['confirmed','completed'].includes(item.status) && (
-                          <button onClick={() => onWritePrescription(item.id, item.patient_name)} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', background: '#0A7B6C', color: '#fff', border: 'none', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                            💊 Prescription
-                          </button>
-                        )}
-                        {item.status === 'completed' && (
-                          <button onClick={() => { setFollowUp(item); setFollowUpDays('7'); setFollowUpNotes(''); }} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', background: '#EA580C', color: '#fff', border: 'none', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                            📅 Follow-up
-                          </button>
-                        )}
-                        {item.status === 'confirmed' && (
-                          <button onClick={() => handleComplete(item)} style={{ padding: '6px 14px', borderRadius: 'var(--r-md)', border: '1.5px solid var(--primary)', background: 'var(--primary-light)', color: 'var(--primary)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                            ✓ Mark complete
-                          </button>
-                        )}
+                        <button onClick={() => onCare(item.id, 'timeline')} className="dap-chip">🕘 History</button>
                       </div>
                     )}
                   </div>
                 </div>
-              </div>
+                {isUpcoming && (
+                  <div className="dap-actions">
+                    {item.status === 'booked' && <button className="dap-btn primary" onClick={() => handleConfirm(item)}>✓ Confirm appointment</button>}
+                    {onChat && <button className="dap-btn" onClick={() => onChat(item.id,item.patient_name)}>▤ Chat</button>}
+                    {onVideo && <button className="dap-btn primary" onClick={() => onVideo(item.id,item.patient_name)}>▣ Start video</button>}
+                    <button className="dap-btn" onClick={() => setViewingPatient(item)}>Patient profile</button>
+                    {onWritePrescription && ['confirmed','completed'].includes(item.status) && <button className="dap-btn green" onClick={() => onWritePrescription(item.id,item.patient_name)}>＋ Prescription</button>}
+                    {item.status === 'completed' && <button className="dap-btn" onClick={() => {setFollowUp(item);setFollowUpDays('7');setFollowUpNotes('');}}>Set follow-up</button>}
+                    {item.status === 'confirmed' && <button className="dap-btn green" onClick={() => handleComplete(item)}>✓ Mark complete</button>}
+                  </div>
+                )}
+              </article>
             );
           })}
         </div>
