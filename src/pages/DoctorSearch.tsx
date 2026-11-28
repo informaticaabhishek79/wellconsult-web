@@ -8,8 +8,8 @@ import { api } from '../api';
 import { Person } from '../components/Illustrations';
 import AreaFinder from '../components/AreaFinder';
 
-const ORANGE = '#F97316';
-const TEAL = '#0A7B6C';
+const ORANGE = '#7657F6';
+const TEAL = '#315BEA';
 
 const SYSTEMS = [
   { id:'',            label:'All' },
@@ -22,8 +22,8 @@ const SYSTEMS = [
 ];
 
 const SYSTEM_COLORS: Record<string, string> = {
-  allopathy:'#2563EB', homeopathy:'#7C3AED', ayurveda:'#0A7B6C',
-  yoga:'#EA580C', naturopathy:'#16A34A', unani:'#0369A1',
+  allopathy:'#315BEA', homeopathy:'#7657F6', ayurveda:'#0D9488',
+  yoga:'#D97706', naturopathy:'#16A34A', unani:'#0E7490',
 };
 
 const POPULAR = [
@@ -71,6 +71,51 @@ const CSS = `
 @media (max-width:1100px){.fd-services{grid-template-columns:repeat(3,1fr)}.fd-why{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:900px){.fd-hero,.fd-two,.fd-foot{grid-template-columns:1fr}.fd-art{display:none}}
 @media (max-width:560px){.fd-services,.fd-why,.fd-pills,.fd-concerns{grid-template-columns:1fr}.fd-in{padding:0 16px}}
+
+`;
+
+const PREMIUM_CSS = `
+.fd-wrap{background:#F7F8FC!important;color:#18234A!important}
+.fd-in{max-width:1280px;padding-left:clamp(18px,3vw,40px);padding-right:clamp(18px,3vw,40px)}
+.fd-hero{gap:clamp(28px,4vw,64px)}
+.fd-wrap section{scroll-margin-top:24px}
+.fd-hero h1{color:#fff!important;letter-spacing:-.045em!important}
+.fd-hero p{color:#D8DDF4!important}
+.fd-wrap section:first-of-type{background:radial-gradient(circle at 82% 8%,rgba(118,87,246,.42),transparent 32%),linear-gradient(125deg,#101936 0%,#182653 56%,#273B78 100%)!important;padding:clamp(42px,6vw,76px) 0!important;position:relative;overflow:hidden}
+.fd-wrap section:first-of-type:after{content:"";position:absolute;inset:auto -10% -190px 35%;height:300px;border-radius:50%;background:rgba(118,87,246,.12);filter:blur(28px);pointer-events:none}
+.fd-hero>div:first-child{position:relative;z-index:1}
+.fd-hero>div:first-child>div:nth-of-type(1) input{border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.97)!important;min-height:60px;border-radius:16px!important}
+.fd-chip{border-color:rgba(255,255,255,.24)!important;background:rgba(255,255,255,.08)!important;color:#F0EEFF!important;backdrop-filter:blur(8px)}
+.fd-chip:hover{background:rgba(255,255,255,.18)!important}
+.fd-btn{border-radius:13px!important;box-shadow:0 12px 28px rgba(49,91,234,.22)}
+.fd-hero .fd-btn{background:linear-gradient(115deg,#8065FF,#4269F5)!important}
+.fd-hero .fd-v{background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;backdrop-filter:blur(14px)}
+.fd-hero .fd-v strong{color:#fff!important}
+.fd-hero .fd-art{padding:10px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.2);box-shadow:0 28px 70px rgba(0,0,0,.28)!important;transform:rotate(1deg)}
+.fd-hero .fd-art>.fd-photo{height:clamp(330px,36vw,470px)!important}
+.fd-card{border:1px solid #E7EAF4!important;border-radius:22px!important;box-shadow:0 8px 28px rgba(24,35,74,.055)!important}
+.fd-hover:hover{transform:translateY(-5px);box-shadow:0 18px 38px rgba(38,55,112,.12)!important;border-color:#D8D1FF!important}
+.fd-h2{color:#18234A!important;letter-spacing:-.035em}
+.fd-wrap section:not(:first-of-type){background:#F7F8FC!important}
+.fd-wrap section:nth-of-type(3),.fd-wrap section:nth-of-type(5){background:#F0F2FA!important}
+.fd-services{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.fd-services .fd-card{padding:26px 20px!important;transition:transform .2s ease,box-shadow .2s ease}
+.fd-services .fd-card>div:first-child{border-radius:20px!important;background:linear-gradient(135deg,#7657F6,#315BEA)!important;box-shadow:0 10px 22px rgba(93,79,219,.2)}
+.fd-services .fd-card button{border-color:#DCD7FF!important;color:#6549E8!important}
+.fd-grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}
+.fd-grid>.fd-card{padding:22px!important;min-height:210px}
+.fd-grid>.fd-card>div:first-child>div:first-child{border-radius:17px!important;box-shadow:0 8px 18px rgba(49,91,234,.18)}
+.fd-grid button:last-child{background:linear-gradient(115deg,#7657F6,#315BEA)!important;border-radius:11px!important}
+.fd-grid button:not(:last-child){border-radius:11px!important}
+.fd-wrap footer{background:linear-gradient(125deg,#111A39,#202F63 70%,#3B3B83)!important}
+.fd-wrap .fd-pill{border:1px solid #E1DDFB!important;border-radius:14px!important;background:#fff!important;color:#27345D!important}
+.fd-wrap .fd-pill:hover{background:#F5F2FF!important}
+.fd-wrap .fd-concerns .fd-card{background:#fff!important}
+.fd-wrap .fd-why .fd-card{background:rgba(255,255,255,.88)!important}
+.fd-wrap .fd-why .fd-card>div:first-child{background:#F0EDFF!important;border-radius:20px!important}
+@media(max-width:1100px){.fd-services{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.fd-services{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-hero .fd-art{transform:none}}
+@media(max-width:560px){.fd-services{grid-template-columns:1fr}.fd-in{padding-left:16px;padding-right:16px}.fd-hero h1{font-size:36px!important}}
 `;
 
 export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: {
@@ -130,14 +175,14 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
 
   return (
     <div className="fd-wrap" style={{ background:'#fff' }}>
-      <style>{CSS}</style>
+      <style>{CSS + PREMIUM_CSS}</style>
 
       {/* ───────── Hero ───────── */}
       <section style={{ background:'linear-gradient(180deg,#E6F9FC 0%,#F2FCFE 100%)', padding:'48px 0 44px' }}>
         <div className="fd-in fd-hero">
           <div style={{ minWidth:0 }}>
             <h1 style={{ fontFamily:'var(--font-display)', fontSize:'clamp(34px,4.6vw,58px)', lineHeight:1.08, fontWeight:800, letterSpacing:'-0.02em', marginBottom:16 }}>
-              Consult Verified, Experienced Doctors <span style={{ color: ORANGE }}>in 15 Minutes</span>
+              Consult Verified, Experienced Doctors <span style={{ color: '#B9A6FF' }}>in 15 Minutes</span>
             </h1>
             <p style={{ fontSize:18, lineHeight:1.6, color:'#3B4A6B', marginBottom:26, maxWidth:560 }}>
               Modern and traditional medicine from doctors you can trust — by video, audio or chat, from anywhere.
@@ -154,26 +199,26 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
               />
             </div>
             <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:10, marginBottom:22 }}>
-              <span style={{ fontSize:14.5, color:'#3B4A6B' }}>Popular searches:</span>
+              <span style={{ fontSize:14.5, color:'#C9CEEA' }}>Popular searches:</span>
               {POPULAR.map(p => <button key={p.label} className="fd-chip" onClick={() => pickSystem(p.system)}>{p.label}</button>)}
             </div>
 
             {/* Veda match card */}
-            <div style={{ display:'flex', alignItems:'center', gap:16, padding:'18px 22px', borderRadius:18, border:'2px solid #22C3DD', background:'#fff', marginBottom:22, flexWrap:'wrap' }}>
-              <div style={{ width:52, height:52, borderRadius:'50%', background:'#E0F7FB', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-                <Stethoscope size={24} color="#0891B2" />
+            <div className="fd-v" style={{ display:'flex', alignItems:'center', gap:16, padding:'18px 22px', borderRadius:18, border:'1px solid rgba(255,255,255,.18)', background:'rgba(255,255,255,.09)', marginBottom:22, flexWrap:'wrap' }}>
+              <div style={{ width:52, height:52, borderRadius:'50%', background:'#EFEBFF', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                <Stethoscope size={24} color="#6D4AE8" />
               </div>
               <div style={{ flex:1, minWidth:200 }}>
-                <div style={{ fontSize:14, fontWeight:700, color:'#0891B2' }}>Veda AI</div>
+                <div style={{ fontSize:14, fontWeight:700, color:'#B9A6FF' }}>Veda AI</div>
                 <div style={{ fontSize:16, fontWeight:800 }}>Not sure which doctor you need?</div>
-                <div style={{ fontSize:13.5, color:'#64748B' }}>Tell Veda your symptoms — it guides you and finds the right doctor.</div>
+                <div style={{ fontSize:13.5, color:'#C9CEEA' }}>Tell Veda your symptoms — it guides you and finds the right doctor.</div>
               </div>
               <button onClick={() => nav('/veda')} className="fd-btn" style={{ background:'#0891B2', color:'#fff', padding:'12px 20px' }}>
                 Help Me Choose <ArrowRight size={17} />
               </button>
             </div>
 
-            <button onClick={goToResults} className="fd-btn" style={{ background: ORANGE, color:'#fff', boxShadow:'0 10px 22px rgba(249,115,22,.3)' }}>
+            <button onClick={goToResults} className="fd-btn" style={{ background: ORANGE, color:'#fff', boxShadow:'0 12px 26px rgba(91,59,234,.35)' }}>
               Book an Appointment <ArrowRight size={18} />
             </button>
 
@@ -184,25 +229,27 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
                 { v: '15 min', l:'Response time' },
               ].map(s => (
                 <div key={s.l}>
-                  <div style={{ fontSize:26, fontWeight:800, color: ORANGE, lineHeight:1.1 }}>{s.v}</div>
-                  <div style={{ fontSize:14.5, color:'#3B4A6B', fontWeight:500 }}>{s.l}</div>
+                  <div style={{ fontSize:26, fontWeight:800, color:'#C4B5FD', lineHeight:1.1 }}>{s.v}</div>
+                  <div style={{ fontSize:14.5, color:'#C9CEEA', fontWeight:500 }}>{s.l}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Illustration */}
-          <div className="fd-art" style={{ background:'#fff', borderRadius:26, padding:16, boxShadow:'0 14px 40px rgba(30,64,120,.12)' }}>
-            <div style={{ position:'relative', borderRadius:18, overflow:'hidden', height:440, background:'linear-gradient(160deg,#F5EFE6 0%,#E8F4F1 100%)' }}>
-              <svg viewBox="0 0 500 440" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                <rect x="60" y="40" width="70" height="90" rx="6" fill="#fff" stroke="#D6E4E1" /><circle cx="95" cy="80" r="18" fill="#CDEEE8" />
-                <rect x="150" y="50" width="60" height="80" rx="6" fill="#fff" stroke="#D6E4E1" /><path d="M165 100l15-20 15 20" fill="none" stroke="#9CCFC6" strokeWidth="4" />
-                <rect x="300" y="250" width="200" height="12" rx="6" fill="#E8D9C4" />
-                <Person x={220} y={70} w={290} h={370} skin="#C98E65" hair="#2B1B17" coat="#FFFFFF" shirt="#7C2D5A" long steth />
-                <Person x={-40} y={150} w={260} h={312} skin="#E3B58E" hair="#BFC4C8" coat="#E9E4DA" shirt="#D6CFC2" />
-              </svg>
-              <span style={{ position:'absolute', top:14, right:14, padding:'7px 16px', borderRadius:999, background: ORANGE, color:'#fff', fontSize:14, fontWeight:700 }}>Easy to Use</span>
-              <span style={{ position:'absolute', bottom:14, left:14, padding:'7px 16px', borderRadius:999, background:'#0891B2', color:'#fff', fontSize:14, fontWeight:700, display:'flex', alignItems:'center', gap:6 }}><ShieldCheck size={15} /> Verified Doctors</span>
+          {/* Real healthcare photography */}
+          <div className="fd-art" style={{ position:'relative', borderRadius:28, padding:10, background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.2)', boxShadow:'0 28px 70px rgba(0,0,0,.28)' }}>
+            <div className="fd-photo" style={{ position:'relative', overflow:'hidden', borderRadius:21, height:440, background:'linear-gradient(140deg,#3B3B83,#7657F6)' }}>
+              <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1100&q=85" alt="Doctor speaking with a patient in a modern clinic" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} style={{ width:'100%',height:'100%',objectFit:'cover',objectPosition:'center 28%',display:'block' }} />
+              <div style={{ position:'absolute',inset:0,background:'linear-gradient(180deg,rgba(12,22,53,.02) 35%,rgba(12,22,53,.72) 100%)' }} />
+              <div style={{ position:'absolute',left:20,right:20,bottom:20,color:'#fff' }}>
+                <div style={{fontSize:12,fontWeight:800,letterSpacing:'.12em',textTransform:'uppercase',opacity:.82}}>Care that comes closer</div>
+                <div style={{fontSize:25,fontWeight:800,lineHeight:1.15,marginTop:6}}>A trusted doctor, wherever you are.</div>
+              </div>
+              <span style={{ position:'absolute',top:16,right:16,padding:'9px 14px',borderRadius:999,background:'rgba(255,255,255,.94)',color:'#315BEA',fontSize:12,fontWeight:800,boxShadow:'0 6px 20px rgba(0,0,0,.12)' }}>✦ Verified care</span>
+            </div>
+            <div style={{ position:'absolute',left:-24,top:70,padding:'14px 17px',borderRadius:16,background:'#fff',color:'#18234A',boxShadow:'0 16px 40px rgba(0,0,0,.2)',display:'flex',alignItems:'center',gap:11 }}>
+              <div style={{width:38,height:38,borderRadius:12,background:'#EFECFF',display:'grid',placeItems:'center',color:'#7657F6',fontSize:19}}>✚</div>
+              <div><div style={{fontSize:13,fontWeight:800}}>Care across 6 systems</div><div style={{fontSize:11,color:'#6B7391',marginTop:2}}>Modern & traditional medicine</div></div>
             </div>
           </div>
         </div>
@@ -343,7 +390,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
                 <button key={s.id} onClick={() => pickSystem(s.id)} style={{ padding:'7px 14px', borderRadius:999, border:'none', background:`${SYSTEM_COLORS[s.id]}14`, color: SYSTEM_COLORS[s.id], fontSize:13.5, fontWeight:700, cursor:'pointer' }}>{s.label}</button>
               ))}
             </div>
-            <button onClick={() => pickSystem('')} className="fd-btn" style={{ background:'#0891B2', color:'#fff', padding:'13px 24px' }}>View All Doctors</button>
+            <button onClick={() => pickSystem('')} className="fd-btn" style={{ background:'linear-gradient(115deg,#7657F6,#315BEA)', color:'#fff', padding:'13px 24px' }}>View All Doctors</button>
           </div>
 
           <div>
@@ -384,7 +431,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
             <p style={{ fontSize:16, color:'#3B4A6B', marginBottom:24 }}>Quality care that is accessible, affordable and always within reach.</p>
             <div style={{ display:'flex', gap:14, justifyContent:'center', flexWrap:'wrap' }}>
               <button onClick={goToResults} className="fd-btn" style={{ background: ORANGE, color:'#fff' }}>Book a Consultation</button>
-              <button onClick={() => nav('/veda')} className="fd-btn" style={{ background:'#fff', color:'#0891B2', border:'2px solid #22C3DD' }}><Sparkles size={17} /> Ask Veda AI</button>
+              <button onClick={() => nav('/veda')} className="fd-btn" style={{ background:'#fff', color:'#5B47D6', border:'2px solid #C9BCFF' }}><Sparkles size={17} /> Ask Veda AI</button>
             </div>
           </div>
         </div>
