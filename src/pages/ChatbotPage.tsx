@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store';
 import { api } from '../api';
 import { payWithRazorpay, rupees } from '../utils/checkout';
+import { useLang } from '../i18n';
 
 interface Card {
   type: 'doctors' | 'slots' | 'booking_proposal' | 'emergency';
@@ -140,7 +141,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
         content: m.apiText || (m.text + (m.cards?.length ? '\n' + cardsToNote(m.cards) : '')),
       }));
 
-      const { data: respData } = await api.post('/chatbot/agent', { messages: history });
+      const { data: respData } = await api.post('/chatbot/agent', { messages: history, lang: useLang.getState().lang });
       const replyText: string = respData.data?.text || "I'm sorry, I couldn't process that. Please try again.";
       const cards: Card[] = respData.data?.cards || [];
       const steps: string[] = respData.data?.steps || [];

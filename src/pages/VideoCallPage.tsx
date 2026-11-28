@@ -1,10 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../store';
-import { api, TokenStorage } from '../api';
+import { api, TokenStorage, socketAuth } from '../api';
 import { io } from 'socket.io-client';
 import AgoraRTC, { IAgoraRTCClient, ICameraVideoTrack, IMicrophoneAudioTrack, IAgoraRTCRemoteUser } from 'agora-rtc-sdk-ng';
 
-export default function VideoCallPage({ appointmentId, doctorName, patientName, onClose }: {
+import VideoLobby from '../components/VideoLobby';
+
+type Props = { appointmentId: string; doctorName?: string; patientName?: string; onClose: () => void };
+
+/** Patients pass through the waiting room first; doctors go straight into the call. */
+export default function VideoCallPage(props: Props) {
+  const { user } = useAuth();
+  const [inCall, setInCall] = useState(user?.role !== 'patient');
+  if (!inCall) return <VideoLobby appointmentId={props.appointmentId} doctorName={props.doctorName} onJoin={() => setInCall(true)} onClose={props.onClose} />;
+  return <VideoCallInner {...props} />;
+}
+
+function VideoCallInner({ appointmentId, doctorName, patientName, onClose }: {
   appointmentId: string;
   doctorName?: string;
   patientName?: string;
@@ -34,12 +46,16 @@ export default function VideoCallPage({ appointmentId, doctorName, patientName, 
     // Setup socket for chat
     const token = TokenStorage.get('access_token');
     const s = io('https://doctors.deemona.com', {
-      auth: { token }, path: '/api/socket.io', transports: ['polling'],
+      auth: socketAuth(), path: '/api/socket.io', transports: ['polling'],
     });
     socketRef.current = s;
     s.on('message_history', (msgs: any[]) => setMessages(msgs));
     s.on('new_message', (msg: any) => setMessages(prev => [...prev, msg]));
-    s.on('connect', () => s.emit('join_room', { appointmentId }));
+    s.on('connect', () => {
+      s.emit('join_room', { appointmentId });
+      // Lets a waiting patient know the doctor is in (and records when the consultation started).
+      if (user?.role === 'doctor') s.emit('join_video_room', { roomId: appointmentId, sessionId: 'agora', userId: user.id });
+    });
 
     startCall();
 

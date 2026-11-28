@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck, Users, Wallet, FileText, ShieldCheck, LogOut, Clock, Activity } from 'lucide-react';
+import { Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck, Users, Wallet, FileText, ShieldCheck, LogOut, Clock, Activity, HeartPulse, UsersRound, LifeBuoy, CalendarClock, Languages } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { api, ActAs } from '../api';
+import { useT, useLang } from '../i18n';
 import { useAuth } from '../store';
 
 const NAV_PATIENT = [
@@ -13,19 +16,24 @@ const NAV_PATIENT = [
   { Icon:Pill, label:'Prescriptions',  path:'/prescriptions' },
   { Icon:Clock, label:'Medicines',      path:'/medicines' },
   { Icon:Activity, label:'Health Timeline', path:'/timeline' },
+  { Icon:HeartPulse, label:'Health Tracker', path:'/tracker' },
+  { Icon:UsersRound, label:'Family', path:'/family' },
   { Icon:FolderOpen, label:'My Records',     path:'/records' },
   { Icon:ClipboardList, label:'Medical History', path:'/history' },
+  { Icon:LifeBuoy, label:'Help & complaints', path:'/help' },
   { Icon:User, label:'Profile',        path:'/profile' },
 ];
 
 const NAV_DOCTOR = [
   { Icon:LayoutDashboard, label:'Dashboard',     path:'/dashboard' },
   { Icon:Calendar, label:'Appointments',  path:'/appointments' },
+  { Icon:CalendarClock, label:'Schedule',  path:'/schedule' },
   { Icon:MessageCircle, label:'Patient Q&A',   path:'/questions' },
   { Icon:Pill, label:'Prescriptions', path:'/prescriptions' },
   { Icon:BadgeCheck, label:'Verification',  path:'/verification' },
   { Icon:Users, label:'Patients',      path:'/patients' },
   { Icon:Wallet, label:'Earnings',       path:'/earnings' },
+  { Icon:LifeBuoy, label:'Help & complaints', path:'/help' },
   { Icon:User, label:'Profile',       path:'/profile' },
 ];
 
@@ -52,6 +60,14 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
   const { user, logout } = useAuth();
   const nav = user?.role === 'doctor' ? NAV_DOCTOR : user?.role === 'admin' ? NAV_ADMIN : user?.role === 'agent' ? NAV_AGENT : NAV_PATIENT;
   const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0,2).join('') || '?';
+  const t = useT();
+  const { lang, setLang } = useLang();
+  const act = ActAs.get();
+  const { data: fam } = useQuery({
+    queryKey: ['family'], enabled: user?.role === 'patient',
+    queryFn: async () => (await api.get('/family')).data.data, staleTime: 60000,
+  });
+  const switchTo = (m: { id: string; name: string } | null) => { ActAs.set(m); window.location.reload(); };
 
   return (
     <>
@@ -100,6 +116,18 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
         </div>
       </div>
 
+      {/* Who we're booking for (family) */}
+      {user?.role === 'patient' && fam?.members?.length > 0 && (
+        <div style={{ padding: '10px 12px 0' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 4 }}>{t('Booking for')}</div>
+          <select value={act?.id || ''} onChange={e => { const m = fam.members.find((x: any) => x.user_id === e.target.value); switchTo(m ? { id: m.user_id, name: m.full_name } : null); }}
+            style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: `1.5px solid ${act ? '#F59E0B' : 'var(--border)'}`, background: act ? '#FFFBEB' : '#fff', fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+            <option value="">{t('Myself')} ({user.full_name?.split(' ')[0]})</option>
+            {fam.members.map((m: any) => <option key={m.user_id} value={m.user_id} disabled={m.consent_needed}>{m.full_name} · {m.relation}{m.consent_needed ? ' (consent needed)' : ''}</option>)}
+          </select>
+        </div>
+      )}
+
       {/* Nav */}
       <nav style={{ flex: 1, padding: '14px 10px', overflowY: 'auto' }}>
         {nav.map(item => {
@@ -115,7 +143,7 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
               transition: 'all 0.15s',
             }}>
               <item.Icon size={19} strokeWidth={active ? 2.3 : 1.9} />
-              {item.label}
+              {t(item.label)}
               {active && <div style={{ marginLeft: 'auto', width: 5, height: 5, borderRadius: '50%', background: 'var(--primary)' }}/>}
             </button>
           );
@@ -133,12 +161,16 @@ export default function Sidebar({ current, onNav }: { current: string; onNav: (p
             <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'capitalize' }}>{user?.role}</div>
           </div>
         </div>
-        <button onClick={() => { if (window.confirm('Sign out of Deemona Doctors?')) logout(); }} style={{
+        <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} style={{
+          width: '100%', padding: '7px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)', marginBottom: 6,
+          background: 'transparent', fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+        }}><Languages size={14} /> {lang === 'hi' ? 'English' : 'हिंदी'}</button>
+        <button onClick={() => { if (window.confirm('Sign out of Deemona Doctors?')) { ActAs.set(null); logout(); } }} style={{
           width: '100%', padding: '8px', borderRadius: 'var(--r-md)', border: '1px solid var(--border)',
           background: 'transparent', fontSize: 13, color: 'var(--text-secondary)',
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
         }}>
-          <LogOut size={15} /> Sign out
+          <LogOut size={15} /> {t('Sign out')}
         </button>
       </div>
     </div>

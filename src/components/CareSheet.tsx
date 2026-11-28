@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, AlertTriangle, ClipboardList, HeartPulse, Pill, History } from 'lucide-react';
 import { api } from '../api';
 import HealthTimeline from './HealthTimeline';
+import { ReadingsPanel } from '../pages/HealthTrackerPage';
 
 /* One panel per appointment.
    Patient: pre-consultation form (before/during), then care plan + prescriptions.
@@ -44,6 +46,7 @@ function Urgent({ flags }: { flags: string[] }) {
 }
 
 function AssessmentForm({ id, ctx, onSaved }: { id: string; ctx: any; onSaved: () => void }) {
+  const t = useT();
   const a = ctx.assessment;
   const [f, setF] = useState<any>(() => ({
     chief_complaint: a?.chief_complaint || '', duration: a?.duration || '', severity: a?.severity || 5,
@@ -80,41 +83,47 @@ function AssessmentForm({ id, ctx, onSaved }: { id: string; ctx: any; onSaved: (
   );
   return (
     <div>
-      <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '0 0 4px' }}>Two minutes now saves time in the consultation. Only your doctor sees this.</p>
-      <label style={lab}>What's the main problem? *</label>
+      <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', margin: '0 0 4px' }}>{t('Two minutes now saves time in the consultation. Only your doctor sees this.')}</p>
+      <label style={lab}>{t('What\'s the main problem? *')}</label>
       <input style={inp} value={f.chief_complaint} onChange={e => setF({ ...f, chief_complaint: e.target.value })} placeholder="e.g. Fever and cough" />
       <div style={{ display: 'flex', gap: 12 }}>
-        <div style={{ flex: 1 }}><label style={lab}>Since when?</label>
+        <div style={{ flex: 1 }}><label style={lab}>{t('Since when?')}</label>
           <input style={inp} value={f.duration} onChange={e => setF({ ...f, duration: e.target.value })} placeholder="e.g. 3 days" /></div>
         <div style={{ flex: 1 }}><label style={lab}>How bad? {f.severity}/10</label>
           <input type="range" min={1} max={10} value={f.severity} onChange={e => setF({ ...f, severity: Number(e.target.value) })} style={{ width: '100%', marginTop: 8 }} /></div>
       </div>
-      <label style={lab}>Symptoms</label>
+      <label style={lab}>{t('Symptoms')}</label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{SYMPTOMS.map(([k, t]) => <span key={k} onClick={() => toggle(k)} style={chip(f.symptoms.includes(k))}>{t}</span>)}</div>
-      <label style={{ ...lab, color: '#B91C1C' }}>Any of these right now?</label>
+      <label style={{ ...lab, color: '#B91C1C' }}>{t('Any of these right now?')}</label>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{RED.map(([k, t]) => <span key={k} onClick={() => toggle(k)} style={chip(f.symptoms.includes(k), true)}>{t}</span>)}</div>
-      <label style={lab}>Readings, if you have them</label>
+      <label style={lab}>{t('Readings, if you have them')}</label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))', gap: 8 }}>
         {VITALS.map(([k, t, u]) => (
           <div key={k}><div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 3 }}>{t} ({u})</div>
             <input type="number" inputMode="decimal" style={inp} value={f.vitals[k] ?? ''} onChange={e => setF({ ...f, vitals: { ...f.vitals, [k]: e.target.value } })} /></div>
         ))}
       </div>
-      <label style={lab}>Medicines you're taking now</label>
+      <label style={lab}>{t('Medicines you\'re taking now')}</label>
       <input style={inp} value={f.current_medicines} onChange={e => setF({ ...f, current_medicines: e.target.value })} placeholder="Names and doses, including home remedies" />
-      <label style={lab}>Allergies (medicines or foods)</label>
+      <label style={lab}>{t('Allergies (medicines or foods)')}</label>
       <input style={inp} value={f.allergies} onChange={e => setF({ ...f, allergies: e.target.value })} placeholder="e.g. Penicillin, sulfa. Write 'none' if none" />
-      <label style={lab}>Anything else for the doctor?</label>
+      <label style={lab}>{t('Anything else for the doctor?')}</label>
       <textarea rows={2} style={{ ...inp, resize: 'vertical' }} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} />
       {err && <div style={{ color: 'var(--error)', fontSize: 13, marginTop: 8 }}>{err}</div>}
       <button disabled={saving || !f.chief_complaint.trim()} onClick={save} style={{ marginTop: 14, width: '100%', padding: 12, borderRadius: 12, border: 'none', background: !f.chief_complaint.trim() ? 'var(--border)' : 'var(--primary)', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
-        {saving ? 'Saving…' : 'Send to doctor'}
+        {saving ? 'Saving…' : t('Send to doctor')}
       </button>
     </div>
   );
 }
 
 const arr = (v: any): string[] => Array.isArray(v) ? v : typeof v === 'string' ? (() => { try { const j = JSON.parse(v); return Array.isArray(j) ? j : [v]; } catch { return v ? [v] : []; } })() : [];
+
+function PatientReadings({ patientId }: { patientId: string }) {
+  const { data } = useQuery({ queryKey: ['pt-readings', patientId], queryFn: async () => (await api.get(`/tracker/patients/${patientId}/readings`)).data.data, retry: false });
+  if (!data || !Object.keys(data.latest || {}).length) return null;
+  return <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 800, color: '#0F1F4B', margin: '4px 0 8px' }}>Home readings (6 months)</div><ReadingsPanel data={data} compact /></div>;
+}
 
 function AssessmentView({ a, ctx }: { a: any; ctx: any }) {
   if (!a) return <div style={box}>The patient hasn't filled the pre-consultation form.</div>;
@@ -244,6 +253,7 @@ export default function CareSheet({ appointmentId, onClose, onPrescribe, initial
           {ctx && tab === 'form' && (canEditForm ? <AssessmentForm id={appointmentId} ctx={ctx} onSaved={refresh} /> : <AssessmentView a={ctx.assessment} ctx={ctx} />)}
           {ctx && tab === 'summary' && (<>
             <AssessmentView a={ctx.assessment} ctx={ctx} />
+            {ctx.appointment.patient_id && <PatientReadings patientId={ctx.appointment.patient_id} />}
             {onPrescribe && ['confirmed', 'ongoing', 'completed'].includes(ctx.appointment.status) && (
               <button onClick={() => { onPrescribe(appointmentId, ctx.appointment.patient_name); onClose(); }} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: '#7C3AED', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>💊 Write prescription</button>
             )}

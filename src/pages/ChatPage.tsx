@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../store';
-import { TokenStorage, api } from '../api';
+import { TokenStorage, api, socketAuth } from '../api';
 
 const SOCKET_URL = 'https://doctors.deemona.com';
 
@@ -41,7 +41,7 @@ export default function ChatPage({ appointmentId, doctorName, onClose }: {
     if (!token) return;
 
     const s = io(SOCKET_URL, {
-      auth: { token },
+      auth: socketAuth(),
       path: '/api/socket.io', transports: ['polling'],
     });
 

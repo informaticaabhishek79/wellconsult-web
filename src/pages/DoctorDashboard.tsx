@@ -39,7 +39,7 @@ export default function DoctorDashboard({ onNav }: { onNav: (path: string) => vo
     { Icon:Calendar, color:'#2563EB', label:'Appointments', sub:'View & manage', path:'/appointments' },
     { Icon:Users, color:'#7C3AED', label:'Patients', sub:'Patient records', path:'/patients' },
     { Icon:UserCog, color:'#0A7B6C', label:'Profile', sub:'Update details', path:'/profile' },
-    { Icon:Clock, color:'#EA580C', label:'Availability', sub:'Set your schedule', path:'/profile' },
+    { Icon:Clock, color:'#EA580C', label:'Availability', sub:'Set your schedule', path:'/schedule' },
   ];
 
   return (

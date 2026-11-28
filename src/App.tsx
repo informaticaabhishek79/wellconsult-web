@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from './store';
-import { api } from './api';
+import { api, socketAuth } from './api';
 import AuthPage from './pages/AuthPage';
 import PatientHome from './pages/PatientHome';
 import DoctorSearch from './pages/DoctorSearch';
@@ -17,6 +17,11 @@ import WritePrescriptionPage from './pages/WritePrescriptionPage';
 import MedicinesPage from './pages/MedicinesPage';
 import TimelinePage from './pages/TimelinePage';
 import CareSheet from './components/CareSheet';
+import HealthTrackerPage from './pages/HealthTrackerPage';
+import FamilyPage from './pages/FamilyPage';
+import DoctorSchedulePage from './pages/DoctorSchedulePage';
+import HelpPage from './pages/HelpPage';
+import { ActAs } from './api';
 import SymptomSearch from './pages/SymptomSearch';
 import ChatPage from './pages/ChatPage';
 import VideoCallPage from './pages/VideoCallPage';
@@ -57,12 +62,14 @@ function AppContent() {
     if (!token) return;
     import('socket.io-client').then(({ io }) => {
       const s = io('https://doctors.deemona.com', {
-        auth: { token }, path: '/api/socket.io', transports: ['polling'],
+        auth: socketAuth(), path: '/api/socket.io', transports: ['polling'],
       });
       s.on('connect', () => console.log('[Presence] Socket connected, role:', user.role));
       s.on('connect_error', (err: any) => console.log('[Presence] Socket error:', err.message));
       // Doctor: listen for incoming instant consultation requests
       s.on('assessment_red_flag', (d: any) => setRedFlag(d));
+    s.on('patient_waiting', (d: any) => setWaitingPts(w => [...w.filter(x => x.appointmentId !== d.appointmentId), d]));
+    s.on('patient_left_waiting', (d: any) => setWaitingPts(w => w.filter(x => x.appointmentId !== d.appointmentId)));
     s.on('instant_consult_incoming', (data: { appointmentId: string; patientName: string; consultType?: string; escalated?: boolean }) => {
         console.log('[Presence] Incoming instant request:', data);
         setIncomingRequest(data);
@@ -150,6 +157,7 @@ function AppContent() {
   const [videoCall, setVideoCall] = useState<{id:string;doctorName?:string;patientName?:string} | null>(null);
   const [writePrescription, setWritePrescription] = useState<{appointmentId:string;patientName?:string} | null>(null);
   const [careSheet, setCareSheet] = useState<{ id: string; tab?: string } | null>(null);
+  const [waitingPts, setWaitingPts] = useState<{ appointmentId: string; patientName: string }[]>([]);
   const [redFlag, setRedFlag] = useState<{ appointmentId: string; patientName?: string; flags: string[] } | null>(null);
   const [legalSlug, setLegalSlug] = useState<string | null>(null); // legal routing v2
   const [viewingDoctorId, setViewingDoctorId] = useState<string | null>(null);
@@ -254,6 +262,8 @@ function AppContent() {
         case '/questions':    return <DoctorQuestionsPage />;
       case '/verification':  return <DoctorVerificationPage />;
       case '/earnings':      return <div className="page-bg" style={{ padding:'28px 0' }}><DoctorEarningsDashboard /></div>;
+      case '/schedule':      return <DoctorSchedulePage />;
+      case '/help':          return <HelpPage />;
       case '/prescriptions': return <PrescriptionsPage />;
       case '/records':       return <MedicalRecordsPage />;
       case '/history':       return <MedicalHistoryPage />;
@@ -278,6 +288,9 @@ function AppContent() {
       case '/ask':          return <AskDoctorPage onNav={onNav} />;
       case '/prescriptions': return <PrescriptionsPage />;
       case '/medicines':     return <MedicinesPage />;
+      case '/tracker':       return <HealthTrackerPage />;
+      case '/family':        return <FamilyPage />;
+      case '/help':          return <HelpPage />;
       case '/timeline':      return <TimelinePage onOpenAppointment={id => setCareSheet({ id })} />;
       case '/records':       return <MedicalRecordsPage />;
       case '/history':       return <MedicalHistoryPage />;
@@ -310,6 +323,23 @@ function AppContent() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {user?.role === 'patient' && ActAs.get() && (
+        <div style={{ position:'fixed', top:0, left:0, right:0, zIndex:9990, background:'#F59E0B', color:'#fff', textAlign:'center', fontSize:13.5, fontWeight:700, padding:'5px 10px' }}>
+          Acting for {ActAs.get()!.name}: bookings, records and medicines are theirs.{' '}
+          <button onClick={() => { ActAs.set(null); window.location.reload(); }} style={{ marginLeft:8, padding:'2px 10px', borderRadius:999, border:'1px solid #fff', background:'transparent', color:'#fff', fontWeight:700, cursor:'pointer' }}>Switch back to me</button>
+        </div>
+      )}
+      {user?.role === 'doctor' && waitingPts.length > 0 && !videoCall && (
+        <div style={{ position:'fixed', bottom:16, right:16, zIndex:9997, display:'flex', flexDirection:'column', gap:8 }}>
+          {waitingPts.map(w => (
+            <div key={w.appointmentId} style={{ background:'#0F1F4B', color:'#fff', borderRadius:14, padding:'12px 14px', boxShadow:'0 15px 35px rgba(0,0,0,.25)', display:'flex', alignItems:'center', gap:10 }}>
+              <span style={{ width:9, height:9, borderRadius:'50%', background:'#4ADE80', boxShadow:'0 0 0 4px rgba(74,222,128,.3)' }} />
+              <span style={{ fontSize:13.5 }}><b>{w.patientName}</b> is in the video waiting room</span>
+              <button onClick={() => setVideoCall({ id: w.appointmentId, patientName: w.patientName })} style={{ padding:'7px 12px', borderRadius:9, border:'none', background:'#16A34A', color:'#fff', fontWeight:700, cursor:'pointer' }}>Join</button>
+            </div>
+          ))}
         </div>
       )}
       {careSheet && <CareSheet appointmentId={careSheet.id} initialTab={careSheet.tab} onClose={() => setCareSheet(null)}

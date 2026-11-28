@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '../i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pill, Plus, Check, X, Clock, AlertTriangle } from 'lucide-react';
 import { api } from '../api';
@@ -9,6 +10,7 @@ const fmtTime = (t: string) => { const [h, m] = t.split(':').map(Number); return
 const fmtDate = (d?: string | null) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
 
 export default function MedicinesPage() {
+  const t = useT();
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['medicines'], queryFn: async () => (await api.get('/clinical/me/medicines')).data.data, refetchInterval: 60000 });
   const [adding, setAdding] = useState(false);
@@ -47,10 +49,10 @@ export default function MedicinesPage() {
       <div style={{ maxWidth: 920, margin: '0 auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
           <div style={{ flex: 1 }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, color: '#0F1F4B', margin: 0 }}>Medicines</h1>
-            <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Doses from your prescriptions, with reminders on your phone.</div>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, color: '#0F1F4B', margin: 0 }}>{t('Medicines')}</h1>
+            <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{t('Doses from your prescriptions, with reminders on your phone.')}</div>
           </div>
-          <button onClick={() => { setAdding(!adding); setWarn([]); }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', borderRadius: 12, border: 'none', background: 'var(--primary)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}><Plus size={16} /> Add a medicine</button>
+          <button onClick={() => { setAdding(!adding); setWarn([]); }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', borderRadius: 12, border: 'none', background: 'var(--primary)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}><Plus size={16} /> {t('Add a medicine')}</button>
         </div>
 
         {data?.allergies?.length > 0 && <div style={{ marginBottom: 14, padding: '9px 14px', borderRadius: 12, background: '#FEF2F2', color: '#991B1B', fontSize: 13.5 }}>⚠ Your recorded allergies: <b>{data.allergies.join(', ')}</b>. Always tell a new doctor or chemist.</div>}
@@ -81,9 +83,9 @@ export default function MedicinesPage() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 16 }} className="med-grid">
           <div style={card}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 800, color: '#0F1F4B', marginBottom: 12 }}><Clock size={18} /> Today</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 800, color: '#0F1F4B', marginBottom: 12 }}><Clock size={18} /> {t('Today')}</div>
             {isLoading && <div style={{ color: 'var(--text-muted)' }}>Loading…</div>}
-            {!isLoading && !today.length && <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>No doses scheduled today.</div>}
+            {!isLoading && !today.length && <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>{t('No doses scheduled today.')}</div>}
             {today.map((d: any) => {
               const done = d.status === 'taken' || d.status === 'skipped';
               return (
@@ -93,10 +95,10 @@ export default function MedicinesPage() {
                     <div style={{ fontSize: 14.5, fontWeight: 700, color: '#0F1F4B', textDecoration: d.status === 'skipped' ? 'line-through' : 'none' }}>{d.medicine_name}</div>
                     {d.dosage && <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{d.dosage}</div>}
                   </div>
-                  {d.status === 'taken' ? <span style={{ color: '#16A34A', fontWeight: 700, fontSize: 13 }}>✓ Taken</span>
-                    : d.status === 'skipped' ? <span style={{ color: '#64748B', fontWeight: 700, fontSize: 13 }}>Skipped</span>
+                  {d.status === 'taken' ? <span style={{ color: '#16A34A', fontWeight: 700, fontSize: 13 }}>✓ {t('Taken')}</span>
+                    : d.status === 'skipped' ? <span style={{ color: '#64748B', fontWeight: 700, fontSize: 13 }}>{t('Skipped')}</span>
                     : <div style={{ display: 'flex', gap: 6 }}>
-                        <button onClick={() => mark(d, 'taken')} title="Taken" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '7px 12px', borderRadius: 10, border: 'none', background: d.status === 'due' ? '#16A34A' : '#DCFCE7', color: d.status === 'due' ? '#fff' : '#166534', fontWeight: 700, fontSize: 12.5, cursor: 'pointer' }}><Check size={14} /> Taken</button>
+                        <button onClick={() => mark(d, 'taken')} title="Taken" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '7px 12px', borderRadius: 10, border: 'none', background: d.status === 'due' ? '#16A34A' : '#DCFCE7', color: d.status === 'due' ? '#fff' : '#166534', fontWeight: 700, fontSize: 12.5, cursor: 'pointer' }}><Check size={14} /> {t('Taken')}</button>
                         <button onClick={() => mark(d, 'skipped')} title="Skip" style={{ padding: '7px 9px', borderRadius: 10, border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' }}><X size={14} /></button>
                       </div>}
                 </div>
@@ -104,7 +106,7 @@ export default function MedicinesPage() {
             })}
           </div>
           <div style={card}>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#0F1F4B', marginBottom: 8 }}>Last 7 days</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#0F1F4B', marginBottom: 8 }}>{t('Last 7 days')}</div>
             <div style={{ fontSize: 38, fontWeight: 800, color: pct == null ? '#94A3B8' : pct >= 80 ? '#16A34A' : '#B45309', fontFamily: 'var(--font-display)' }}>{pct == null ? '—' : `${pct}%`}</div>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{adh?.total ? `${adh.taken} of ${adh.total} reminded doses marked taken` : 'Mark doses as taken to see how you\'re doing.'}</div>
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 12, lineHeight: 1.5 }}>Reminders arrive as notifications in the Deemona Doctors app. On the website, check this page.</div>
@@ -112,7 +114,7 @@ export default function MedicinesPage() {
         </div>
 
         <div style={{ ...card, marginTop: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 800, color: '#0F1F4B', marginBottom: 10 }}><Pill size={18} /> Current medicines</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 800, color: '#0F1F4B', marginBottom: 10 }}><Pill size={18} /> {t('Current medicines')}</div>
           {!running.length && <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>None right now.</div>}
           {running.map((m: any) => (
             <div key={m.id} style={{ padding: '12px 0', borderBottom: '1px solid #F1F5F9' }}>
@@ -125,9 +127,9 @@ export default function MedicinesPage() {
                   </div>
                   {m.instructions && <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{m.instructions}</div>}
                 </div>
-                <button onClick={() => { setEditing(m.id); setTimes(m.times || []); }} style={{ padding: '6px 12px', borderRadius: 9, border: '1px solid var(--border)', background: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}>Change times</button>
+                <button onClick={() => { setEditing(m.id); setTimes(m.times || []); }} style={{ padding: '6px 12px', borderRadius: 9, border: '1px solid var(--border)', background: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}>{t('Change times')}</button>
                 <button onClick={() => { if (window.confirm(m.source === 'prescription' ? `Stop reminders for ${m.medicine_name}? Ask your doctor before stopping a prescribed medicine early.` : `Remove ${m.medicine_name}?`)) patch(m.id, { active: false }); }}
-                  style={{ padding: '6px 12px', borderRadius: 9, border: '1px solid #FCA5A5', background: '#fff', color: '#B91C1C', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}>Stop</button>
+                  style={{ padding: '6px 12px', borderRadius: 9, border: '1px solid #FCA5A5', background: '#fff', color: '#B91C1C', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}>{t('Stop')}</button>
               </div>
               {editing === m.id && (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>

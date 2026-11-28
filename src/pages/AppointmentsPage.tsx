@@ -1,4 +1,5 @@
 import EmergencyNotice from '../components/EmergencyNotice';
+import { useT } from '../i18n';
 import { payForAppointment, rupees, REFUND_LABEL } from '../utils/checkout';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +24,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
   onVideo?: (id: string, doctorName?: string) => void;
 }) {
   const [tab, setTab] = useState<'upcoming'|'past'>('upcoming');
+  const t = useT();
   const [reviewing, setReviewing] = useState<any>(null);
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
@@ -121,7 +123,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
 
       <div className="page-bg"><div style={{ maxWidth: 860, margin: '0 auto', padding: '32px 28px 48px' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:24 }}>
-          <h1 style={{ fontFamily:'var(--font-display)', fontSize:34, fontWeight:800, color:'#0F1F4B', letterSpacing:'-0.02em' }}>My Appointments</h1>
+          <h1 style={{ fontFamily:'var(--font-display)', fontSize:34, fontWeight:800, color:'#0F1F4B', letterSpacing:'-0.02em' }}>{t('My Appointments')}</h1>
           <button onClick={onBook} style={{ padding:'12px 20px', borderRadius:14, background:'linear-gradient(135deg,#0A7B6C,#12A58F)', color:'#fff', border:'none', fontSize:14, fontWeight:700, cursor:'pointer', boxShadow:'0 10px 22px rgba(10,123,108,.3)' }}>
             + Book appointment
           </button>
@@ -130,14 +132,14 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
         <EmergencyNotice onNav={onNav} compact />
 
         <div style={{ display:'inline-flex', gap:6, padding:5, borderRadius:16, background:'#fff', border:'1px solid #E6ECF5', marginBottom:20 }}>
-          {(['upcoming','past'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{
+          {(['upcoming','past'] as const).map(tb => (
+            <button key={tb} onClick={() => setTab(tb)} style={{
               padding:'9px 20px', border:'none', borderRadius:12,
-              background: tab===t ? 'var(--primary-light)' : 'transparent',
-              fontSize:14, fontWeight: tab===t ? 700 : 500,
-              color: tab===t ? 'var(--primary)' : 'var(--text-secondary)', cursor:'pointer',
+              background: tab===tb ? 'var(--primary-light)' : 'transparent',
+              fontSize:14, fontWeight: tab===tb ? 700 : 500,
+              color: tab===tb ? 'var(--primary)' : 'var(--text-secondary)', cursor:'pointer',
             }}>
-              {t === 'upcoming' ? `Upcoming (${upcoming.length})` : `Past (${past.length})`}
+              {tb === 'upcoming' ? `${t('Upcoming')} (${upcoming.length})` : `${t('Past')} (${past.length})`}
             </button>
           ))}
         </div>
@@ -185,7 +187,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
                           </div>
                         </div>
                         <div style={{ padding:'3px 10px', borderRadius:'var(--r-full)', background:ss.bg, color:ss.color, fontSize:11, fontWeight:700, textTransform:'capitalize', whiteSpace:'nowrap' }}>
-                          {STATUS_LABEL[item.status] || item.status}
+                          {t(STATUS_LABEL[item.status] || item.status)}
                         </div>
                       </div>
 
@@ -210,7 +212,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
                       {isUpcoming && onCare && (
                         <div onClick={() => onCare(item.id, 'form')} style={{ cursor:'pointer', marginBottom:10, padding:'9px 12px', borderRadius:12, fontSize:13,
                           background: item.has_assessment ? '#F0FDF4' : '#FFFBEB', border:`1px solid ${item.has_assessment ? '#BBF7D0' : '#FDE68A'}`, color: item.has_assessment ? '#166534' : '#92400E' }}>
-                          {item.has_assessment ? '✓ Pre-consultation form sent to the doctor · tap to update' : '📝 Fill the 2-minute pre-consultation form so your doctor is prepared →'}
+                          {item.has_assessment ? '✓ ' + t('Pre-consultation form sent to the doctor · tap to update') : '📝 ' + t('Fill the 2-minute pre-consultation form so your doctor is prepared →')}
                         </div>
                       )}
 
@@ -223,22 +225,22 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
                           )}
                           {(item.status==='confirmed'||item.status==='booked') && onChat && (
                             <button onClick={() => onChat(item.id, item.doctor_name)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', background:'#2563EB', color:'#fff', border:'none', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                              💬 Chat
+                              💬 {t('Chat')}
                             </button>
                           )}
                           {item.status==='confirmed' && onVideo && (
                             <button onClick={() => onVideo(item.id, item.doctor_name)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', background:'#7C3AED', color:'#fff', border:'none', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                              📹 Join video
+                              📹 {t('Join video')}
                             </button>
                           )}
                           {canReschedule && (
                             <button onClick={() => handleReschedule(item)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                              📅 Reschedule
+                              📅 {t('Reschedule')}
                             </button>
                           )}
                           {canCancel && (
                             <button onClick={() => handleCancel(item)} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'1.5px solid #DC2626', background:'#FEF2F2', color:'#DC2626', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                              ✕ Cancel
+                              ✕ {t('Cancel')}
                             </button>
                           )}
                         </div>
@@ -248,16 +250,16 @@ export default function AppointmentsPage({ onBook, onChat, onVideo, onNav, onCar
                         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                           {onCare && item.status!=='cancelled' && (
                             <button onClick={() => onCare(item.id, item.has_care_plan ? 'plan' : 'rx')} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'none', background: item.has_care_plan ? '#0A7B6C' : 'var(--bg)', color: item.has_care_plan ? '#fff' : 'var(--text-secondary)', fontSize:12, fontWeight:700, cursor:'pointer' }}>
-                              {item.has_care_plan ? '❤ Care plan' : '📄 Details'}
+                              {item.has_care_plan ? '❤ ' + t('Care plan') : '📄 ' + t('Details')}
                             </button>
                           )}
                           {item.status==='completed' && (
                             <>
                               <button onClick={onBook} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'1.5px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                                🔄 Book again
+                                🔄 {t('Book again')}
                               </button>
                               <button onClick={() => { setReviewing(item); setRating(0); setReviewText(''); }} style={{ padding:'6px 14px', borderRadius:'var(--r-md)', border:'1.5px solid #F59E0B', background:'#FFFBEB', color:'#92400E', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                                ★ Rate consultation
+                                ★ {t('Rate consultation')}
                               </button>
                             </>
                           )}

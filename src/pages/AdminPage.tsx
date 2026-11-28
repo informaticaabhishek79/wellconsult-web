@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { LayoutDashboard, ShieldCheck, Percent, Stethoscope, Users, FileText, Wallet } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Percent, Stethoscope, Users, FileText, Wallet, LifeBuoy } from 'lucide-react';
 import LegalPagesAdmin from './LegalPagesAdmin';
 import DoctorManagementAdmin from './DoctorManagementAdmin';
 import AgentManagementAdmin from './AgentManagementAdmin';
@@ -8,9 +8,10 @@ import LegalPage from './LegalPage';
 import AdminReview from './AdminReview';
 import AdminCommission from './AdminCommission';
 import AdminPayments from './AdminPayments';
+import AdminComplaints from './AdminComplaints';
 import { api } from '../api';
 
-type Tab = 'overview' | 'verify' | 'commission' | 'payments' | 'doctors' | 'agents' | 'legal';
+type Tab = 'overview' | 'verify' | 'commission' | 'payments' | 'complaints' | 'doctors' | 'agents' | 'legal';
 
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('overview');
@@ -27,6 +28,7 @@ export default function AdminPage() {
     { id: 'verify', label: 'Verify doctors', Icon: ShieldCheck, count: o?.awaiting_review },
     { id: 'commission', label: 'Commission', Icon: Percent },
     { id: 'payments', label: 'Payments', Icon: Wallet },
+    { id: 'complaints', label: 'Complaints', Icon: LifeBuoy },
     { id: 'doctors', label: 'Manage doctors', Icon: Stethoscope },
     { id: 'agents', label: 'Agents', Icon: Users },
     { id: 'legal', label: 'Legal pages', Icon: FileText },
@@ -76,6 +78,7 @@ export default function AdminPage() {
         {tab === 'verify' && <AdminReview />}
         {tab === 'commission' && <AdminCommission />}
         {tab === 'payments' && <AdminPayments />}
+        {tab === 'complaints' && <AdminComplaints />}
         {tab === 'doctors' && <DoctorManagementAdmin />}
         {tab === 'agents' && <AgentManagementAdmin />}
         {tab === 'legal' && (adminLegalSlug ? <LegalPage slug={adminLegalSlug} onBack={() => setAdminLegalSlug(null)} /> : <LegalPagesAdmin onView={(slug) => setAdminLegalSlug(slug)} />)}

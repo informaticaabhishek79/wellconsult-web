@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../store';
-import { api } from '../api';
+import { api, socketAuth } from '../api';
 import { io } from 'socket.io-client';
 import { TokenStorage } from '../api';
 import { payWithRazorpay, rupees } from '../utils/checkout';
@@ -33,7 +33,7 @@ export default function OnlineDoctors({ onBook, onChat, onVideo }: { onBook: (do
   useEffect(() => {
     const token = TokenStorage.get('access_token');
     const s = io('https://doctors.deemona.com', {
-      auth: { token }, path: '/api/socket.io', transports: ['polling'],
+      auth: socketAuth(), path: '/api/socket.io', transports: ['polling'],
     });
     setSocket(s);
 
