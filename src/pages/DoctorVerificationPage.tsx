@@ -62,18 +62,39 @@ export default function DoctorVerificationPage() {
   const ss = STATUS_STYLE[profileStatus] || STATUS_STYLE.pending;
 
   return (
-    <div style={{ maxWidth: 700, margin: '0 auto', padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
-          Verification & Documents
-        </h1>
+    <div className="dv-page" style={{ maxWidth: 1120, margin: '0 auto', padding: '30px 24px 56px', fontFamily: 'var(--font-body)' }}>
+      <style>{`
+        .dv-page{color:#18234A}
+        .dv-hero{display:grid;grid-template-columns:1.15fr .85fr;min-height:245px;overflow:hidden;border-radius:28px;background:radial-gradient(circle at 15% 0%,rgba(128,101,255,.42),transparent 35%),linear-gradient(120deg,#111A39,#263A78);box-shadow:0 22px 55px rgba(24,35,74,.16);margin-bottom:26px}
+        .dv-hero-copy{padding:34px 38px;color:#fff;display:flex;flex-direction:column;justify-content:center}
+        .dv-hero-copy h1{font-size:clamp(27px,3vw,38px);letter-spacing:-.04em;line-height:1.12;margin:0 0 10px;font-weight:850}
+        .dv-hero-copy p{color:#DCE2FA;font-size:14px;line-height:1.65;margin:0;max-width:500px}
+        .dv-hero-photo{min-height:245px;position:relative;background:linear-gradient(140deg,#3B3B83,#7657F6)}
+        .dv-hero-photo img{width:100%;height:100%;object-fit:cover;object-position:center 35%;display:block}
+        .dv-hero-photo:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1A2854 0%,rgba(26,40,84,.12) 55%,rgba(26,40,84,.04))}
+        .dv-panel{background:#fff;border:1px solid #E7EAF4;border-radius:22px;box-shadow:0 8px 28px rgba(24,35,74,.055)}
+        .dv-doc{transition:transform .18s ease,box-shadow .18s ease}
+        .dv-doc:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(24,35,74,.09)}
+        .dv-upload{border-radius:12px!important;background:linear-gradient(115deg,#7657F6,#315BEA)!important;color:#fff!important;border:0!important;padding:10px 16px!important}
+        @media(max-width:720px){.dv-hero{grid-template-columns:1fr}.dv-hero-photo{min-height:160px;max-height:180px;order:-1}.dv-hero-photo:after{background:linear-gradient(0deg,#1A2854 0%,rgba(26,40,84,.02) 75%)}.dv-hero-copy{padding:24px}.dv-doc{flex-wrap:wrap;padding:16px!important;gap:12px!important}.dv-doc>div:nth-child(2){flex:1 1 calc(100% - 60px)!important;min-width:0}.dv-doc>label{width:100%}.dv-doc .dv-upload{text-align:center}}
+      `}</style>
+      <section className="dv-hero">
+        <div className="dv-hero-copy">
+          <div style={{fontSize:11,fontWeight:800,letterSpacing:'.15em',textTransform:'uppercase',color:'#BDB2FF',marginBottom:12}}>Deemona Doctors · Practitioner onboarding</div>
+          <h1>Build trust before your first consultation.</h1>
+          <p>Submit your professional credentials securely. Our verification team reviews the documents before your profile becomes visible to patients.</p>
+        </div>
+        <div className="dv-hero-photo"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=85" alt="Healthcare professional reviewing medical documents" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /></div>
+      </section>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 23, fontWeight: 800, color: '#18234A', marginBottom: 4 }}>Verification checklist</h2>
         <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
           Upload your credentials to get verified and appear in patient search
         </p>
       </div>
 
       {/* Status banner */}
-      <div style={{ padding: '14px 18px', borderRadius: 'var(--r-lg)', background: ss.bg, border: `1px solid ${ss.color}30`, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="dv-panel" style={{ padding: '18px 20px', borderRadius: 20, background: ss.bg, border: `1px solid ${ss.color}30`, marginBottom: 22, display: 'flex', alignItems: 'center', gap: 14 }}>
         <div style={{ width: 36, height: 36, borderRadius: '50%', background: `${ss.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
           {profileStatus === 'verified' ? '✅' : profileStatus === 'rejected' ? '❌' : profileStatus === 'under_review' ? '🔍' : '⏳'}
         </div>
@@ -98,7 +119,7 @@ export default function DoctorVerificationPage() {
           const isDone = uploaded[doc.type] || !!status;
 
           return (
-            <div key={doc.type} style={{ background: '#fff', borderRadius: 'var(--r-lg)', border: `1px solid ${isDone ? 'var(--primary)' : 'var(--border)'}`, padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div key={doc.type} className="dv-panel dv-doc" style={{ background: '#fff', borderRadius: 20, border: `1px solid ${isDone ? '#B9E7D5' : '#E7EAF4'}`, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
               <div style={{ width: 44, height: 44, borderRadius: 'var(--r-md)', background: isDone ? 'var(--primary-light)' : 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
                 {doc.icon}
               </div>
@@ -117,7 +138,7 @@ export default function DoctorVerificationPage() {
               <label style={{ cursor: isUploading ? 'not-allowed' : 'pointer', flexShrink: 0 }}>
                 <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" style={{ display: 'none' }} disabled={isUploading}
                   onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(doc.type, f); e.target.value = ''; }}/>
-                <div style={{ padding: '7px 16px', borderRadius: 'var(--r-md)', border: `1.5px solid ${isDone ? 'var(--primary)' : 'var(--border)'}`, background: isDone ? 'var(--primary-light)' : '#fff', color: isDone ? 'var(--primary)' : 'var(--text-secondary)', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                <div className="dv-upload" style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
                   {isUploading ? '⏳ Uploading...' : isDone ? '✓ Re-upload' : '📤 Upload'}
                 </div>
               </label>
@@ -127,7 +148,7 @@ export default function DoctorVerificationPage() {
       </div>
 
       {/* Security note */}
-      <div style={{ marginTop: 20, padding: '12px 16px', borderRadius: 'var(--r-md)', background: 'var(--bg)', border: '1px solid var(--border)', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+      <div className="dv-panel" style={{ marginTop: 20, padding: '16px 18px', borderRadius: 18, background: '#F2F3FA', border: '1px solid #E5E7F2', fontSize: 12.5, color: '#5D6685', lineHeight: 1.7 }}>
         🔒 <strong>Privacy & Security:</strong> Your documents are encrypted and stored securely on Cloudflare R2. Only Deemona Doctors admins can access them for verification. Documents are never shared with patients.
       </div>
     </div>
@@ -153,7 +174,7 @@ function CommissionCard() {
   };
 
   return (
-    <div style={{ background:'#fff', borderRadius:'var(--r-lg)', border:`1px solid ${accepted ? 'var(--primary)' : '#FCD34D'}`, padding:'16px 18px', marginBottom:20 }}>
+    <div className="dv-panel" style={{ background:'#fff', borderRadius:22, border:`1px solid ${accepted ? '#B9E7D5' : '#E8D9A5'}`, padding:'20px 22px', marginBottom:22 }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
         <div>
           <div style={{ fontSize:14, fontWeight:700, color:'var(--text-primary)' }}>Platform commission: {c.offered_pct}%</div>
@@ -173,7 +194,7 @@ function CommissionCard() {
             I agree that Deemona Doctors keeps {c.offered_pct}% of each consultation fee.
           </label>
           <div style={{ display:'flex', gap:8 }}>
-            <button disabled={busy || !agreed} onClick={() => respond(true)} style={{ padding:'8px 16px', borderRadius:'var(--r-md)', border:'none', background: agreed ? 'var(--primary)' : 'var(--border)', color:'#fff', fontSize:13, fontWeight:700, cursor: agreed ? 'pointer' : 'not-allowed' }}>Accept commission</button>
+            <button disabled={busy || !agreed} onClick={() => respond(true)} style={{ padding:'8px 16px', border:'none', background: agreed ? 'linear-gradient(115deg,#7657F6,#315BEA)' : 'var(--border)', color:'#fff', fontSize:13, fontWeight:700, cursor: agreed ? 'pointer' : 'not-allowed', borderRadius:12 }}>Accept commission</button>
             {c.commission_status !== 'declined' && <button disabled={busy} onClick={() => respond(false)} style={{ padding:'8px 14px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', background:'#fff', color:'#B91C1C', fontSize:13, cursor:'pointer' }}>Decline</button>}
           </div>
         </div>

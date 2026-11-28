@@ -40,39 +40,66 @@ export default function FamilyPage() {
   const actFor = (m: any) => { ActAs.set(m ? { id: m.user_id, name: m.full_name } : null); window.location.reload(); };
 
   return (
-    <div className="page-bg" style={{ padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
-      <div style={{ maxWidth: 820, margin: '0 auto' }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, color: '#0F1F4B', margin: 0 }}>{t('Family members')}</h1>
+    <div className="page-bg family-page" style={{ padding: '30px 24px 56px', fontFamily: 'var(--font-body)' }}>
+      <style>{`
+        .family-page{color:#18234A;background:#F7F8FC}
+        .family-shell{max-width:1120px;margin:0 auto}
+        .family-hero{display:grid;grid-template-columns:1.1fr .9fr;min-height:250px;overflow:hidden;border-radius:28px;background:radial-gradient(circle at 12% 0%,rgba(128,101,255,.42),transparent 34%),linear-gradient(120deg,#111A39,#273A78);box-shadow:0 22px 55px rgba(24,35,74,.15);margin-bottom:26px}
+        .family-hero-copy{padding:34px 38px;display:flex;flex-direction:column;justify-content:center;color:#fff}
+        .family-hero-copy h1{font-size:clamp(28px,3.3vw,40px);line-height:1.1;letter-spacing:-.04em;margin:0 0 12px;font-weight:850}
+        .family-hero-copy p{font-size:14px;line-height:1.7;color:#DCE2FA;max-width:520px;margin:0}
+        .family-hero-photo{position:relative;min-height:250px;background:linear-gradient(140deg,#3B3B83,#7657F6)}
+        .family-hero-photo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+        .family-hero-photo:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1A2854 0%,rgba(26,40,84,.12) 55%,rgba(26,40,84,.02))}
+        .family-card{background:#fff!important;border:1px solid #E7EAF4!important;border-radius:21px!important;box-shadow:0 8px 26px rgba(24,35,74,.055)!important}
+        .family-member{transition:transform .18s ease,box-shadow .18s ease}
+        .family-member:hover{transform:translateY(-2px);box-shadow:0 15px 32px rgba(24,35,74,.09)!important}
+        .family-primary{background:linear-gradient(115deg,#7657F6,#315BEA)!important;border:0!important;color:#fff!important;border-radius:12px!important}
+        .family-secondary{border-radius:12px!important}
+        .family-page input:not([type=checkbox]),.family-page select{min-height:42px;border:1px solid #DDE2F0!important;border-radius:11px!important;background:#fff}
+        .family-page input:focus,.family-page select:focus{outline:2px solid rgba(118,87,246,.18);border-color:#927FFF!important}
+        @media(max-width:720px){.family-hero{grid-template-columns:1fr}.family-hero-photo{min-height:160px;max-height:180px;order:-1}.family-hero-photo:after{background:linear-gradient(0deg,#1A2854 0%,rgba(26,40,84,.02) 75%)}.family-hero-copy{padding:24px}}
+      `}</style>
+      <div className="family-shell">
+        <section className="family-hero">
+          <div className="family-hero-copy">
+            <div style={{fontSize:11,fontWeight:800,letterSpacing:'.15em',textTransform:'uppercase',color:'#BDB2FF',marginBottom:12}}>Deemona Doctors · Family care</div>
+            <h1>One place to care for everyone you love.</h1>
+            <p>Manage family profiles, book consultations on their behalf and keep health records connected—with consent and control at every step.</p>
+          </div>
+          <div className="family-hero-photo"><img src="https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1000&q=85" alt="Family spending time together" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} /></div>
+        </section>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 23, fontWeight: 800, color: '#18234A', margin: '0 0 6px' }}>{t('Family members')}</h2>
         <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 16 }}>Book consultations and keep health records for up to {data?.max_members || 4} family members. Switch who you're acting for from "{t('Booking for')}" in the menu. Your plan's discounts and free consultations are shared.</div>
 
-        {act && <div style={{ ...card, background: '#FFFBEB', borderColor: '#FDE68A', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ flex: 1, fontSize: 14, color: '#92400E' }}>{t('You are acting for')} <b>{act.name}</b>.</div>
-          <button onClick={() => actFor(null)} style={{ padding: '7px 12px', borderRadius: 9, border: '1px solid #F59E0B', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>{t('Switch back to me')}</button>
+        {act && <div className="family-card" style={{ ...card, background: '#F3F0FF', borderColor: '#DCD5FF', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ flex: 1, fontSize: 14, color: '#3F3486' }}>{t('You are acting for')} <b>{act.name}</b>.</div>
+          <button onClick={() => actFor(null)} style={{ padding: '8px 14px', borderRadius: 11, border: '1px solid #B9A9FF', background: '#fff', color: '#5B47D6', fontWeight: 700, cursor: 'pointer' }}>{t('Switch back to me')}</button>
         </div>}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
           {(data?.members || []).map((m: any) => (
-            <div key={m.user_id} style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ width: 42, height: 42, borderRadius: '50%', background: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{m.full_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('')}</div>
+            <div key={m.user_id} className="family-card family-member" style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: 20 }}>
+              <div style={{ width: 46, height: 46, borderRadius: 15, background: 'linear-gradient(135deg,#EDE8FF,#E0E8FF)', color: '#5B47D6', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{m.full_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('')}</div>
               <div style={{ flex: 1, minWidth: 180 }}>
                 <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F1F4B' }}>{m.full_name}</div>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{m.relation} · {m.age} yrs{m.gender ? ` · ${m.gender}` : ''}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}><span style={{ textTransform: 'capitalize' }}>{m.relation}</span> · {m.age} yrs{m.gender ? <> · <span style={{ textTransform: 'capitalize' }}>{m.gender}</span></> : ''}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}><ShieldCheck size={12} style={{ verticalAlign: -2 }} /> {m.consent_type === 'guardian' ? 'Guardian consent' : 'Their consent'} recorded {new Date(m.consent_at).toLocaleDateString('en-IN')}</div>
               </div>
               {m.consent_needed
                 ? <button onClick={() => renew(m)} style={{ padding: '8px 12px', borderRadius: 10, border: 'none', background: '#F59E0B', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Record their consent (now 18+)</button>
                 : act?.id === m.user_id
                   ? <span style={{ fontSize: 13, fontWeight: 700, color: '#92400E' }}>Acting for them now</span>
-                  : <button onClick={() => actFor(m)} style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: 'var(--primary)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{t('Act for')} {m.full_name.split(' ')[0]}</button>}
+                  : <button onClick={() => actFor(m)} className="family-primary" style={{ padding: '9px 15px', fontWeight: 700, cursor: 'pointer' }}>{t('Act for')} {m.full_name.split(' ')[0]}</button>}
               <button onClick={() => remove(m)} style={{ padding: '8px 12px', borderRadius: 10, border: '1px solid #FCA5A5', background: '#fff', color: '#B91C1C', fontWeight: 700, cursor: 'pointer' }}>{t('Remove')}</button>
             </div>
           ))}
-          {data && !data.members.length && <div style={{ ...card, color: 'var(--text-muted)', fontSize: 14 }}>No family members yet.</div>}
+          {data && !data.members.length && <div className="family-card" style={{ ...card, color: 'var(--text-muted)', fontSize: 14 }}>No family members yet.</div>}
         </div>
 
         {(data?.members?.length || 0) < (data?.max_members || 4) && (adding ? (
-          <div style={card}>
-            <div style={{ fontWeight: 800, color: '#0F1F4B', marginBottom: 10 }}>{t('Add family member')}</div>
+          <div className="family-card" style={{ ...card, padding: 24 }}>
+            <div style={{ fontWeight: 800, color: '#18234A', fontSize: 18, marginBottom: 16 }}>{t('Add family member')}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 10 }}>
               <label style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('Full name')}<input style={inp} value={f.full_name} onChange={e => setF({ ...f, full_name: e.target.value })} /></label>
               <label style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('Relation')}<select style={inp} value={f.relation} onChange={e => setF({ ...f, relation: e.target.value })}>{RELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -88,11 +115,11 @@ export default function FamilyPage() {
             {err && <div style={{ color: 'var(--error)', fontSize: 13, marginTop: 8 }}>{err}</div>}
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <button onClick={() => setAdding(false)} style={{ padding: '10px 16px', borderRadius: 10, border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' }}>{t('Cancel')}</button>
-              <button disabled={!f.full_name.trim() || !f.date_of_birth || !f.consent} onClick={add} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: f.full_name.trim() && f.date_of_birth && f.consent ? 'var(--primary)' : 'var(--border)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>{t('Add family member')}</button>
+              <button disabled={!f.full_name.trim() || !f.date_of_birth || !f.consent} onClick={add} style={{ padding: '10px 16px', border: 'none', background: f.full_name.trim() && f.date_of_birth && f.consent ? 'linear-gradient(115deg,#7657F6,#315BEA)' : 'var(--border)', color: '#fff', fontWeight: 800, cursor: f.full_name.trim() && f.date_of_birth && f.consent ? 'pointer' : 'not-allowed', borderRadius: 12 }}>{t('Add family member')}</button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setAdding(true)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 18px', borderRadius: 12, border: '1.5px dashed var(--primary)', background: '#fff', color: 'var(--primary)', fontWeight: 800, cursor: 'pointer' }}><UserPlus size={17} /> {t('Add family member')}</button>
+          <button onClick={() => setAdding(true)} className="family-primary" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '13px 20px', fontWeight: 800, cursor: 'pointer', boxShadow:'0 10px 24px rgba(93,79,219,.2)' }}><UserPlus size={17} /> {t('Add family member')}</button>
         ))}
       </div>
     </div>
