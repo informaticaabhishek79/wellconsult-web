@@ -1,3 +1,4 @@
+import EmergencyNotice from '../components/EmergencyNotice';
 // v5
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
   const [selDate, setSelDate] = useState(todayStr);
   const [selSlot, setSelSlot] = useState('');
   const [selType, setSelType] = useState('video');
-  const [isEmergency, setIsEmergency] = useState(false);
+  const isEmergency = false; // emergency booking removed: emergencies go to 112 / in-person care
   const [loading, setLoading] = useState(false);
   const [feeData, setFeeData] = useState<any>(null);
   const [showPayment, setShowPayment] = useState(false);
@@ -71,7 +72,6 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
         appt_date:    isEmergency ? todayStr : selDate,
         appt_time:    isEmergency ? now.toTimeString().slice(0,5) : selSlot,
         consult_type: consultType,
-        is_emergency: isEmergency,
       });
       setBooked(true);
     } catch (err: any) {
@@ -124,6 +124,8 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
         </div>
       </div>
 
+      <EmergencyNotice compact />
+
       <div style={{ display:'grid', gridTemplateColumns:'240px 1fr', gap:20, alignItems:'start' }}>
         <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
 
@@ -131,7 +133,7 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
           <div style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:14 }}>
             <div style={{ fontSize:11, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:10 }}>Consultation type</div>
             {consultTypes.map(t => (
-              <button key={t} onClick={() => { setIsEmergency(false); setSelType(t); }} style={{
+              <button key={t} onClick={() => setSelType(t)} style={{
                 width:'100%', padding:'8px 10px', borderRadius:'var(--r-md)',
                 border:`1.5px solid ${!isEmergency && selType===t ? 'var(--primary)' : 'var(--border)'}`,
                 background: !isEmergency && selType===t ? 'var(--primary-light)' : '#fff',
@@ -143,15 +145,6 @@ export default function BookingPage({ doctorId, onBack, onSuccess }: { doctorId:
                 <span>{t==='video'?'📹':t==='phone'?'📞':'🏥'}</span> {t}
               </button>
             ))}
-            <button onClick={() => { setIsEmergency(!isEmergency); setSelSlot(''); }} style={{
-              width:'100%', padding:'8px 10px', borderRadius:'var(--r-md)',
-              border:`1.5px solid ${isEmergency ? 'var(--error)' : '#FECACA'}`,
-              background: isEmergency ? 'var(--error)' : 'var(--error-light)',
-              display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:600,
-              color: isEmergency ? '#fff' : 'var(--error)', cursor:'pointer',
-            }}>
-              <span>⚡</span> Emergency <span style={{ fontSize:11, opacity:0.8, marginLeft:'auto' }}>+50%</span>
-            </button>
           </div>
 
           {/* Mini calendar */}

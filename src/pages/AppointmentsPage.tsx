@@ -1,3 +1,4 @@
+import EmergencyNotice from '../components/EmergencyNotice';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
@@ -11,7 +12,8 @@ const STATUS_STYLE: Record<string, {bg:string;color:string}> = {
   no_show:   {bg:'#F9FAFB',color:'#374151'},
 };
 
-export default function AppointmentsPage({ onBook, onChat, onVideo }: {
+export default function AppointmentsPage({ onBook, onChat, onVideo, onNav }: {
+  onNav?: (path: string, state?: any) => void;
   onBook: () => void;
   onChat?: (id: string, doctorName?: string) => void;
   onVideo?: (id: string, doctorName?: string) => void;
@@ -110,14 +112,7 @@ export default function AppointmentsPage({ onBook, onChat, onVideo }: {
           </button>
         </div>
 
-        <div onClick={onBook} style={{ padding:'16px 20px', borderRadius:20, background:'linear-gradient(135deg, #7F1D1D, #DC2626)', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', gap:12, marginBottom:20, boxShadow:'0 4px 16px rgba(220,38,38,0.2)' }}>
-          <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(255,255,255,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:18, flexShrink:0 }}>⚡</div>
-          <div style={{ flex:1 }}>
-            <div style={{ fontSize:14, fontWeight:700 }}>Need immediate consultation?</div>
-            <div style={{ fontSize:12, color:'rgba(255,255,255,0.8)', marginTop:1 }}>Connect with an available doctor right now</div>
-          </div>
-          <span style={{ fontSize:18 }}>→</span>
-        </div>
+        <EmergencyNotice onNav={onNav} compact />
 
         <div style={{ display:'inline-flex', gap:6, padding:5, borderRadius:16, background:'#fff', border:'1px solid #E6ECF5', marginBottom:20 }}>
           {(['upcoming','past'] as const).map(t => (

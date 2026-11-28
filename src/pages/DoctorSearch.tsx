@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search, Stethoscope, Video, MessageCircle, Bot, FileText, Gem, ShieldCheck, Clock, Award, HeartPulse,
@@ -74,7 +74,7 @@ const CSS = `
 `;
 
 export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: {
-  initial?: { specialty?: string; q?: string };
+  initial?: { specialty?: string; q?: string; near?: boolean };
   onBook: (doctorId: string) => void;
   onViewProfile?: (doctorId: string) => void;
   onNav?: (path: string) => void;
@@ -83,6 +83,8 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
   const [search,    setSearch]    = useState(initial?.q || '');
   const [page, setPage] = useState(1);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const nearRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (initial?.near) setTimeout(() => nearRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); }, [initial?.near]);
   const searching = search.trim().length > 0;
 
   const { data, isLoading } = useQuery({
@@ -290,7 +292,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
       </section>
 
       {/* ───────── Near you ───────── */}
-      <section style={{ background:'#F2FCFE', padding:'56px 0', borderTop:'1px solid #E0F2F7' }}>
+      <section ref={nearRef} style={{ background:'#F2FCFE', padding:'56px 0', borderTop:'1px solid #E0F2F7', scrollMarginTop:20 }}>
         <div className="fd-in">
           <h2 className="fd-h2">Healthcare Near You</h2>
           <p style={{ fontSize:16, color:'#3B4A6B', margin:'6px 0 22px' }}>Pick your area to find doctors, hospitals, trauma centres, ambulances, chemists and emergency numbers nearby.</p>
