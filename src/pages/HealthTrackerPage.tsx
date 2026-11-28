@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, HeartPulse, Droplet, Scale, Thermometer, Wind, Activity, Sparkles, ShieldCheck, ChevronDown, ChevronUp, Stethoscope } from 'lucide-react';
 import { api } from '../api';
 import { useT } from '../i18n';
 import ReadingsChart from '../components/ReadingsChart';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
 
 export const METRICS: { kind: string; title: string; unit: string; band?: [number, number]; color: string }[] = [
   { kind: 'bp', title: 'Blood pressure', unit: 'mmHg', band: [80, 120], color: '#DC2626' },
@@ -13,50 +14,54 @@ export const METRICS: { kind: string; title: string; unit: string; band?: [numbe
   { kind: 'spo2', title: 'Oxygen (SpO₂)', unit: '%', band: [95, 100], color: '#0369A1' },
   { kind: 'pulse', title: 'Pulse', unit: '/min', band: [60, 100], color: '#7C3AED' },
 ];
+const ICONS: Record<string, any> = { bp: HeartPulse, sugar: Droplet, weight: Scale, temp: Thermometer, spo2: Wind, pulse: Activity };
 const LEVEL: Record<string, { bg: string; fg: string }> = {
   ok: { bg: '#F0FDF4', fg: '#166534' }, watch: { bg: '#FFFBEB', fg: '#92400E' }, high: { bg: '#FEF2F2', fg: '#B91C1C' },
   low: { bg: '#EFF6FF', fg: '#1D4ED8' }, urgent: { bg: '#DC2626', fg: '#fff' },
 };
 const fmtVal = (r: any) => r.kind === 'bp' ? `${r.value}/${r.value2}` : `${r.value}`;
-const card: any = { background: '#fff', border: '1px solid #E6ECF5', borderRadius: 18, padding: 16, boxShadow: '0 2px 12px rgba(30,64,120,.05)' };
-const inp: any = { padding: '9px 12px', borderRadius: 10, border: '1.5px solid var(--border)', fontSize: 14, fontFamily: 'var(--font-body)', boxSizing: 'border-box', width: '100%' };
 
+/** Readings cards; also used inside the doctor's care sheet (compact). */
 export function ReadingsPanel({ data, onDelete, compact }: { data: any; onDelete?: (id: number) => void; compact?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(auto-fill,minmax(300px,1fr))', gap: 14 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : 'repeat(auto-fill,minmax(300px,1fr))', gap: 16 }}>
       {METRICS.map(m => {
         const rs = (data?.readings || []).filter((r: any) => r.kind === m.kind);
         const last = data?.latest?.[m.kind];
         if (compact && !last) return null;
         const lv = last ? LEVEL[last.status.level] : null;
+        const Icon = ICONS[m.kind];
         return (
-          <div key={m.kind} style={card}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <div style={{ flex: 1, fontSize: 14, fontWeight: 800, color: '#0F1F4B' }}>{t(m.title)}</div>
-              {last && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{new Date(last.taken_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>}
+          <div key={m.kind} style={{ background: '#fff', border: '1px solid #ECE8F7', borderRadius: 22, padding: compact ? 16 : 20, boxShadow: '0 8px 24px rgba(40,30,110,.06)', fontFamily: 'Inter,ui-sans-serif,system-ui,sans-serif' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+              <span style={{ width: 40, height: 40, borderRadius: 13, background: `${m.color}14`, color: m.color, display: 'grid', placeItems: 'center', flexShrink: 0 }}><Icon size={19} /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14.5, fontWeight: 800, color: '#1B1446' }}>{t(m.title)}</div>
+                <div style={{ fontSize: 12, color: '#8A87A8' }}>{last ? `Last reading ${new Date(last.taken_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : m.unit}</div>
+              </div>
             </div>
             {last ? <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 8px' }}>
-                <span style={{ fontSize: 26, fontWeight: 800, color: '#0F1F4B', fontFamily: 'var(--font-display)' }}>{fmtVal(last)}</span>
-                <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{m.unit}</span>
-                <span style={{ marginLeft: 'auto', padding: '3px 9px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: lv!.bg, color: lv!.fg }}>{last.status.label}</span>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, margin: '14px 0 10px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 32, fontWeight: 850, color: '#1B1446', letterSpacing: '-1px', lineHeight: 1 }}>{fmtVal(last)}</span>
+                <span style={{ fontSize: 13, color: '#8A87A8' }}>{m.unit}</span>
+                <span style={{ marginLeft: 'auto', padding: '5px 11px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: lv!.bg, color: lv!.fg }}>{last.status.label}</span>
               </div>
-              {rs.length > 1 && <ReadingsChart points={rs.map((r: any) => ({ t: new Date(r.taken_at).getTime(), v: r.value, v2: r.value2 }))} band={m.kind === 'bp' ? undefined : m.band} color={m.color} height={compact ? 110 : 140} />}
+              {rs.length > 1 && <div style={{ background: '#FBFAFF', border: '1px solid #F1EEFA', borderRadius: 14, padding: '6px 6px 2px' }}><ReadingsChart points={rs.map((r: any) => ({ t: new Date(r.taken_at).getTime(), v: r.value, v2: r.value2 }))} band={m.kind === 'bp' ? undefined : m.band} color={m.color} height={compact ? 110 : 140} /></div>}
               {!compact && onDelete && (
-                <button onClick={() => setOpen(open === m.kind ? null : m.kind)} style={{ marginTop: 6, border: 'none', background: 'none', color: 'var(--primary)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-                  {open === m.kind ? 'Hide readings' : `All readings (${rs.length})`}</button>
+                <button onClick={() => setOpen(open === m.kind ? null : m.kind)} style={{ marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 5, border: '1px solid #E9E3FB', background: '#F7F4FF', color: '#5B21B6', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', padding: '7px 11px', borderRadius: 10, fontFamily: 'inherit' }}>
+                  {open === m.kind ? <><ChevronUp size={14} /> Hide readings</> : <><ChevronDown size={14} /> All readings ({rs.length})</>}</button>
               )}
-              {open === m.kind && [...rs].reverse().map((r: any) => (
-                <div key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, padding: '5px 0', borderTop: '1px solid #F1F5F9' }}>
-                  <span style={{ width: 95, color: 'var(--text-muted)' }}>{new Date(r.taken_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-                  <b style={{ width: 60 }}>{fmtVal(r)}</b>
+              {open === m.kind && <div style={{ marginTop: 10 }}>{[...rs].reverse().map((r: any) => (
+                <div key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, padding: '8px 0', borderTop: '1px solid #F1EEF9' }}>
+                  <span style={{ width: 96, color: '#8A87A8', fontSize: 12 }}>{new Date(r.taken_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                  <b style={{ width: 60, color: '#1B1446' }}>{fmtVal(r)}</b>
                   <span style={{ flex: 1, color: LEVEL[r.status.level].fg === '#fff' ? '#B91C1C' : LEVEL[r.status.level].fg }}>{r.status.label}{r.context ? ` · ${r.context.replace('_', ' ')}` : ''}{r.source === 'assessment' ? ' · from form' : ''}</span>
-                  {onDelete && <button aria-label="Delete" onClick={() => { if (window.confirm('Delete this reading?')) onDelete(r.id); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#94A3B8' }}><Trash2 size={14} /></button>}
+                  {onDelete && <button aria-label="Delete" onClick={() => { if (window.confirm('Delete this reading?')) onDelete(r.id); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#A3A0BD' }}><Trash2 size={14} /></button>}
                 </div>
-              ))}
-            </> : <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 8 }}>{t('No readings yet')}</div>}
+              ))}</div>}
+            </> : <div style={{ marginTop: 14, padding: '14px', borderRadius: 14, background: '#FBFAFF', border: '1px dashed #E2DCF5', fontSize: 13, color: '#8A87A8', textAlign: 'center' }}>{t('No readings yet')}</div>}
           </div>
         );
       })}
@@ -82,62 +87,126 @@ export default function HealthTrackerPage() {
   };
   const del = async (id: number) => { await api.delete(`/tracker/me/readings/${id}`).catch(() => {}); qc.invalidateQueries({ queryKey: ['readings'] }); };
   const m = METRICS.find(x => x.kind === f.kind)!;
+  const latest = METRICS.filter(x => data?.latest?.[x.kind]).slice(0, 3);
+
   return (
-    <div className="page-bg dd-health" style={{ padding: '28px 24px', fontFamily: 'var(--font-body)' }}>
-      
-<style>{`
-.dd-health{--primary:#6D4AE8;--primary-light:#F1EDFF;--primary-dark:#4C3BB0;min-height:100%;background:radial-gradient(ellipse at 10% 0%,#e9e7ff 0,transparent 35%),linear-gradient(135deg,#f5f6ff,#f8faff 55%,#f2f5ff)!important;padding:32px 24px!important;color:#18234b}
-.dd-health>div{max-width:1120px!important}
-.dd-health h1{font-size:clamp(28px,4vw,38px)!important;letter-spacing:-1.3px!important;color:#11183e!important}
-.dd-health h1:before{content:"";display:inline-block;width:9px;height:30px;border-radius:8px;background:linear-gradient(180deg,#9b7cff,#4169ef);margin-right:12px;vertical-align:-4px}
-.dd-health>div>div:nth-child(2){color:#667094!important;font-size:15px!important;margin:8px 0 24px!important}
-.dd-health>div>div[style*="background: rgb(255, 255, 255)"]{border:1px solid #e4e7fa!important;border-radius:22px!important;box-shadow:0 14px 40px rgba(45,53,120,.07)!important}
-.dd-health button{transition:transform .18s ease,box-shadow .18s ease!important}
-.dd-health button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 18px #5364bb20}
-.dd-health input,.dd-health select{border:1px solid #dce1f4!important;border-radius:12px!important;background:#fbfcff!important;padding:11px 13px!important;outline:none!important}
-.dd-health input:focus,.dd-health select:focus{border-color:#7965ed!important;box-shadow:0 0 0 3px #7965ed20!important}
-.dd-health label{color:#687295!important;font-weight:650!important;display:block}
-.dd-health label input,.dd-health label select{margin-top:6px}
-.dd-health>div>div:nth-of-type(3){gap:8px!important}
-.dd-health>div>div:nth-of-type(3)>button{padding:8px 15px!important}
-.dd-health [style*="grid-template-columns"]>div{border:1px solid #e5e8f8!important;border-radius:20px!important;box-shadow:0 10px 28px rgba(35,49,112,.055)!important;padding:20px!important;background:linear-gradient(145deg,#fff,#fafaff)!important}
-.dd-health [style*="font-size: 26px"]{font-size:30px!important;color:#17204b!important}
-.dd-health a{font-weight:800}
-@media(max-width:640px){.dd-health{padding:22px 14px!important}.dd-health>div>div[style*="display: grid"]{grid-template-columns:1fr!important}}
-`}</style>
+    <div className="ht-page">
+      <style>{CSS}</style>
 
-      <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, color: '#0F1F4B', margin: 0 }}>{t('Health Tracker')}</h1>
-        <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 16 }}>{t('Track BP, sugar, weight, temperature, oxygen and pulse. Your doctors see these too.')}</div>
-
-        <div style={{ ...card, marginBottom: 16 }}>
-          <div style={{ fontWeight: 800, color: '#0F1F4B', marginBottom: 10 }}><Plus size={15} style={{ verticalAlign: -2 }} /> {t('Add reading')}</div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-            {METRICS.map(x => <button key={x.kind} onClick={() => setF({ ...f, kind: x.kind })} style={{ padding: '7px 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-              border: `1.5px solid ${f.kind === x.kind ? 'var(--primary)' : 'var(--border)'}`, background: f.kind === x.kind ? 'var(--primary-light)' : '#fff', color: f.kind === x.kind ? 'var(--primary)' : 'var(--text-secondary)' }}>{t(x.title)}</button>)}
+      <section className="ht-hero">
+        <div className="ht-hero-text">
+          <span className="ht-eyebrow"><Sparkles size={13} /> Your health, at a glance</span>
+          <h1>{t('Health Tracker')}</h1>
+          <p>{t('Track BP, sugar, weight, temperature, oxygen and pulse. Your doctors see these too.')}</p>
+          <div className="ht-latest">
+            {latest.length ? latest.map(x => {
+              const r = data.latest[x.kind]; const Icon = ICONS[x.kind];
+              return <div key={x.kind}><span><Icon size={15} /></span><div><b>{fmtVal(r)} <small>{x.unit}</small></b><em>{t(x.title)} · {r.status.label}</em></div></div>;
+            }) : <div><span><HeartPulse size={15} /></span><div><b>Start tracking</b><em>Add your first reading below</em></div></div>}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8, alignItems: 'end' }}>
-            <label style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{f.kind === 'bp' ? 'Upper (systolic)' : `Value (${m.unit})`}
-              <input type="number" inputMode="decimal" style={inp} value={f.value} onChange={e => setF({ ...f, value: e.target.value })} placeholder={f.kind === 'bp' ? '120' : f.kind === 'temp' ? '98.6' : ''} /></label>
-            {f.kind === 'bp' && <label style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Lower (diastolic)
-              <input type="number" inputMode="decimal" style={inp} value={f.value2} onChange={e => setF({ ...f, value2: e.target.value })} placeholder="80" /></label>}
-            {f.kind === 'sugar' && <label style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>When
-              <select style={inp} value={f.context} onChange={e => setF({ ...f, context: e.target.value })}>
+        </div>
+        <StockPhoto src={PHOTOS.earnings} w={900} alt="Doctor reviewing health readings on a tablet" className="ht-hero-photo" position="center 30%">
+          <div className="ht-photo-chip"><ShieldCheck size={16} /> Shared securely with your doctors</div>
+        </StockPhoto>
+      </section>
+
+      <div className="ht-top">
+        <section className="ht-card ht-add">
+          <div className="ht-card-head"><span className="ht-add-icon"><Plus size={18} /></span><div><div className="ht-kicker">New entry</div><h2>{t('Add reading')}</h2></div></div>
+          <div className="ht-metrics">
+            {METRICS.map(x => { const Icon = ICONS[x.kind]; const on = f.kind === x.kind; return (
+              <button key={x.kind} onClick={() => setF({ ...f, kind: x.kind })} className={on ? 'on' : ''}>
+                <span style={{ background: on ? '#fff' : `${x.color}12`, color: x.color }}><Icon size={17} /></span>{t(x.title)}
+              </button>); })}
+          </div>
+          <div className="ht-fields">
+            <label>{f.kind === 'bp' ? 'Upper (systolic)' : `Value (${m.unit})`}
+              <input type="number" inputMode="decimal" value={f.value} onChange={e => setF({ ...f, value: e.target.value })} placeholder={f.kind === 'bp' ? '120' : f.kind === 'temp' ? '98.6' : ''} /></label>
+            {f.kind === 'bp' && <label>Lower (diastolic)
+              <input type="number" inputMode="decimal" value={f.value2} onChange={e => setF({ ...f, value2: e.target.value })} placeholder="80" /></label>}
+            {f.kind === 'sugar' && <label>When
+              <select value={f.context} onChange={e => setF({ ...f, context: e.target.value })}>
                 <option value="fasting">{t('Fasting')}</option><option value="after_meal">{t('After meal (2 hrs)')}</option><option value="random">{t('Random')}</option></select></label>}
-            <label style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Taken at (blank = now)
-              <input type="datetime-local" style={inp} value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></label>
-            <button disabled={!f.value} onClick={save} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: f.value ? 'var(--primary)' : 'var(--border)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>{t('Save')}</button>
+            <label>Taken at (blank = now)
+              <input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></label>
+            <button className="ht-save" disabled={!f.value} onClick={save}>{t('Save')}</button>
           </div>
-          {msg && <div style={{ marginTop: 10, padding: msg.urgent ? '10px 12px' : 0, borderRadius: 10, background: msg.urgent ? '#FEF2F2' : 'none', fontSize: 13.5, fontWeight: 600, color: msg.urgent ? '#B91C1C' : msg.ok ? '#166534' : 'var(--error)' }}>
-            {msg.t}{msg.urgent && <> · <a href="tel:112" style={{ color: '#B91C1C' }}>Call 112</a> if you feel unwell.</>}</div>}
-        </div>
+          {msg && <div className={`ht-msg ${msg.urgent ? 'urgent' : msg.ok ? 'ok' : 'err'}`}>
+            {msg.t}{msg.urgent && <> · <a href="tel:112">Call 112</a> if you feel unwell.</>}</div>}
+        </section>
 
-        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-          {[30, 90, 365].map(d => <button key={d} onClick={() => setDays(d)} style={{ padding: '6px 12px', borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', border: `1.5px solid ${days === d ? 'var(--primary)' : 'var(--border)'}`, background: days === d ? 'var(--primary-light)' : '#fff', color: days === d ? 'var(--primary)' : 'var(--text-secondary)' }}>{d === 365 ? '1 year' : `${d} days`}</button>)}
-        </div>
-        <ReadingsPanel data={data} onDelete={del} />
-        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 14 }}>Ranges are general adult guidance, not a diagnosis. BMI uses Asian cut-offs. Ask your doctor what's right for you.</div>
+        <StockPhoto src={PHOTOS.doctor} w={700} alt="Smiling doctor" className="ht-tip" position="center 20%">
+          <div className="ht-tip-overlay">
+            <span><Stethoscope size={17} /></span>
+            <h3>Tips for accurate readings</h3>
+            <ul>
+              <li>Sit quietly for 5 minutes before checking BP</li>
+              <li>Check sugar at the same times each day</li>
+              <li>Weigh yourself in the morning, before breakfast</li>
+            </ul>
+          </div>
+        </StockPhoto>
       </div>
+
+      <div className="ht-trends-head">
+        <div><div className="ht-kicker">Trends</div><h2>Your readings</h2></div>
+        <div className="ht-range" role="tablist">
+          {[30, 90, 365].map(d => <button key={d} role="tab" aria-selected={days === d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d === 365 ? '1 year' : `${d} days`}</button>)}
+        </div>
+      </div>
+      <ReadingsPanel data={data} onDelete={del} />
+      <div className="ht-note"><ShieldCheck size={15} /> Ranges are general adult guidance, not a diagnosis. BMI uses Asian cut-offs. Ask your doctor what's right for you.</div>
     </div>
   );
 }
+
+const CSS = `
+.ht-page{max-width:1180px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ht-page *{box-sizing:border-box}
+.ht-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 20px 44px rgba(79,70,229,.22);margin-bottom:20px}
+.ht-hero-text{padding:30px 32px}
+.ht-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.ht-hero h1{font-size:34px;letter-spacing:-.9px;margin:14px 0 6px;color:#fff;font-weight:850;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ht-hero p{font-size:14.5px;line-height:1.6;color:#E4DDFF;margin:0 0 20px;max-width:470px}
+.ht-latest{display:flex;flex-wrap:wrap;gap:10px}
+.ht-latest>div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:15px;padding:10px 13px;backdrop-filter:blur(6px)}
+.ht-latest span{width:32px;height:32px;border-radius:10px;background:#fff;color:#6D28D9;display:grid;place-items:center;flex-shrink:0}
+.ht-latest b{display:block;font-size:16px;color:#fff}.ht-latest b small{font-size:11px;font-weight:600;color:#DDD6FE}
+.ht-latest em{display:block;font-style:normal;font-size:11.5px;color:#DDD6FE}
+.ht-hero-photo{min-height:280px}
+.ht-hero-photo:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(91,59,234,.55),rgba(91,59,234,0) 45%)}
+.ht-photo-chip{position:absolute;z-index:2;left:16px;bottom:16px;display:flex;align-items:center;gap:8px;background:#fff;color:#4C1D95;font-size:12.5px;font-weight:700;padding:10px 13px;border-radius:14px;box-shadow:0 12px 26px rgba(20,14,70,.25)}
+.ht-top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.85fr);gap:18px;margin-bottom:26px;align-items:stretch}
+.ht-card{background:#fff;border:1px solid #ECE8F7;border-radius:24px;padding:22px;box-shadow:0 10px 28px rgba(40,30,110,.06)}
+.ht-card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.ht-add-icon{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#7C3AED,#4F46E5);color:#fff;display:grid;place-items:center;box-shadow:0 8px 18px rgba(109,40,217,.3)}
+.ht-kicker{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.ht-page h2{font-size:19px;margin:3px 0 0;color:#1B1446;letter-spacing:-.3px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.ht-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.ht-metrics button{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:14px;border:1.5px solid #ECE8F7;background:#fff;color:#4A4870;font:700 13px Inter,ui-sans-serif,system-ui;cursor:pointer;text-align:left;transition:.15s}
+.ht-metrics button:hover{border-color:#CDBDF8}
+.ht-metrics button.on{border-color:#7C3AED;background:#F6F2FF;color:#4C1D95;box-shadow:0 0 0 3px rgba(124,58,237,.1)}
+.ht-metrics button span{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.ht-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.ht-fields label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:#5B5880}
+.ht-fields input,.ht-fields select{width:100%;border:1.5px solid #E6E1F4;background:#FCFBFF;border-radius:12px;padding:11px 12px;font:14px Inter,ui-sans-serif,system-ui;color:#1B1446;outline:none}
+.ht-fields input:focus,.ht-fields select:focus{border-color:#8B5CF6;background:#fff;box-shadow:0 0 0 4px rgba(139,92,246,.13)}
+.ht-save{height:44px;border:0;border-radius:12px;background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;font:800 14px Inter,ui-sans-serif,system-ui;cursor:pointer;box-shadow:0 8px 18px rgba(91,59,234,.3)}
+.ht-save:disabled{background:#E7E3F2;color:#A29FBD;box-shadow:none;cursor:not-allowed}
+.ht-msg{margin-top:12px;padding:10px 13px;border-radius:12px;font-size:13.5px;font-weight:600}
+.ht-msg.ok{background:#F0FDF4;color:#166534}.ht-msg.err{background:#FEF2F2;color:#B91C1C}.ht-msg.urgent{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+.ht-msg a{color:#B91C1C;font-weight:800}
+.ht-tip{border-radius:24px;min-height:280px;box-shadow:0 12px 28px rgba(40,30,110,.12)}
+.ht-tip-overlay{position:absolute;inset:0;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background:linear-gradient(180deg,rgba(27,20,70,0) 15%,rgba(27,20,70,.93) 75%)}
+.ht-tip-overlay>span{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;margin-bottom:10px;backdrop-filter:blur(6px)}
+.ht-tip h3{margin:0 0 8px;font-size:17px;color:#fff}
+.ht-tip ul{margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:#E4DDFF}
+.ht-trends-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ht-range{display:flex;gap:4px;padding:4px;background:#F1EEFA;border-radius:14px}
+.ht-range button{border:0;background:transparent;color:#5B5880;font:700 13px Inter,ui-sans-serif,system-ui;padding:8px 14px;border-radius:10px;cursor:pointer}
+.ht-range button.on{background:#fff;color:#5B21B6;box-shadow:0 3px 10px rgba(40,30,110,.1)}
+.ht-note{display:flex;gap:8px;align-items:flex-start;margin-top:18px;font-size:12.5px;line-height:1.5;color:#6B6890;background:#FAF8FF;border:1px solid #EEE9FF;border-radius:14px;padding:11px 13px}
+.ht-note svg{flex-shrink:0;color:#7C3AED;margin-top:1px}
+@media(max-width:920px){.ht-hero{grid-template-columns:1fr}.ht-hero-photo{min-height:190px;order:-1}.ht-hero-photo:before{background:linear-gradient(0deg,rgba(91,59,234,.55),rgba(91,59,234,0) 55%)}.ht-top{grid-template-columns:1fr}.ht-tip{min-height:230px}}
+@media(max-width:600px){.ht-hero-text{padding:22px 18px}.ht-hero h1{font-size:27px}.ht-card{padding:17px 15px}.ht-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ht-latest>div{flex:1 1 100%}}
+`;

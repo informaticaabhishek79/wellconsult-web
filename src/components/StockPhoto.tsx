@@ -7,6 +7,8 @@ export const PHOTOS = {
   admin:     'https://images.unsplash.com/photo-1551601651-2a8555f1a136',
   doctor:    'https://images.unsplash.com/photo-1559839734-2b71ea197ec2',
   clinic:    'https://images.unsplash.com/photo-1537368910025-700350fe46c7',
+  family:    'https://images.unsplash.com/photo-1511895426328-dc8714191300',
+  planner:   'https://images.unsplash.com/photo-1506784983877-45594afa4cbe',
 };
 
 export const photoUrl = (src: string, w = 900) => `${src}?auto=format&fit=crop&w=${w}&q=80`;

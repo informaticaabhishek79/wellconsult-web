@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
+import { Scale, Sprout, Plus, X, Save, FileText, Eye, Pencil, Trash2 } from 'lucide-react';
+import StockPhoto, { PHOTOS } from '../components/StockPhoto';
+import { policyIcon } from './LegalPagesPublic';
 
 const CATEGORIES = [
   { id: 'public', label: 'Public Pages', icon: '🌐' },
@@ -102,99 +105,72 @@ export default function LegalPagesAdmin({ onView }: { onView?: (slug: string) =>
     } catch { alert('Delete failed.'); }
   };
 
+  const counts = { total: (pages || []).length, published: (pages || []).filter((p: any) => p.is_published).length };
+  const inp: any = { width:'100%', padding:'11px 13px', borderRadius:12, border:'1.5px solid #E6E1F4', background:'#FCFBFF', fontSize:13.5, outline:'none', boxSizing:'border-box', fontFamily:'Inter,ui-sans-serif,system-ui,sans-serif', color:'#1B1446' };
+
   return (
-    <div className="dd-legal-admin" style={{ fontFamily: 'var(--font-body)' }}>
-      
-<style>{`
-.dd-legal-admin{--primary:#6D4AE8;--primary-light:#F1EDFF;--primary-dark:#4C3BB0;color:#1b254e;background:linear-gradient(135deg,#f5f6ff,#fafaff)!important;border-radius:24px;padding:24px!important}
-.dd-legal-admin h2{font-size:28px!important;letter-spacing:-.8px!important;color:#151b45!important}
-.dd-legal-admin button{transition:transform .18s ease,box-shadow .18s ease!important;border-radius:12px!important}
-.dd-legal-admin button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px #4e56a51c}
-.dd-legal-admin>div[style*="display: flex"]{gap:10px!important}
-.dd-legal-admin>div[style*="position: fixed"]>div{border-radius:24px!important;border:1px solid #e5e7f7!important;box-shadow:0 25px 80px #15174445!important}
-.dd-legal-admin input,.dd-legal-admin select,.dd-legal-admin textarea{border:1px solid #dce1f4!important;border-radius:12px!important;background:#fbfcff!important;padding:11px 13px!important;outline:none!important}
-.dd-legal-admin input:focus,.dd-legal-admin select:focus,.dd-legal-admin textarea:focus{border-color:#7965ed!important;box-shadow:0 0 0 3px #7965ed20!important}
-.dd-legal-admin>div[style*="flex-direction: column"]>div{background:#fff!important;border:1px solid #e5e8f7!important;border-radius:18px!important;padding:18px 20px!important;box-shadow:0 8px 24px #30386b0a!important}
-.dd-legal-admin [style*="background: rgb(255, 255, 255)"]{border-color:#e5e8f7!important}
-@media(max-width:700px){.dd-legal-admin{padding:14px!important}.dd-legal-admin>div[style*="justify-content: space-between"]{align-items:flex-start!important;flex-direction:column!important}.dd-legal-admin>div[style*="position: fixed"]>div{padding:18px!important}.dd-legal-admin input,.dd-legal-admin select{max-width:100%}}
-`}</style>
+    <div className="la-page">
+      <style>{LA_CSS}</style>
 
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
-        <h2 style={{ fontFamily:'var(--font-display)', fontSize:22, fontWeight:700, color:'var(--text-primary)' }}>Legal Pages</h2>
-        <div style={{ display:'flex', gap:8 }}>
-          <button onClick={handleSeed} disabled={saving} style={{ padding:'8px 16px', borderRadius:'var(--r-md)', background:'#F59E0B', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
-            🌱 Seed Default Pages
-          </button>
-          <button onClick={() => handleNew(activeCategory)} style={{ padding:'8px 16px', borderRadius:'var(--r-md)', background:'var(--primary)', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
-            + New Page
-          </button>
+      <section className="la-hero">
+        <div className="la-hero-text">
+          <span className="la-eyebrow"><Scale size={13} /> Compliance</span>
+          <h2>Legal Pages</h2>
+          <p>Write and publish the policies patients and doctors agree to. Changes go live as soon as you save.</p>
+          <div className="la-stats">
+            <div><b>{counts.total}</b><span>pages</span></div>
+            <div><b>{counts.published}</b><span>published</span></div>
+            <div><b>{counts.total - counts.published}</b><span>drafts</span></div>
+          </div>
         </div>
-      </div>
+        <StockPhoto src={PHOTOS.planner} w={800} alt="Documents on a desk" className="la-hero-photo" position="center" />
+      </section>
 
-      {/* Category tabs */}
-      <div style={{ display:'flex', gap:6, marginBottom:20 }}>
-        {CATEGORIES.map(c => (
-          <button key={c.id} onClick={() => setActiveCategory(c.id)} style={{
-            padding:'8px 16px', borderRadius:'var(--r-md)', cursor:'pointer',
-            border:`1.5px solid ${activeCategory===c.id ? 'var(--primary)' : 'var(--border)'}`,
-            background: activeCategory===c.id ? 'var(--primary-light)' : '#fff',
-            color: activeCategory===c.id ? 'var(--primary)' : 'var(--text-secondary)',
-            fontSize:13, fontWeight: activeCategory===c.id ? 600 : 400,
-          }}>
-            {c.icon} {c.label} ({(pages||[]).filter((p:any)=>p.category===c.id).length})
-          </button>
-        ))}
+      <div className="la-toolbar">
+        <div className="la-tabs" role="tablist">
+          {CATEGORIES.map(c => (
+            <button key={c.id} role="tab" aria-selected={activeCategory===c.id} className={activeCategory===c.id ? 'on' : ''} onClick={() => setActiveCategory(c.id)}>
+              {c.icon} {c.label} <span>{(pages||[]).filter((p:any)=>p.category===c.id).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="la-actions">
+          <button className="la-btn soft" onClick={handleSeed} disabled={saving}><Sprout size={15} /> Seed Default Pages</button>
+          <button className="la-btn primary" onClick={() => handleNew(activeCategory)}><Plus size={15} /> New Page</button>
+        </div>
       </div>
 
       {/* Edit modal */}
       {editing && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:1100, padding:16 }}>
-          <div style={{ background:'#fff', borderRadius:'var(--r-xl)', padding:28, maxWidth:760, width:'100%', boxShadow:'var(--shadow-xl)', maxHeight:'90vh', overflowY:'auto' }}>
-            <h3 style={{ fontFamily:'var(--font-display)', fontSize:20, fontWeight:700, marginBottom:20 }}>
-              {editing === 'new' ? 'New Page' : 'Edit Page'}
-            </h3>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
-              <div>
-                <label style={{ display:'block', fontSize:13, fontWeight:500, marginBottom:4 }}>Slug (URL)</label>
-                <input value={form.slug} onChange={e => setForm(f => ({...f, slug:e.target.value}))} placeholder="e.g. privacy-policy"
-                  style={{ width:'100%', padding:'9px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', boxSizing:'border-box' as any }}/>
-              </div>
-              <div>
-                <label style={{ display:'block', fontSize:13, fontWeight:500, marginBottom:4 }}>Title</label>
-                <input value={form.title} onChange={e => setForm(f => ({...f, title:e.target.value}))} placeholder="Page title"
-                  style={{ width:'100%', padding:'9px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', boxSizing:'border-box' as any }}/>
-              </div>
+        <div className="la-overlay">
+          <div className="la-modal">
+            <div className="la-modal-head">
+              <div><div className="la-kicker">{editing === 'new' ? 'Create' : 'Edit'}</div><h3>{editing === 'new' ? 'New Page' : 'Edit Page'}</h3></div>
+              <button className="la-close" onClick={() => setEditing(null)} aria-label="Close"><X size={18} /></button>
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:12, marginBottom:12 }}>
-              <div>
-                <label style={{ display:'block', fontSize:13, fontWeight:500, marginBottom:4 }}>Category</label>
-                <select value={form.category} onChange={e => setForm(f => ({...f, category:e.target.value}))}
-                  style={{ width:'100%', padding:'9px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', background:'#fff' }}>
-                  {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={{ display:'block', fontSize:13, fontWeight:500, marginBottom:4 }}>Sort Order</label>
-                <input type="number" value={form.sort_order} onChange={e => setForm(f => ({...f, sort_order:parseInt(e.target.value)||0}))}
-                  style={{ width:'100%', padding:'9px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:13, outline:'none', boxSizing:'border-box' as any }}/>
-              </div>
-              <div style={{ display:'flex', alignItems:'flex-end', gap:8, paddingBottom:2 }}>
-                <label style={{ display:'flex', alignItems:'center', gap:6, cursor:'pointer', fontSize:13 }}>
-                  <input type="checkbox" checked={form.is_published} onChange={e => setForm(f => ({...f, is_published:e.target.checked}))}/>
-                  Published
-                </label>
-              </div>
+            <div className="la-form2">
+              <label>Slug (URL)<input value={form.slug} onChange={e => setForm(f => ({...f, slug:e.target.value}))} placeholder="e.g. privacy-policy" style={inp}/></label>
+              <label>Title<input value={form.title} onChange={e => setForm(f => ({...f, title:e.target.value}))} placeholder="Page title" style={inp}/></label>
             </div>
-            <div style={{ marginBottom:16 }}>
-              <label style={{ display:'block', fontSize:13, fontWeight:500, marginBottom:4 }}>Content (HTML)</label>
+            <div className="la-form3">
+              <label>Category<select value={form.category} onChange={e => setForm(f => ({...f, category:e.target.value}))} style={inp}>
+                {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select></label>
+              <label>Sort Order<input type="number" value={form.sort_order} onChange={e => setForm(f => ({...f, sort_order:parseInt(e.target.value)||0}))} style={inp}/></label>
+              <label className="la-switch-row">Status
+                <span className="la-switch-wrap">
+                  <button type="button" role="switch" aria-checked={form.is_published} className={`la-switch ${form.is_published ? 'on' : ''}`} onClick={() => setForm(f => ({...f, is_published:!f.is_published}))}><i /></button>
+                  {form.is_published ? 'Published' : 'Draft'}
+                </span>
+              </label>
+            </div>
+            <label className="la-content-label">Content (HTML)
               <textarea value={form.content} onChange={e => setForm(f => ({...f, content:e.target.value}))} rows={16}
-                style={{ width:'100%', padding:'10px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', fontSize:12, outline:'none', fontFamily:'monospace', resize:'vertical' as any, boxSizing:'border-box' as any }}/>
-            </div>
-            <div style={{ display:'flex', gap:10 }}>
-              <button onClick={() => setEditing(null)} style={{ padding:'10px 18px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', background:'#fff', fontSize:14, cursor:'pointer', color:'var(--text-secondary)' }}>Cancel</button>
-              <button onClick={handleSave} disabled={saving} style={{ flex:1, padding:'10px', borderRadius:'var(--r-md)', border:'none', background: saving ? 'var(--border)' : 'var(--primary)', color: saving ? 'var(--text-muted)' : '#fff', fontSize:14, fontWeight:600, cursor: saving ? 'not-allowed' : 'pointer' }}>
-                {saving ? 'Saving...' : '💾 Save Page'}
-              </button>
+                style={{ ...inp, fontFamily:'ui-monospace,SFMono-Regular,Menlo,monospace', fontSize:12.5, resize:'vertical', lineHeight:1.55 }}/>
+            </label>
+            <div className="la-modal-actions">
+              <button className="la-btn ghost" onClick={() => setEditing(null)}>Cancel</button>
+              <button className="la-btn primary wide" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : <><Save size={15} /> Save Page</>}</button>
             </div>
           </div>
         </div>
@@ -202,47 +178,102 @@ export default function LegalPagesAdmin({ onView }: { onView?: (slug: string) =>
 
       {/* Pages list */}
       {isLoading ? (
-        <div style={{ textAlign:'center', padding:40, color:'var(--text-muted)' }}>Loading...</div>
+        <div className="la-empty"><span className="la-spin" /><b>Loading…</b></div>
       ) : categoryPages.length === 0 ? (
-        <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:'var(--r-xl)', border:'1px solid var(--border)' }}>
-          <div style={{ fontSize:48, marginBottom:12 }}>📄</div>
-          <div style={{ fontSize:16, fontWeight:600, marginBottom:8 }}>No pages yet</div>
-          <div style={{ fontSize:14, color:'var(--text-muted)', marginBottom:16 }}>Click "Seed Default Pages" to create all legal pages at once</div>
-          <button onClick={handleSeed} style={{ padding:'10px 20px', borderRadius:'var(--r-md)', background:'#F59E0B', color:'#fff', border:'none', fontSize:14, fontWeight:600, cursor:'pointer' }}>
-            🌱 Seed Default Pages
-          </button>
+        <div className="la-empty">
+          <span><FileText size={24} /></span>
+          <b>No pages yet</b>
+          <small>Click "Seed Default Pages" to create all legal pages at once</small>
+          <button className="la-btn soft" onClick={handleSeed}><Sprout size={15} /> Seed Default Pages</button>
         </div>
       ) : (
-        <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-          {categoryPages.map((page: any) => (
-            <div key={page.id} style={{ background:'#fff', borderRadius:'var(--r-lg)', border:'1px solid var(--border)', padding:'14px 16px', display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ flex:1 }}>
-                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-                  <span style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)' }}>{page.title}</span>
-                  <span style={{ fontSize:11, padding:'2px 8px', borderRadius:'var(--r-full)', background: page.is_published ? '#ECFDF5' : '#FEF3C7', color: page.is_published ? '#065F46' : '#92400E' }}>
-                    {page.is_published ? 'Published' : 'Draft'}
-                  </span>
+        <div className="la-list">
+          {categoryPages.map((page: any) => {
+            const { Icon, bg, fg } = policyIcon(page.slug);
+            return (
+              <div key={page.id} className="la-row">
+                <span className="la-row-icon" style={{ background:bg, color:fg }}><Icon size={19} /></span>
+                <div className="la-row-text">
+                  <div><b>{page.title}</b><span className={`la-pill ${page.is_published ? 'pub' : 'draft'}`}>{page.is_published ? 'Published' : 'Draft'}</span></div>
+                  <small>/legal/{page.slug} · Updated {new Date(page.updated_at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</small>
                 </div>
-                <div style={{ fontSize:12, color:'var(--text-muted)', marginTop:2 }}>
-                  /legal/{page.slug} · Updated {new Date(page.updated_at).toLocaleDateString('en-IN')}
+                <div className="la-row-actions">
+                  <button className="la-btn ghost sm" onClick={() => onView && onView(page.slug)}><Eye size={14} /> View</button>
+                  <button className="la-btn soft sm" onClick={() => handleEdit(page)}><Pencil size={14} /> Edit</button>
+                  <button className="la-btn danger sm" onClick={() => handleDelete(page.slug)} aria-label="Delete"><Trash2 size={14} /></button>
                 </div>
               </div>
-              <div style={{ display:'flex', gap:6 }}>
-                <button onClick={() => onView && onView(page.slug)}
-                  style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--border)', background:'#fff', color:'var(--text-secondary)', fontSize:12, cursor:'pointer' }}>
-                  👁️ View
-                </button>
-                <button onClick={() => handleEdit(page)} style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid var(--primary)', background:'var(--primary-light)', color:'var(--primary)', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-                  ✏️ Edit
-                </button>
-                <button onClick={() => handleDelete(page.slug)} style={{ padding:'6px 12px', borderRadius:'var(--r-md)', border:'1px solid #FECACA', background:'#FEF2F2', color:'#DC2626', fontSize:12, cursor:'pointer' }}>
-                  ✕
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
+
+const LA_CSS = `
+.la-page{color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.la-page *{box-sizing:border-box}
+.la-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr);border-radius:24px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 18px 40px rgba(79,70,229,.2);margin-bottom:18px}
+.la-hero-text{padding:26px 30px}
+.la-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}
+.la-hero h2{font-size:28px;letter-spacing:-.7px;margin:12px 0 6px;color:#fff;font-weight:800;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.la-hero p{font-size:14px;line-height:1.6;color:#E4DDFF;margin:0 0 16px;max-width:460px}
+.la-stats{display:flex;gap:10px;flex-wrap:wrap}
+.la-stats div{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);border-radius:13px;padding:8px 13px}
+.la-stats b{display:block;font-size:19px;color:#fff}.la-stats span{font-size:12px;color:#DDD6FE}
+.la-hero-photo{min-height:200px}
+.la-hero-photo:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(91,59,234,.6),rgba(91,59,234,0) 45%)}
+.la-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.la-tabs{display:flex;gap:4px;padding:4px;background:#F1EEFA;border-radius:14px;overflow-x:auto}
+.la-tabs button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#5B5880;font:700 13px Inter,ui-sans-serif,system-ui;padding:8px 13px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.la-tabs button span{font-size:11px;background:#E4DEF6;color:#5B5880;padding:2px 7px;border-radius:999px}
+.la-tabs button.on{background:#fff;color:#5B21B6;box-shadow:0 3px 10px rgba(40,30,110,.1)}
+.la-tabs button.on span{background:#F1ECFF;color:#6D28D9}
+.la-actions{display:flex;gap:8px;flex-wrap:wrap}
+.la-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;font:700 13.5px Inter,ui-sans-serif,system-ui;padding:10px 15px;border-radius:12px;cursor:pointer;white-space:nowrap;transition:.15s}
+.la-btn.sm{padding:7px 11px;font-size:12.5px;border-radius:10px}
+.la-btn.primary{background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;box-shadow:0 8px 18px rgba(91,59,234,.28)}
+.la-btn.primary:disabled{background:#E7E3F2;color:#A29FBD;box-shadow:none;cursor:not-allowed}
+.la-btn.soft{background:#F3EEFF;border-color:#E4DAFE;color:#5B21B6}
+.la-btn.soft:hover{background:#EBE3FF}
+.la-btn.ghost{background:#fff;border-color:#E4DFF3;color:#4A4870}
+.la-btn.ghost:hover{border-color:#B9A6F5;color:#5B21B6}
+.la-btn.danger{background:#FEF2F2;border-color:#FECACA;color:#DC2626}
+.la-btn.wide{flex:1}
+.la-btn:disabled{opacity:.6;cursor:not-allowed}
+.la-list{display:flex;flex-direction:column;gap:10px}
+.la-row{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #ECE8F7;border-radius:18px;padding:14px 16px;box-shadow:0 6px 18px rgba(40,30,110,.05);transition:.16s}
+.la-row:hover{border-color:#D9CCFB}
+.la-row-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.la-row-text{flex:1;min-width:0}
+.la-row-text>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.la-row-text b{font-size:14.5px;color:#1B1446}
+.la-row-text small{display:block;font-size:12.5px;color:#8A87A8;margin-top:3px;overflow-wrap:anywhere}
+.la-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+.la-pill.pub{background:#ECFDF5;color:#047857}.la-pill.draft{background:#FFF7E6;color:#B45309}
+.la-row-actions{display:flex;gap:6px;flex-shrink:0}
+.la-empty{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;padding:50px 16px;background:#fff;border:1px dashed #DCD5F0;border-radius:20px}
+.la-empty>span{width:54px;height:54px;border-radius:17px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;margin-bottom:4px}
+.la-empty b{font-size:15.5px}.la-empty small{font-size:13px;color:#8A87A8;margin-bottom:8px}
+.la-spin{width:26px!important;height:26px!important;border-radius:50%!important;background:none!important;border:3px solid #E9E3FB;border-top-color:#7C3AED;animation:laspin .8s linear infinite}
+@keyframes laspin{to{transform:rotate(360deg)}}
+.la-overlay{position:fixed;inset:0;z-index:1100;background:rgba(17,12,52,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+.la-modal{background:#fff;border-radius:24px;padding:24px;max-width:780px;width:100%;box-shadow:0 30px 80px rgba(17,12,52,.35);max-height:92vh;overflow-y:auto}
+.la-modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.la-kicker{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;font-weight:800;color:#7C3AED}
+.la-modal h3{margin:3px 0 0;font-size:21px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.la-close{width:36px;height:36px;border-radius:11px;border:1px solid #ECE8F7;background:#fff;color:#5B5880;display:grid;place-items:center;cursor:pointer}
+.la-modal label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:#5B5880}
+.la-form2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.la-form3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.la-switch-wrap{display:flex;align-items:center;gap:10px;height:44px;font-size:13.5px;color:#1B1446}
+.la-switch{width:44px;height:25px;border-radius:99px;border:0;background:#DCD7EA;position:relative;cursor:pointer;padding:0;transition:.15s}
+.la-switch i{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.15s}
+.la-switch.on{background:#7C3AED}.la-switch.on i{left:22px}
+.la-content-label{margin-bottom:16px}
+.la-modal input:focus,.la-modal select:focus,.la-modal textarea:focus{border-color:#8B5CF6!important;background:#fff!important;box-shadow:0 0 0 4px rgba(139,92,246,.13)}
+.la-modal-actions{display:flex;gap:10px}
+@media(max-width:860px){.la-hero{grid-template-columns:1fr}.la-hero-photo{min-height:140px;order:-1}.la-hero-photo:before{background:linear-gradient(0deg,rgba(91,59,234,.55),rgba(91,59,234,0) 55%)}}
+@media(max-width:640px){.la-hero-text{padding:20px 18px}.la-row{flex-wrap:wrap}.la-row-text{flex-basis:calc(100% - 60px)}.la-row-actions{width:100%}.la-row-actions .la-btn{flex:1}.la-form2,.la-form3{grid-template-columns:1fr}.la-actions{width:100%}.la-actions .la-btn{flex:1}}
+`;
