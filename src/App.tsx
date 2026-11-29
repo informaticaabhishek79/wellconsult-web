@@ -124,7 +124,8 @@ function AppContent() {
     if (urlParams.get('reschedule') === '1') {
       return sessionStorage.getItem('reschedule_doctor_id') || null;
     }
-    return null;
+    // A booking in progress survives the reload that happens when switching to a family member.
+    try { return JSON.parse(sessionStorage.getItem('dd_booking_draft') || 'null')?.doctorId || null; } catch { return null; }
   };
 
   const [nav, setNav] = useState<NavState>({ path: getInitialPath() });
@@ -137,6 +138,7 @@ function AppContent() {
   const [redFlag, setRedFlag] = useState<{ appointmentId: string; patientName?: string; flags: string[] } | null>(null);
   const [legalSlug, setLegalSlug] = useState<string | null>(null); // legal routing v2
   const [viewingDoctorId, setViewingDoctorId] = useState<string | null>(null);
+  const [bookingPreset, setBookingPreset] = useState<{ date?: string; time?: string; type?: string } | null>(null);
   const [instantConsultRequest, setInstantConsultRequest] = useState<any>(null);
   const [showLegalList, setShowLegalList] = useState(false);
 
@@ -193,6 +195,7 @@ function AppContent() {
 
   const onNav = (path: string, state?: any) => {
     setBookingDoctorId(null);
+    setViewingDoctorId(null);
     setNav({ path, state });
   };
 
@@ -207,7 +210,7 @@ function AppContent() {
     }
 
     if (viewingDoctorId) {
-      return <DoctorProfilePage doctorId={viewingDoctorId} onBook={(id) => { setViewingDoctorId(null); setBookingDoctorId(id); }} onAsk={() => { setViewingDoctorId(null); onNav('/ask'); }} />;
+      return <DoctorProfilePage doctorId={viewingDoctorId} onNav={onNav} onBack={() => setViewingDoctorId(null)} onBook={(id, preset) => { setViewingDoctorId(null); setBookingPreset(preset || null); setBookingDoctorId(id); }} onAsk={() => { setViewingDoctorId(null); onNav('/ask'); }} />;
     }
 
     if (videoCall) {
@@ -221,9 +224,13 @@ function AppContent() {
     if (bookingDoctorId) {
       return <BookingPage
         doctorId={bookingDoctorId}
-        onBack={() => setBookingDoctorId(null)}
-        onSuccess={() => { setBookingDoctorId(null); setNav({ path: '/appointments' }); }}
-        onForm={id => { setBookingDoctorId(null); setNav({ path: '/appointments' }); setCareSheet({ id, tab: 'form' }); }}
+        preset={bookingPreset}
+        onBack={() => { setBookingDoctorId(null); setBookingPreset(null); }}
+        onNav={(p) => { setBookingPreset(null); onNav(p); }}
+        onVideo={(id, name) => { setBookingDoctorId(null); setBookingPreset(null); setVideoCall({ id, doctorName: name }); }}
+        onChat={(id, name) => { setBookingDoctorId(null); setBookingPreset(null); setChatAppointment({ id, doctorName: name }); }}
+        onSuccess={() => { setBookingDoctorId(null); setBookingPreset(null); setNav({ path: '/appointments' }); }}
+        onForm={id => { setBookingDoctorId(null); setBookingPreset(null); setNav({ path: '/appointments' }); setCareSheet({ id, tab: 'form' }); }}
       />;
     }
 
@@ -253,13 +260,13 @@ function AppContent() {
 
     // Patient
     switch (path) {
-      case '/home':         return <PatientHome onNav={onNav} />;
+      case '/home':         return <PatientHome onNav={onNav} onVideo={(id, name) => setVideoCall({ id, doctorName: name })} onChat={(id, name) => setChatAppointment({ id, doctorName: name })} onBook={id => setBookingDoctorId(id)} onViewProfile={id => setViewingDoctorId(id)} />;
       case '/online':       return <OnlineDoctors onBook={id => { if(id) setBookingDoctorId(id); else onNav('/doctors'); }} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
       case '/veda':        return <ChatbotPage onNav={onNav} />;
       case '/subscription': return <SubscriptionPage />;
       case '/agent':       return <AgentDashboard />;
       case '/agent/join':  return <AgentOnboarding onSuccess={() => onNav('/agent')} />;
-      case '/doctors':      return <DoctorSearch initial={state} onBook={id => setBookingDoctorId(id)} onViewProfile={id => setViewingDoctorId(id)} onNav={onNav} />;
+      case '/doctors':      return <DoctorSearch key={JSON.stringify(state || {})} initial={state} onBook={id => setBookingDoctorId(id)} onViewProfile={id => setViewingDoctorId(id)} onNav={onNav} />;
       case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
       case '/ask':          return <AskDoctorPage onNav={onNav} />;
       case '/prescriptions': return <PrescriptionsPage />;
@@ -273,7 +280,7 @@ function AppContent() {
       case '/symptom':       return <SymptomSearch onBook={id => setBookingDoctorId(id)} />;
       case '/legal':         return legalSlug ? <LegalPage slug={legalSlug} onBack={() => setLegalSlug(null)} /> : <LegalPagesPublic onView={(slug) => setLegalSlug(slug)} />;
       case '/profile':      return <ProfilePage />;
-      default:              return <PatientHome onNav={onNav} />;
+      default:              return <PatientHome onNav={onNav} onVideo={(id, name) => setVideoCall({ id, doctorName: name })} onChat={(id, name) => setChatAppointment({ id, doctorName: name })} onBook={id => setBookingDoctorId(id)} onViewProfile={id => setViewingDoctorId(id)} />;
     }
   };
 

@@ -25,6 +25,8 @@ export const PEXELS = {
   heartCheck:   px(5215016),
   records:      px(6129444), // doctor discussing health records with a patient
   vitals:       px(8460083),
+  careTeam:     px(6129507), // team of doctors and nurses smiling in a hospital
+  tabletConsult:px(4266947), // clinician using a tablet during a consultation
 };
 
 export const photoUrl = (src: string, w = 900) =>

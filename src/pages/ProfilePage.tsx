@@ -40,7 +40,7 @@ export default function ProfilePage() {
   const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0,2).join('') || '?';
 
   const FIELDS = isDoctor
-    ? [['bio','Bio','textarea'],['city','City','text'],['specialization','Specialization','text']]
+    ? [['bio','Bio','textarea'],['city','City','text'],['specialization','Specialization','text'],['gender','Gender (optional — patients can filter by it)','select']]
     : [['gender','Gender','text'],['blood_group','Blood group','text'],['emergency_contact','Emergency contact','text']];
 
   const INFO: [any, string, any, [string, string]][] = isDoctor
@@ -87,7 +87,11 @@ export default function ProfilePage() {
               <div className={isDoctor ? 'pf-form' : 'pf-form three'}>
                 {FIELDS.map(([key, label, type]) => (
                   <label key={String(key)} className={type === 'textarea' ? 'wide' : ''}>{label}
-                    {type === 'textarea' ? (
+                    {type === 'select' ? (
+                      <select value={form[String(key)] || ''} onChange={e => setForm(f=>({...f,[String(key)]:e.target.value}))}>
+                        <option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option>
+                      </select>
+                    ) : type === 'textarea' ? (
                       <textarea value={form[String(key)] || ''} onChange={e => setForm(f=>({...f,[String(key)]:e.target.value}))} rows={4} />
                     ) : (
                       <input value={form[String(key)] || ''} onChange={e => setForm(f=>({...f,[String(key)]:e.target.value}))} />
@@ -185,7 +189,7 @@ const CSS = `
 .pf-form.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pf-form label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:#5B5880}
 .pf-form label.wide{grid-column:1/-1}
-.pf-form input,.pf-form textarea{width:100%;padding:11px 13px;border-radius:12px;border:1.5px solid #E6E1F4;background:#FCFBFF;font:14px ${F};color:#1B1446;outline:none;resize:vertical}
+.pf-form input,.pf-form textarea,.pf-form select{width:100%;padding:11px 13px;border-radius:12px;border:1.5px solid #E6E1F4;background:#FCFBFF;font:14px ${F};color:#1B1446;outline:none;resize:vertical}
 .pf-form input:focus,.pf-form textarea:focus{border-color:#8B5CF6;background:#fff;box-shadow:0 0 0 4px rgba(139,92,246,.12)}
 .pf-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .pf-bio{font-size:14px;line-height:1.65;color:#4A4870;background:#FAF8FF;border:1px solid #EEE9FF;border-radius:14px;padding:12px 14px;margin:0 0 12px;white-space:pre-wrap}

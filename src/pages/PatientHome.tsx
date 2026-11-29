@@ -1,376 +1,437 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Search, Bell, HelpCircle, MapPin, ChevronDown, ChevronRight, ShieldCheck, Zap, Lock, HeartPulse,
-  Video, MessageCircle, Phone, CalendarPlus, RefreshCw, UploadCloud, Calendar, Stethoscope,
-  Bot, Baby, Heart, Bone, Ear, Brain, Sparkles, Pill, FolderOpen, CheckCircle2, ArrowRight, Star,
+  Video, Phone, MessageCircle, CalendarPlus, FileText, ChevronRight, ChevronLeft, Bot, Pill, FolderOpen, Stethoscope,
+  Users, Plus, Clock, CreditCard, ShieldCheck, Sparkles, Baby, HeartPulse, Heart, Bone, Ear, Brain, ArrowRight, Calendar, MapPin,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useAuth } from '../store';
-import { api } from '../api';
-import StockPhoto, { PHOTOS } from '../components/StockPhoto';
+import { api, ActAs } from '../api';
+import StockPhoto, { PEXELS } from '../components/StockPhoto';
 import DoctorPhoto from '../components/DoctorPhoto';
+import { payForAppointment } from '../utils/checkout';
+import {
+  CARE_CSS, CareTopBar, SYSTEMS, MODES, ymdOf, time12, dayLabel, nextSlotLabel, inr, initialsOf, savedCity,
+} from '../components/care/CareKit';
 
-const SYSTEMS = [
-  { id:'allopathy',   label:'Allopathy',    sub:'Modern Medicine',      icon:'⚕️', tint:'#E8F0FE', color:'#2563EB' },
-  { id:'homeopathy',  label:'Homeopathy',   sub:'Gentle & Holistic',    icon:'💊', tint:'#F3EBFE', color:'#7C3AED' },
-  { id:'ayurveda',    label:'Ayurveda',     sub:'Natural & Preventive', icon:'🌿', tint:'#E6F4F1', color:'#0A7B6C' },
-  { id:'unani',       label:'Unani',        sub:'Traditional Healing',  icon:'⚗️', tint:'#E3F2FA', color:'#0369A1' },
-  { id:'naturopathy', label:'Naturopathy',  sub:'Drug-free Wellness',   icon:'🌱', tint:'#FDF1E3', color:'#16A34A' },
-  { id:'yoga',        label:'Yoga Therapy', sub:'Mind, Body & Wellbeing', icon:'🧘', tint:'#FDEBEC', color:'#EA580C' },
-];
-
-const POPULAR = [
-  { label:'General Physician', Icon: Stethoscope, color:'#2563EB' },
-  { label:'Pediatrics',        Icon: Baby,        color:'#F59E0B' },
-  { label:'Gynecology',        Icon: Heart,       color:'#DB2777' },
-  { label:'Cardiology',        Icon: HeartPulse,  color:'#DC2626' },
-  { label:'Dermatology',       Icon: Sparkles,    color:'#EA580C' },
-  { label:'Orthopedics',       Icon: Bone,        color:'#6B6860' },
-  { label:'ENT',               Icon: Ear,         color:'#D97706' },
-  { label:'Psychology',        Icon: Brain,       color:'#7C3AED' },
+const SPECIALTIES = [
+  { label: 'General Physician', Icon: Stethoscope, color: '#2563EB' },
+  { label: 'Pediatrics',        Icon: Baby,        color: '#F59E0B' },
+  { label: 'Cardiology',        Icon: HeartPulse,  color: '#DC2626' },
+  { label: 'Dermatology',       Icon: Sparkles,    color: '#EA580C' },
+  { label: 'Gynecology',        Icon: Heart,       color: '#DB2777' },
+  { label: 'Orthopedics',       Icon: Bone,        color: '#64748B' },
+  { label: 'ENT',               Icon: Ear,         color: '#D97706' },
+  { label: 'Psychiatry',        Icon: Brain,       color: '#7C3AED' },
 ];
 
 const CSS = `
-.ph-page{min-height:100vh;background:linear-gradient(180deg,#F6F3FF 0%,#FBFAFF 340px,#fff 100%);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#1B1446}
-.ph-page *{box-sizing:border-box}
-.ph-top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border-bottom:1px solid #ECE8F7;padding:12px 28px;display:flex;align-items:center;gap:12px}
-.ph-search{position:relative;flex:1;min-width:0;max-width:620px;display:flex;align-items:center;gap:9px;border:1.5px solid #E6E1F4;background:#fff;border-radius:14px;padding:0 14px;color:#8A87A8}
-.ph-search:focus-within{border-color:#8B5CF6;box-shadow:0 0 0 4px rgba(139,92,246,.12)}
-.ph-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:14px Inter,ui-sans-serif,system-ui;color:#1B1446;padding:11px 0}
-.ph-spacer{flex:1}
-.ph-city{display:flex;align-items:center;gap:6px;padding:9px 14px;font-size:13px;font-weight:600;border:1px solid #ECE8F7;background:#fff;border-radius:14px;color:#1B1446}
-.ph-city svg:first-child{color:#7C3AED}
-.ph-icon{width:40px;height:40px;border-radius:13px;border:1px solid #ECE8F7;background:#fff;cursor:pointer;display:grid;place-items:center;color:#5B5880;flex-shrink:0}
-.ph-icon:hover{color:#5B21B6;border-color:#CDBDF8}
-.ph-me{display:flex;align-items:center;gap:9px;cursor:pointer;padding-left:4px;color:#8A87A8}
-.ph-me span{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#4F46E5);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
-.ph-me b{font-size:14px;color:#1B1446}
-.ph-wrap{max-width:1240px;margin:0 auto;padding:24px 28px 48px;display:flex;flex-direction:column;gap:20px}
-.ph-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;border-radius:30px;padding:34px;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 24px 50px rgba(79,70,229,.25);position:relative;overflow:hidden}
-.ph-hero:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%);left:-140px;bottom:-200px}
-.ph-hero-text{position:relative;min-width:0}
-.ph-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22);font-size:12.5px;font-weight:700;color:#F1EDFF;margin-bottom:18px}
-.ph-hero h1{font-size:clamp(32px,4.2vw,52px);line-height:1.06;font-weight:850;letter-spacing:-.03em;margin:0 0 14px;color:#fff;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
-.ph-hero h1 em{font-style:normal;background:linear-gradient(90deg,#FDE68A,#FBCFE8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.ph-hero p{font-size:15.5px;line-height:1.6;color:#E4DDFF;max-width:470px;margin:0 0 22px}
-.ph-cta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
-.ph-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:14px;font:800 14px Inter,ui-sans-serif,system-ui;cursor:pointer;border:1px solid #E4DFF3;background:#fff;color:#1B1446;transition:transform .15s,box-shadow .15s}
-.ph-btn:hover{transform:translateY(-1px)}
-.ph-btn.white{background:#fff;color:#5B21B6;border:0;box-shadow:0 10px 24px rgba(20,14,70,.22)}
-.ph-btn.glass{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3)}
-.ph-btn.glass:hover{background:rgba(255,255,255,.22)}
-.ph-btn.pri{background:linear-gradient(120deg,#7C3AED,#4F46E5);color:#fff;border:0;box-shadow:0 8px 18px rgba(91,59,234,.28)}
-.ph-btn.sm{padding:10px 16px;font-size:13px}
-.ph-trust{display:flex;flex-wrap:wrap;gap:10px 20px}
-.ph-trust span{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#EDE9FE}
-.ph-art{position:relative;min-width:0}
-.ph-collage{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr 1fr;gap:12px;height:420px}
-.ph-ph{border-radius:22px;overflow:hidden;box-shadow:0 14px 30px rgba(20,14,70,.25);border:3px solid rgba(255,255,255,.25)}
-.ph-ph.big{grid-row:1 / span 2}
-.ph-ph:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(27,20,70,.55),rgba(27,20,70,0) 50%)}
-.ph-ph-label{position:absolute;z-index:2;left:14px;bottom:12px;font-size:13px;font-weight:800;color:#fff;letter-spacing:-.1px}
-.ph-ph.big .ph-ph-label{top:14px;bottom:auto}
-.ph-ph.big:after{background:linear-gradient(180deg,rgba(27,20,70,.5),rgba(27,20,70,0) 40%)}
-.ph-badge{position:absolute;z-index:3;top:-12px;right:10px;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:0 10px 22px rgba(20,14,70,.22);font-size:13px;font-weight:800;color:#DC2626}
-.ph-badge.ok{color:#16A34A}
-.ph-float{position:absolute;z-index:3;left:-14px;bottom:26px;max-width:270px;display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:18px;background:#fff;box-shadow:0 16px 36px rgba(20,14,70,.28);cursor:pointer;color:#1B1446;transition:transform .15s}
-.ph-float:hover{transform:translateY(-2px)}
-.ph-float>span{width:44px;height:44px;border-radius:13px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center;flex-shrink:0}
-.ph-float>div{min-width:0}
-.ph-float b{display:block;font-size:14px}
-.ph-float small{display:block;font-size:12px;color:#6B6890;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-card{background:#fff;border:1px solid #ECE8F7;border-radius:22px;box-shadow:0 8px 24px rgba(40,30,110,.05)}
-.ph-pad{padding:22px}
-.ph-hover{transition:transform .15s,box-shadow .15s,border-color .15s;cursor:pointer}
-.ph-hover:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(91,59,234,.13);border-color:#D6CBFA}
-.ph-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.ph-stat{padding:16px 18px;display:flex;align-items:center;gap:14px}
-.ph-stat>span{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex-shrink:0}
-.ph-stat>div{flex:1;min-width:0}
-.ph-stat b{display:block;font-size:25px;font-weight:850;letter-spacing:-.5px;line-height:1.1}
-.ph-stat small{display:block;font-size:13px;color:#6B6890;font-weight:500}
-.ph-stat-go{color:#C4BCE0;flex-shrink:0}
-.ph-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
-.ph-kicker{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:#7C3AED}
-.ph-kicker.light{color:#FDE68A}
-.ph-page h2{font-size:19px;font-weight:850;margin:3px 0 0;letter-spacing:-.3px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
-.ph-head p{font-size:12.5px;color:#6B6890;margin:3px 0 0}
-.ph-link{background:none;border:0;color:#6D28D9;font:700 13px Inter,ui-sans-serif,system-ui;cursor:pointer;display:flex;align-items:center;gap:3px;white-space:nowrap;padding:4px 0}
-.ph-actions{padding:20px 22px}
-.ph-actions .ph-head{margin-bottom:14px}
-.ph-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-.ph-tile{padding:16px 8px;text-align:center;border:1px solid #F0ECFA;border-radius:18px;background:#FCFBFF}
-.ph-tile span{width:46px;height:46px;margin:0 auto 9px;border-radius:15px;display:grid;place-items:center}
-.ph-tile b{display:block;font-size:12.5px;font-weight:700}
-.ph-two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
-.ph-systems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ph-sys{border-radius:18px;padding:16px 10px;text-align:center;border:1px solid transparent}
-.ph-sys-ico{font-size:30px;margin-bottom:6px}
-.ph-sys b{display:block;font-size:13.5px;font-weight:800}
-.ph-sys small{display:block;font-size:11px;color:#6B6890;margin-top:2px;line-height:1.3}
-.ph-side{display:flex;flex-direction:column;gap:20px;min-width:0}
-.ph-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:4px 0}
-.ph-empty>span{width:46px;height:46px;border-radius:15px;background:#F3EEFF;color:#7C3AED;display:grid;place-items:center}
-.ph-empty small{font-size:13px;color:#6B6890;margin-bottom:4px}
-.ph-rem{display:flex;align-items:center;gap:12px;padding:11px;border-radius:16px;border:1px solid #F0ECFA;background:#FCFBFF;margin-bottom:10px}
-.ph-rem:last-child{margin-bottom:0}
-.ph-rem-text{flex:1;min-width:0}
-.ph-rem b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-rem small{display:block;font-size:12px;color:#6B6890;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-rem em{font-style:normal;padding:4px 10px;border-radius:999px;background:#F3EEFF;color:#6D28D9;font-size:11px;font-weight:800;text-transform:capitalize;flex-shrink:0}
-.ph-veda{border-radius:22px;padding:20px;background:linear-gradient(135deg,#1B1446,#3B2A8C);color:#fff;display:flex;align-items:center;gap:14px;border:1px solid transparent}
-.ph-veda-text{flex:1;min-width:0}
-.ph-veda-text b{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:4px}
-.ph-veda-text small{display:block;font-size:12.5px;color:#CFC6F5;margin-bottom:12px;line-height:1.5}
-.ph-veda-text span{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:#fff;color:#5B21B6;font-size:13px;font-weight:800}
-.ph-veda-ico{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#8B5CF6,#6366F1);display:grid;place-items:center;box-shadow:0 10px 22px rgba(139,92,246,.4);flex-shrink:0}
-.ph-pop{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
-.ph-popi{padding:15px 6px;text-align:center;border:1px solid #F0ECFA;border-radius:18px;background:#FCFBFF}
-.ph-popi span{width:44px;height:44px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center}
-.ph-popi b{display:block;font-size:12px;font-weight:700;line-height:1.25}
-.ph-promise{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#1B1446,#3B2A8C);color:#fff;box-shadow:0 18px 40px rgba(27,20,70,.22)}
-.ph-promise-photo{min-height:240px}
-.ph-promise-text{padding:30px 32px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
-.ph-promise-text h2{color:#fff!important;font-size:24px!important;line-height:1.25;margin:8px 0 8px!important}
-.ph-promise-text p{font-size:14px;color:#CFC6F5;margin:0 0 18px;line-height:1.6}
-@media (max-width:1100px){.ph-hero{grid-template-columns:1fr}.ph-two{grid-template-columns:1fr}.ph-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.ph-pop{grid-template-columns:repeat(4,minmax(0,1fr))}.ph-collage{height:360px}.ph-float{left:10px}}
-@media (max-width:820px){.ph-city,.ph-hide-sm,.ph-spacer{display:none!important}.ph-top{gap:8px}.ph-top{padding:10px 14px}.ph-wrap{padding:16px 14px 40px;gap:16px}.ph-promise{grid-template-columns:1fr}.ph-promise-photo{min-height:180px}}
-@media (max-width:560px){.ph-hero{padding:22px 18px;border-radius:24px}.ph-collage{height:260px;gap:8px}.ph-ph{border-radius:16px}.ph-float{position:relative;left:auto;bottom:auto;margin-top:-30px;margin-left:10px;max-width:calc(100% - 20px)}.ph-cta .ph-btn{flex:1 1 100%;justify-content:center}.ph-systems{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-pop{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-stats{gap:10px}.ph-stat{padding:13px;gap:10px}.ph-stat>span{width:40px;height:40px}.ph-stat b{font-size:20px}.ph-stat-go{display:none}.ph-pad,.ph-actions{padding:17px 15px}.ph-promise-text{padding:22px 18px}.ph-icon{width:36px;height:36px}}
+.ph-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.ph-main,.ph-rail{display:flex;flex-direction:column;gap:20px;min-width:0}
+.ph-hero{position:relative;overflow:hidden;border-radius:22px;background:var(--cx-grad);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);min-height:250px;box-shadow:0 22px 44px rgba(79,70,229,.24)}
+.ph-hero:before{content:'';position:absolute;width:380px;height:380px;border-radius:50%;left:-120px;bottom:-220px;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%)}
+.ph-hero-text{position:relative;padding:28px 30px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ph-tag{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);font-size:12px;font-weight:750;margin-bottom:12px}
+.ph-hero h1{font-size:clamp(22px,2.5vw,30px);line-height:1.18;font-weight:850;letter-spacing:-.03em;margin:0 0 8px;color:#fff}
+.ph-hero p{font-size:14.5px;color:#E7E1FF;margin:0 0 18px;line-height:1.55;max-width:440px}
+.ph-hero-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ph-hero .cx-btn.glass{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
+.ph-online{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:12.5px;color:#EDE9FE;font-weight:600}
+.ph-online-faces{display:flex}
+.ph-online-faces>*{margin-left:-8px;border:2px solid #fff;border-radius:50%}
+.ph-online-faces>*:first-child{margin-left:0}
+.ph-hero-photo{position:relative;min-height:100%}
+.ph-hero-photo:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#5B3BEA 0%,rgba(91,59,234,0) 38%)}
+.ph-appt-pill{position:absolute;z-index:2;right:16px;bottom:16px;left:16px;max-width:300px;margin-left:auto;background:#fff;color:var(--cx-ink);border-radius:16px;padding:11px 13px;display:flex;gap:11px;align-items:center;box-shadow:0 16px 34px rgba(20,14,70,.28)}
+.ph-appt-pill b{display:block;font-size:13.5px}
+.ph-appt-pill small{display:block;font-size:12px;color:var(--cx-muted)}
+.ph-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ph-act{display:flex;flex-direction:column;align-items:center;gap:9px;padding:16px 8px;border-radius:16px;border:1px solid var(--cx-line);background:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;text-align:center}
+.ph-act:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(91,59,234,.12);border-color:#D6CCFF}
+.ph-act span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
+.ph-act b{font-size:13px;font-weight:750}
+.ph-act small{font-size:11.5px;color:var(--cx-muted);margin-top:-5px}
+.ph-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ph-stat{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--cx-soft);cursor:pointer;border:1px solid transparent}
+.ph-stat:hover{border-color:#D6CCFF;background:#fff}
+.ph-stat>span{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex-shrink:0}
+.ph-stat b{display:block;font-size:22px;font-weight:850;line-height:1.1}
+.ph-stat small{display:block;font-size:12.5px;color:var(--cx-muted)}
+.ph-systems{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.ph-sys{border-radius:16px;padding:14px 8px;text-align:center;cursor:pointer;border:1px solid transparent;transition:transform .15s,border-color .15s}
+.ph-sys:hover{transform:translateY(-2px);border-color:currentColor}
+.ph-sys div{font-size:26px;margin-bottom:5px}
+.ph-sys b{display:block;font-size:13px;font-weight:800}
+.ph-sys small{display:block;font-size:11px;color:var(--cx-muted);margin-top:2px;line-height:1.3}
+.ph-spec{display:flex;flex-wrap:wrap;gap:8px}
+.ph-spec button{display:inline-flex;align-items:center;gap:8px;padding:8px 13px 8px 8px;border-radius:999px;border:1px solid var(--cx-line);background:#fff;cursor:pointer;font-size:13px;font-weight:650;color:var(--cx-ink)}
+.ph-spec button:hover{border-color:#CFC4FF;background:#FBFAFF}
+.ph-spec button span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center}
+.ph-docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ph-doc{border:1px solid var(--cx-line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:transform .15s,box-shadow .15s;background:#fff;min-width:0}
+.ph-doc:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(28,32,80,.08)}
+.ph-doc-top{display:flex;gap:11px;align-items:center;min-width:0}
+.ph-doc-top>div{min-width:0}
+.ph-doc b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-doc small{display:block;font-size:12px;color:var(--cx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-doc-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cx-ink2);min-width:0}
+.ph-doc-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-doc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px dashed var(--cx-line)}
+.ph-month{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:var(--cx-soft);font-size:13.5px;font-weight:750;margin-bottom:10px}
+.ph-month button{background:none;border:0;cursor:pointer;color:var(--cx-ink2);padding:2px;display:grid;place-items:center}
+.ph-month button:disabled{opacity:.3;cursor:default}
+.ph-ap{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;border:1px solid var(--cx-line);margin-bottom:9px;cursor:pointer;background:#fff}
+.ph-ap:last-child{margin-bottom:0}
+.ph-ap.first{background:linear-gradient(120deg,#F3EFFF,#EEF2FF);border-color:#DCD3FF}
+.ph-ap:hover{border-color:#CFC4FF}
+.ph-ap-date{width:50px;flex-shrink:0;border-radius:12px;background:#fff;border:1px solid var(--cx-line);text-align:center;padding:6px 0}
+.ph-ap.first .ph-ap-date{background:var(--cx-pri);border-color:var(--cx-pri);color:#fff}
+.ph-ap-date small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;opacity:.75}
+.ph-ap-date b{display:block;font-size:19px;font-weight:850;line-height:1.1}
+.ph-ap-text{flex:1;min-width:0}
+.ph-ap-text b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-ap-text small{display:block;font-size:12px;color:var(--cx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-veda{border-radius:18px;padding:18px;background:linear-gradient(140deg,#141B3D,#3B2A8C);color:#fff;display:flex;gap:14px;align-items:center;cursor:pointer;box-shadow:0 16px 34px rgba(20,27,61,.2)}
+.ph-veda-ico{width:56px;height:56px;border-radius:17px;background:linear-gradient(135deg,#8B5CF6,#6366F1);display:grid;place-items:center;flex-shrink:0;box-shadow:0 10px 22px rgba(139,92,246,.45)}
+.ph-veda b{display:block;font-size:16px}
+.ph-veda small{display:block;font-size:12.5px;color:#CFC6F5;line-height:1.5;margin:3px 0 10px}
+.ph-veda-prompts{display:flex;flex-wrap:wrap;gap:6px}
+.ph-veda-prompts span{font-size:11.5px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+.ph-fam{display:flex;flex-direction:column;gap:8px}
+.ph-fam-row{display:flex;align-items:center;gap:11px;padding:9px;border-radius:13px;border:1px solid var(--cx-line);background:#fff}
+.ph-fam-row.on{border-color:#CFC4FF;background:#FBFAFF}
+.ph-fam-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;flex-shrink:0}
+.ph-fam-row div{flex:1;min-width:0}
+.ph-fam-row b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-fam-row small{display:block;font-size:12px;color:var(--cx-muted)}
+@media(max-width:1180px){.ph-grid{grid-template-columns:1fr}.ph-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ph-systems{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.ph-hero{grid-template-columns:1fr}.ph-hero-photo{min-height:190px;order:-1}.ph-hero-photo:after{background:linear-gradient(0deg,#5B3BEA 0%,rgba(91,59,234,0) 55%)}.ph-hero-text{padding:20px 20px 22px}.ph-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.ph-docs{grid-template-columns:1fr}.ph-rail{grid-template-columns:1fr}}
+@media(max-width:560px){.ph-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-actions>:last-child{grid-column:1/-1}.ph-stats{grid-template-columns:1fr}.ph-systems{grid-template-columns:repeat(2,minmax(0,1fr))}.ph-hero-cta .cx-btn{flex:1 1 100%}.ph-appt-pill{display:none}}
 `;
 
-export default function PatientHome({ onNav }: { onNav: (path: string) => void }) {
+const startOf = (a: any) => new Date(`${ymdOf(a.appt_date)}T${String(a.appt_time || '00:00').slice(0, 5)}:00+05:30`).getTime();
+
+export default function PatientHome({ onNav, onVideo, onChat, onBook, onViewProfile }: {
+  onNav: (path: string, state?: any) => void;
+  onVideo?: (appointmentId: string, doctorName?: string) => void;
+  onChat?: (appointmentId: string, doctorName?: string) => void;
+  onBook?: (doctorId: string) => void;
+  onViewProfile?: (doctorId: string) => void;
+}) {
   const { user } = useAuth();
-  const [search, setSearch] = useState('');
+  const act = ActAs.get();
+  const city = savedCity();
+  const [monthOffset, setMonthOffset] = useState<number | null>(null);
 
   const { data: appts } = useQuery({
     queryKey: ['patient-appointments-home'],
-    queryFn: async () => {
-      const { data } = await api.get('/patients/me/appointments');
-      return (data.data || []) as any[];
-    },
+    queryFn: async () => ((await api.get('/patients/me/appointments')).data.data || []) as any[],
   });
   const { data: rxCount } = useQuery({
     queryKey: ['patient-rx-count'],
-    queryFn: async () => {
-      const { data } = await api.get('/prescriptions');
-      const list = data?.data ?? data ?? [];
-      return Array.isArray(list) ? list.length : 0;
-    },
+    queryFn: async () => { const { data } = await api.get('/prescriptions'); const l = data?.data ?? data ?? []; return Array.isArray(l) ? l.length : 0; },
   });
   const { data: recCount } = useQuery({
     queryKey: ['patient-records-count'],
+    queryFn: async () => { const { data } = await api.get('/patients/me/records'); const l = data?.data ?? data ?? []; return Array.isArray(l) ? l.length : 0; },
+  });
+  const { data: online } = useQuery({
+    queryKey: ['doctors-online-home'],
+    queryFn: async () => ((await api.get('/doctors/online')).data.data || []) as any[],
+    staleTime: 60_000, retry: false,
+  });
+  const { data: recommended } = useQuery({
+    queryKey: ['home-recommended', city],
     queryFn: async () => {
-      const { data } = await api.get('/patients/me/records');
-      const list = data?.data ?? data ?? [];
-      return Array.isArray(list) ? list.length : 0;
+      const get = async (params: any) => ((await api.get('/doctors', { params: { limit: 3, sort: 'rating', ...params } })).data.data || []) as any[];
+      const near = city ? await get({ city }) : [];
+      return { near: near.length > 0, list: near.length ? near : await get({}) };
     },
+    staleTime: 120_000,
+  });
+  const { data: family } = useQuery({
+    queryKey: ['family-home'],
+    queryFn: async () => (await api.get('/family')).data.data,
+    retry: false,
   });
 
+  const now = Date.now();
   const upcoming = (appts || [])
-    .filter(a => ['booked', 'confirmed'].includes(a.status))
-    .sort((a, b) => `${a.appt_date?.slice(0, 10)} ${a.appt_time || ''}`.localeCompare(`${b.appt_date?.slice(0, 10)} ${b.appt_time || ''}`));
+    .filter(a => ['pending_payment', 'booked', 'confirmed', 'ongoing'].includes(a.status) && (a.status === 'ongoing' || startOf(a) > now - 60 * 60000))
+    .sort((a, b) => startOf(a) - startOf(b));
   const next = upcoming[0];
-  const total = appts?.length;
+  const consultations = (appts || []).filter(a => a.status === 'completed').length;
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
-  const firstName = user?.full_name?.split(' ')[0] || '';
-  const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('') || '?';
+  // The one thing the patient should do next.
+  const nextAction = (() => {
+    if (!next) return null;
+    const mins = Math.round((startOf(next) - now) / 60000);
+    if (next.status === 'pending_payment') return { kind: 'pay' as const, mins };
+    if (next.status === 'ongoing' || (next.status === 'confirmed' && mins <= 15)) return { kind: 'join' as const, mins };
+    return { kind: next.status === 'booked' ? 'awaiting' as const : 'upcoming' as const, mins };
+  })();
 
-  const dateLabel = (d?: string, t?: string) => {
-    if (!d) return '';
-    const day = d.slice(0, 10);
-    const today = new Date().toISOString().slice(0, 10);
-    return `${day === today ? 'Today' : day}${t ? `, ${t.slice(0, 5)}` : ''}`;
+  const join = (a: any) => {
+    if (a.consult_type === 'video' && onVideo) onVideo(a.id, a.doctor_name);
+    else if (onChat) onChat(a.id, a.doctor_name);
+    else onNav('/appointments');
+  };
+  const pay = async (a: any) => {
+    const r = await payForAppointment(a.id);
+    if (r.outcome === 'paid') window.location.reload();
+    else if (r.outcome === 'failed') alert(r.message);
   };
 
+  // Month strip for the upcoming list — opens on the month of the next appointment.
+  const nowYm = new Date().getFullYear() * 12 + new Date().getMonth();
+  const nextYm = next ? (+ymdOf(next.appt_date).slice(0, 4)) * 12 + (+ymdOf(next.appt_date).slice(5, 7) - 1) : nowYm;
+  const offset = monthOffset ?? Math.max(0, nextYm - nowYm);
+  const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + offset);
+  const monthKey = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`;
+  const monthAppts = upcoming.filter(a => ymdOf(a.appt_date).startsWith(monthKey));
+  const lastMonthKey = upcoming.length ? ymdOf(upcoming[upcoming.length - 1].appt_date).slice(0, 7) : monthKey;
+
+  const first = (act?.name || user?.full_name || '').split(' ')[0];
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   const ACTIONS = [
-    { label:'Video Consult',    Icon: Video,         color:'#7C3AED', path:'/online' },
-    { label:'Chat Consult',     Icon: MessageCircle, color:'#0A7B6C', path:'/ask' },
-    { label:'Audio Consult',    Icon: Phone,         color:'#2563EB', path:'/online' },
-    { label:'Book Appointment', Icon: CalendarPlus,  color:'#2563EB', path:'/doctors' },
-    { label:'Follow-up',        Icon: RefreshCw,     color:'#7C3AED', path:'/appointments' },
-    { label:'Upload Reports',   Icon: UploadCloud,   color:'#0369A1', path:'/records' },
+    { label: 'Video',       sub: 'Face to face', Icon: Video,         color: '#7C3AED', go: () => onNav('/doctors', { mode: 'video' }) },
+    { label: 'Audio',       sub: 'Phone call',   Icon: Phone,         color: '#2563EB', go: () => onNav('/doctors', { mode: 'phone' }) },
+    { label: 'Chat',        sub: 'Ask by text',  Icon: MessageCircle, color: '#0A7B6C', go: () => onNav('/ask') },
+    { label: 'Appointment', sub: 'Pick a slot',  Icon: CalendarPlus,  color: '#EA580C', go: () => onNav('/doctors') },
+    { label: 'Reports',     sub: 'Upload & view',Icon: FileText,      color: '#0369A1', go: () => onNav('/records') },
   ];
 
+  const hero = (() => {
+    if (next && nextAction?.kind === 'join') return {
+      tag: <><Clock size={13} /> {nextAction.mins > 0 ? `Starts in ${nextAction.mins} min` : 'Happening now'}</>,
+      title: `Your consultation with ${next.doctor_name} is ready`,
+      text: `${MODES[next.consult_type]?.label || 'Consultation'} at ${time12(next.appt_time)}. Find a quiet spot with a good connection.`,
+      cta: <button className="cx-btn white lg" onClick={() => join(next)}>{next.consult_type === 'video' ? <Video size={18} /> : <MessageCircle size={18} />} Join consultation</button>,
+    };
+    if (next && nextAction?.kind === 'pay') return {
+      tag: <><CreditCard size={13} /> Payment pending</>,
+      title: `Complete payment to confirm your slot with ${next.doctor_name}`,
+      text: `${dayLabel(ymdOf(next.appt_date))} at ${time12(next.appt_time)}. Unpaid slots are released after 15 minutes.`,
+      cta: <button className="cx-btn white lg" onClick={() => pay(next)}><CreditCard size={18} /> Pay {inr(next.amount_paise)}</button>,
+    };
+    if (next) return {
+      tag: <><Calendar size={13} /> {nextAction?.kind === 'awaiting' ? 'Awaiting doctor confirmation' : 'Confirmed'}</>,
+      title: `Next: ${next.doctor_name}, ${dayLabel(ymdOf(next.appt_date)).toLowerCase() === 'today' ? 'today' : dayLabel(ymdOf(next.appt_date))} at ${time12(next.appt_time)}`,
+      text: next.has_assessment ? 'Your doctor has your pre-consultation details. You can add reports any time before the call.' : 'Tell your doctor about your problem before the call — it takes 2 minutes and makes the consultation better.',
+      cta: <>
+        <button className="cx-btn white lg" onClick={() => onNav('/appointments')}>{next.has_assessment ? 'View appointment' : 'Fill pre-consultation form'} <ArrowRight size={17} /></button>
+        <button className="cx-btn glass" onClick={() => onNav('/records')}><FileText size={16} /> Add reports</button>
+      </>,
+    };
+    return {
+      tag: <><ShieldCheck size={13} /> Verified doctors · 6 systems of medicine</>,
+      title: 'No need to visit a hospital. Get your consultation online.',
+      text: 'Video, audio, chat or in-person — with a response in 15 minutes, or your money back.',
+      cta: <>
+        <button className="cx-btn white lg" onClick={() => onNav('/doctors')}><Stethoscope size={18} /> Consult a doctor</button>
+        <button className="cx-btn glass" onClick={() => onNav('/symptom')}>Check symptoms</button>
+      </>,
+    };
+  })();
+
   return (
-    <div className="ph-page">
-      <style>{CSS}</style>
+    <div className="cx">
+      <style>{CARE_CSS + CSS}</style>
+      <CareTopBar onNav={onNav} greeting={`${greet}, ${first}`} title="Welcome back" />
 
-      {/* Top bar */}
-      <header className="ph-top">
-        <div className="ph-search">
-          <Search size={17} />
-          <input
-            placeholder="Search doctors, specialities, symptoms, or health topics..."
-            value={search}
-            onChange={e => { setSearch(e.target.value); if (e.target.value) onNav('/doctors'); }}
-            onFocus={() => onNav('/doctors')}
-          />
-        </div>
-        <div className="ph-spacer" />
-        <div className="ph-city"><MapPin size={15} /> New Delhi <ChevronDown size={14} /></div>
-        <button className="ph-icon" aria-label="Notifications"><Bell size={18} /></button>
-        <button className="ph-icon" aria-label="Help" onClick={() => onNav('/ask')}><HelpCircle size={18} /></button>
-        <div className="ph-me" onClick={() => onNav('/profile')}>
-          <span>{initials}</span>
-          <b className="ph-hide-sm">{firstName}</b>
-          <ChevronDown size={14} />
-        </div>
-      </header>
-
-      <div className="ph-wrap">
-
-        {/* ───────── Hero ───────── */}
-        <section className="ph-hero">
-          <div className="ph-hero-text">
-            <span className="ph-eyebrow"><HeartPulse size={14} /> Your health &amp; care</span>
-            <h1>{greeting}, {firstName}.<br/><em>Care is a tap away.</em></h1>
-            <p>Talk to verified doctors across six systems of medicine by chat, voice or video — and get a response in 15 minutes, or a full refund.</p>
-            <div className="ph-cta">
-              <button className="ph-btn white" onClick={() => onNav('/ask')}><Video size={18} /> Consult a doctor</button>
-              <button className="ph-btn glass" onClick={() => onNav('/doctors')}><CalendarPlus size={18} /> Book appointment</button>
-              <button className="ph-btn glass" onClick={() => onNav('/records')}><UploadCloud size={18} /> Upload reports</button>
+      <div className="cx-wrap ph-grid">
+        <div className="ph-main">
+          {/* Next action */}
+          <section className="ph-hero">
+            <div className="ph-hero-text">
+              <span className="ph-tag">{hero.tag}</span>
+              <h1>{hero.title}</h1>
+              <p>{hero.text}</p>
+              <div className="ph-hero-cta">{hero.cta}</div>
+              {!next && (online?.length || 0) > 0 && (
+                <div className="ph-online">
+                  <div className="ph-online-faces">{online!.slice(0, 3).map(d => <DoctorPhoto key={d.id} item={{ doctor_name: d.full_name }} size={28} round />)}</div>
+                  {online!.length} doctor{online!.length === 1 ? ' is' : 's are'} online now
+                  <button className="cx-link" style={{ color: '#fff' }} onClick={() => onNav('/online')}>See who <ChevronRight size={14} /></button>
+                </div>
+              )}
             </div>
-            <div className="ph-trust">
-              <span><ShieldCheck size={16} /> Verified Doctors</span>
-              <span><Zap size={16} /> Consult in 15 mins</span>
-              <span><Lock size={16} /> Secure &amp; Private</span>
-            </div>
-          </div>
+            <StockPhoto src={PEXELS.careTeam} w={900} alt="Doctors and nurses at Deemona Doctors" className="ph-hero-photo" position="center 30%">
+              {next && (
+                <div className="ph-appt-pill">
+                  <DoctorPhoto item={next} size={40} round />
+                  <div style={{ minWidth: 0 }}><b>{next.doctor_name}</b><small>{dayLabel(ymdOf(next.appt_date))} · {time12(next.appt_time)} · {MODES[next.consult_type]?.short}</small></div>
+                </div>
+              )}
+            </StockPhoto>
+          </section>
 
-          {/* Photo collage */}
-          <div className="ph-art">
-            <div className="ph-collage">
-              <StockPhoto src={PHOTOS.doctor} w={700} alt="Friendly doctor" className="ph-ph big" position="center 20%">
-                <span className="ph-ph-label">Care that listens</span>
-              </StockPhoto>
-              <StockPhoto src={PHOTOS.family} w={600} alt="Healthy family" className="ph-ph" position="center 35%">
-                <span className="ph-ph-label">Healthy together</span>
-              </StockPhoto>
-              <StockPhoto src={PHOTOS.clinic} w={600} alt="Doctor with patient" className="ph-ph" position="center 30%">
-                <span className="ph-ph-label">Trusted doctors</span>
-              </StockPhoto>
-            </div>
-
-            {/* floating status badge */}
-            <div className={`ph-badge ${next ? 'ok' : ''}`}><CheckCircle2 size={15} /> {next ? `${upcoming.length} upcoming` : 'All caught up'}</div>
-            {/* floating next-appointment card */}
-            <div onClick={() => onNav('/appointments')} className="ph-float">
-              <span><Calendar size={21} /></span>
-              <div>
-                <b>{next ? 'Next appointment' : 'No appointments yet'}</b>
-                <small>{next ? `${next.doctor_name} · ${dateLabel(next.appt_date, next.appt_time)}` : 'Book a consultation in minutes'}</small>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ───────── Stats ───────── */}
-        <section className="ph-stats">
-          {[
-            { label:'Upcoming', value: appts ? upcoming.length : undefined, Icon: Calendar,    bg:'#F3EEFF', color:'#7C3AED', path:'/appointments' },
-            { label:'Prescriptions', value: rxCount,  Icon: Pill,        bg:'#EEF2FF', color:'#4F46E5', path:'/prescriptions' },
-            { label:'Medical records', value: recCount, Icon: FolderOpen,  bg:'#ECFDF5', color:'#059669', path:'/records' },
-            { label:'Consultations', value: total,    Icon: Stethoscope, bg:'#FEF2F2', color:'#DC2626', path:'/appointments' },
-          ].map(({ label, value, Icon, bg, color, path }) => (
-            <div key={label} className="ph-card ph-hover ph-stat" onClick={() => onNav(path)}>
-              <span style={{ background:bg, color }}><Icon size={22} /></span>
-              <div><b>{value ?? '—'}</b><small>{label}</small></div>
-              <ArrowRight size={16} className="ph-stat-go" />
-            </div>
-          ))}
-        </section>
-
-        {/* ───────── Quick actions ───────── */}
-        <section className="ph-card ph-actions">
-          <div className="ph-head"><div><div className="ph-kicker">Quick actions</div><h2>How can we help today?</h2></div></div>
-          <div className="ph-tiles">
-            {ACTIONS.map(({ label, Icon, color, path }) => (
-              <div key={label} className="ph-tile ph-hover" onClick={() => onNav(path)}>
-                <span style={{ background:`${color}14`, color }}><Icon size={22} /></span>
-                <b>{label}</b>
+          {/* Quick actions */}
+          <section className="ph-actions" aria-label="Quick actions">
+            {ACTIONS.map(({ label, sub, Icon, color, go }) => (
+              <div key={label} className="ph-act" role="button" tabIndex={0} onClick={go} onKeyDown={e => e.key === 'Enter' && go()}>
+                <span style={{ background: `${color}14`, color }}><Icon size={22} /></span>
+                <b>{label}</b><small>{sub}</small>
               </div>
             ))}
-          </div>
-        </section>
+          </section>
 
-        {/* ───────── Systems + reminders ───────── */}
-        <section className="ph-two">
-          <div className="ph-card ph-pad">
-            <div className="ph-head">
-              <div><div className="ph-kicker">Six systems of medicine</div><h2>Choose by medical system</h2><p>Modern and traditional care, all in one place.</p></div>
-              <button className="ph-link" onClick={() => onNav('/doctors')}>View all <ChevronRight size={15} /></button>
+          {/* Health dashboard */}
+          <section className="cx-card cx-pad">
+            <div className="cx-head">
+              <div><div className="cx-kicker">Health dashboard</div><h2 className="cx-h2">Your health at a glance</h2></div>
+              <button className="cx-link" onClick={() => onNav('/timeline')}>Health timeline <ChevronRight size={15} /></button>
+            </div>
+            <div className="ph-stats">
+              {[
+                { label: 'Prescriptions', value: rxCount, Icon: Pill, bg: '#EFEBFF', color: '#5B3BEA', path: '/prescriptions' },
+                { label: 'Reports & records', value: recCount, Icon: FolderOpen, bg: '#E7F8F0', color: '#0E9F6E', path: '/records' },
+                { label: 'Consultations', value: appts ? consultations : undefined, Icon: Stethoscope, bg: '#EAF1FF', color: '#2563EB', path: '/appointments' },
+              ].map(s => (
+                <div key={s.label} className="ph-stat" onClick={() => onNav(s.path)}>
+                  <span style={{ background: s.bg, color: s.color }}><s.Icon size={20} /></span>
+                  <div><b>{s.value ?? '—'}</b><small>{s.label}</small></div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Medical systems */}
+          <section className="cx-card cx-pad">
+            <div className="cx-head">
+              <div><div className="cx-kicker">Six systems of medicine</div><h2 className="cx-h2">Choose how you'd like to be treated</h2></div>
+              <button className="cx-link" onClick={() => onNav('/doctors')}>All doctors <ChevronRight size={15} /></button>
             </div>
             <div className="ph-systems">
-              {SYSTEMS.map(s => (
-                <div key={s.id} className="ph-sys ph-hover" onClick={() => onNav('/doctors')} style={{ background:s.tint }}>
-                  <div className="ph-sys-ico">{s.icon}</div>
-                  <b style={{ color:s.color }}>{s.label}</b>
-                  <small>{s.sub}</small>
+              {Object.entries(SYSTEMS).map(([id, s]) => (
+                <div key={id} className="ph-sys" style={{ background: s.tint, color: s.color }} onClick={() => onNav('/doctors', { system: id })}>
+                  <div>{s.icon}</div><b>{s.label}</b><small>{s.sub}</small>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div className="ph-side">
-            <div className="ph-card ph-pad">
-              <div className="ph-head"><div><div className="ph-kicker">Coming up</div><h2>Your care reminders</h2></div></div>
-              {upcoming.length === 0 ? (
-                <div className="ph-empty">
-                  <span><Calendar size={22} /></span>
-                  <small>You have no upcoming appointments.</small>
-                  <button className="ph-btn pri sm" onClick={() => onNav('/doctors')}>Book an appointment</button>
+          {/* Popular specialities */}
+          <section className="cx-card cx-pad">
+            <div className="cx-head">
+              <div><div className="cx-kicker">Most consulted</div><h2 className="cx-h2">Popular specialities</h2></div>
+              <button className="cx-link" onClick={() => onNav('/symptom')}>Search by symptom <ChevronRight size={15} /></button>
+            </div>
+            <div className="ph-spec">
+              {SPECIALTIES.map(({ label, Icon, color }) => (
+                <button key={label} onClick={() => onNav('/doctors', { specialty: label })}>
+                  <span style={{ background: `${color}14`, color }}><Icon size={15} /></span>{label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Recommended doctors */}
+          <section className="cx-card cx-pad">
+            <div className="cx-head">
+              <div><div className="cx-kicker">{recommended?.near ? `Near ${city}` : 'Top rated'}</div><h2 className="cx-h2">{recommended?.near ? 'Doctors near you' : 'Recommended doctors'}</h2></div>
+              <button className="cx-link" onClick={() => onNav('/doctors', recommended?.near ? { city } : undefined)}>View all <ChevronRight size={15} /></button>
+            </div>
+            {!recommended ? <div className="ph-docs">{[0, 1, 2].map(i => <div key={i} className="cx-skel" style={{ height: 150 }} />)}</div>
+              : recommended.list.length === 0 ? <div className="cx-empty">Doctors will appear here soon.</div>
+              : <div className="ph-docs">
+                  {recommended.list.map((d: any) => (
+                    <div key={d.id} className="ph-doc" onClick={() => onViewProfile ? onViewProfile(d.id) : onNav('/doctors')}>
+                      <div className="ph-doc-top">
+                        <DoctorPhoto item={{ doctor_name: d.full_name, doctor_avatar: d.avatar_url }} size={48} round />
+                        <div><b>{d.full_name}</b><small>{d.specialization || SYSTEMS[d.medical_system]?.label} · {d.experience_years || 0} yrs</small></div>
+                      </div>
+                      <div className="ph-doc-meta"><MapPin size={13} color="#8A90AB" /><span>{d.city || 'Online'}</span>{Number(d.avg_rating) > 0 && <span style={{ marginLeft: 'auto', fontWeight: 750 }}>★ {Number(d.avg_rating).toFixed(1)}</span>}</div>
+                      {d.next_slot && <div className="ph-doc-meta" style={{ color: '#0E9F6E', fontWeight: 700 }}><Clock size={13} /><span>{nextSlotLabel(d.next_slot)}</span></div>}
+                      <div className="ph-doc-foot">
+                        <span style={{ fontWeight: 850, fontSize: 15 }}>{d.min_fee ? inr(d.min_fee) : ''}</span>
+                        <button className="cx-btn pri sm" onClick={e => { e.stopPropagation(); onBook ? onBook(d.id) : onNav('/doctors'); }}>Book</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>}
+          </section>
+        </div>
+
+        {/* Right rail */}
+        <aside className="ph-rail">
+          <section className="cx-card cx-pad">
+            <div className="cx-head" style={{ marginBottom: 10 }}>
+              <h2 className="cx-h2">Upcoming appointments</h2>
+              <button className="cx-link" onClick={() => onNav('/appointments')}>View all <ChevronRight size={15} /></button>
+            </div>
+            <div className="ph-month">
+              <button onClick={() => setMonthOffset(offset - 1)} disabled={offset <= 0} aria-label="Previous month"><ChevronLeft size={16} /></button>
+              {base.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+              <button onClick={() => setMonthOffset(offset + 1)} disabled={monthKey >= lastMonthKey} aria-label="Next month"><ChevronRight size={16} /></button>
+            </div>
+            {!appts ? [0, 1].map(i => <div key={i} className="cx-skel" style={{ height: 62, marginBottom: 9 }} />)
+              : monthAppts.length === 0 ? (
+                <div className="cx-empty" style={{ padding: '18px 8px' }}>
+                  <Calendar size={26} color="#B4A6F5" style={{ marginBottom: 8 }} /><br />
+                  {upcoming.length ? 'Nothing this month.' : 'No upcoming appointments.'}
+                  <div style={{ marginTop: 12 }}><button className="cx-btn pri sm" onClick={() => onNav('/doctors')}><Plus size={14} /> Book a consultation</button></div>
                 </div>
-              ) : upcoming.slice(0, 3).map(a => (
-                <div key={a.id} onClick={() => onNav('/appointments')} className="ph-rem ph-hover">
-                  <DoctorPhoto item={{ doctor_name: a.doctor_name, doctor_avatar: a.doctor_avatar }} size={44} round />
-                  <div className="ph-rem-text">
-                    <b>{a.doctor_name}</b>
-                    <small>{dateLabel(a.appt_date, a.appt_time)} · {a.consult_type}</small>
+              ) : monthAppts.slice(0, 4).map(a => {
+                const d = new Date(`${ymdOf(a.appt_date)}T00:00:00Z`);
+                const isNext = a.id === next?.id;
+                return (
+                  <div key={a.id} className={`ph-ap ${isNext ? 'first' : ''}`} onClick={() => (isNext && nextAction?.kind === 'join') ? join(a) : onNav('/appointments')}>
+                    <div className="ph-ap-date"><small>{d.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' })}</small><b>{d.getUTCDate()}</b></div>
+                    <div className="ph-ap-text">
+                      <b>{a.doctor_name}</b>
+                      <small>{time12(a.appt_time)} · {MODES[a.consult_type]?.short || a.consult_type}</small>
+                      <small style={{ color: a.status === 'pending_payment' ? '#D97706' : a.status === 'booked' ? '#6E7491' : '#0E9F6E', fontWeight: 700 }}>
+                        {a.status === 'pending_payment' ? 'Payment pending' : a.status === 'booked' ? 'Awaiting confirmation' : a.status === 'ongoing' ? 'In progress' : 'Confirmed'}
+                      </small>
+                    </div>
+                    {isNext && nextAction?.kind === 'join' ? <span className="cx-chip ok">Join</span> : <ChevronRight size={16} color="#A3A8C3" />}
                   </div>
-                  <em>{a.status}</em>
+                );
+              })}
+          </section>
+
+          <section className="ph-veda" onClick={() => onNav('/veda')} role="button">
+            <div className="ph-veda-ico"><Bot size={28} /></div>
+            <div style={{ minWidth: 0 }}>
+              <b>Veda AI health assistant</b>
+              <small>Describe how you feel. Veda explains what may be going on, what to watch for, and finds the right doctor.</small>
+              <div className="ph-veda-prompts"><span>“Fever since 2 days”</span><span>“Which doctor for acne?”</span></div>
+            </div>
+          </section>
+
+          <section className="cx-card cx-pad">
+            <div className="cx-head" style={{ marginBottom: 10 }}>
+              <div><div className="cx-kicker">Family care</div><h2 className="cx-h2">Your family</h2></div>
+              <button className="cx-link" onClick={() => onNav('/family')}>Manage <ChevronRight size={15} /></button>
+            </div>
+            <div className="ph-fam">
+              {family?.me && (
+                <div className={`ph-fam-row ${!act ? 'on' : ''}`}>
+                  <span className="ph-fam-av" style={{ background: '#EFEBFF', color: '#5B3BEA' }}>{initialsOf(family.me.full_name)}</span>
+                  <div><b>{family.me.full_name}</b><small>You{!act ? ' · booking for you' : ''}</small></div>
+                  {act && <button className="cx-btn sm" onClick={() => { ActAs.set(null); window.location.reload(); }}>Switch</button>}
                 </div>
-              ))}
+              )}
+              {(family?.members || []).map((m: any, i: number) => {
+                const on = act?.id === m.user_id;
+                const tones = [['#E7F8F0', '#0E9F6E'], ['#FFF4E0', '#D97706'], ['#EAF1FF', '#2563EB'], ['#FFE9EE', '#E11D48']][i % 4];
+                return (
+                  <div key={m.user_id} className={`ph-fam-row ${on ? 'on' : ''}`}>
+                    <span className="ph-fam-av" style={{ background: tones[0], color: tones[1] }}>{initialsOf(m.full_name)}</span>
+                    <div><b>{m.full_name}</b><small style={{ textTransform: 'none' }}>{m.relation ? m.relation[0].toUpperCase() + m.relation.slice(1) : 'Family'}{m.age != null ? ` · ${m.age} yrs` : ''}{on ? ' · booking for them' : ''}</small></div>
+                    {!on && !m.consent_needed && <button className="cx-btn sm" onClick={() => { ActAs.set({ id: m.user_id, name: m.full_name }); window.location.reload(); }}>Switch</button>}
+                  </div>
+                );
+              })}
+              {family && (family.members || []).length < (family.max_members || 4) && (
+                <button className="cx-btn soft block" onClick={() => onNav('/family')}><Users size={16} /> Add a family member</button>
+              )}
+              {!family && <div className="cx-empty" style={{ padding: 10 }}>Book and keep records for up to 4 family members.<div style={{ marginTop: 10 }}><button className="cx-btn soft sm" onClick={() => onNav('/family')}><Users size={14} /> Set up family</button></div></div>}
             </div>
-
-            <div className="ph-veda ph-hover" onClick={() => onNav('/veda')}>
-              <div className="ph-veda-text">
-                <b><Bot size={19} /> Ask Veda AI</b>
-                <small>Your 24×7 health assistant — symptom guidance and doctor recommendations.</small>
-                <span>Ask Veda AI <ChevronRight size={14} /></span>
-              </div>
-              <div className="ph-veda-ico"><Bot size={32} /></div>
-            </div>
-          </div>
-        </section>
-
-        {/* ───────── Popular specialities ───────── */}
-        <section className="ph-card ph-pad">
-          <div className="ph-head">
-            <div><div className="ph-kicker">Most consulted</div><h2>Popular specialties</h2></div>
-            <button className="ph-link" onClick={() => onNav('/symptom')}>Find by symptom <ChevronRight size={15} /></button>
-          </div>
-          <div className="ph-pop">
-            {POPULAR.map(({ label, Icon, color }) => (
-              <div key={label} className="ph-popi ph-hover" onClick={() => onNav('/doctors')}>
-                <span style={{ background:`${color}14`, color }}><Icon size={20} /></span>
-                <b>{label}</b>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ───────── Promise banner ───────── */}
-        <section className="ph-promise">
-          <StockPhoto src={PHOTOS.onboarding} w={800} alt="Doctor on a video consultation" className="ph-promise-photo" position="center 30%" />
-          <div className="ph-promise-text">
-            <div className="ph-kicker light"><Star size={12} /> The Deemona promise</div>
-            <h2>A doctor responds in 15 minutes — or your money back.</h2>
-            <p>Every doctor is verified. Every consultation is private. Your records stay with you.</p>
-            <button className="ph-btn white" onClick={() => onNav('/online')}><Video size={17} /> See doctors online now</button>
-          </div>
-        </section>
+          </section>
+        </aside>
       </div>
     </div>
   );
