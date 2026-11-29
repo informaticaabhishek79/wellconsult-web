@@ -330,12 +330,14 @@ function AppContent() {
           </div>
         </div>
       )}
+      {user.role === 'admin' ? <AdminPage /> : (
       <div style={{ display: 'flex', minHeight: '100vh' }}>
       <Sidebar current={bookingDoctorId ? '/doctors' : nav.path} onNav={onNav} />
       <main style={{ flex: 1, overflowY: 'auto', minHeight: '100vh' }}>
         {renderPage()}
       </main>
     </div>
+      )}
     </>
   );
 }
