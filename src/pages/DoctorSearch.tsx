@@ -49,7 +49,7 @@ const CSS = `
   linear-gradient(180deg,#9CC4FF 0%,#C9DDFF 60%,#E6EEFF 100%)}
 .ds-cover-tags{position:absolute;top:10px;right:10px;display:flex;gap:5px}
 .ds-cover-tags span{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:var(--cx-pri);box-shadow:0 4px 10px rgba(30,50,120,.12)}
-.ds-sys{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.92);font-size:11px;font-weight:800}
+.ds-sys{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.92);font-size:11px;font-weight:800}
 .ds-body{padding:0 18px 16px;flex:1;display:flex;flex-direction:column}
 .ds-photo{margin-top:-40px;width:80px;height:80px;border-radius:50%;padding:4px;background:#fff;box-shadow:0 8px 20px rgba(28,32,80,.14);position:relative}
 .ds-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
@@ -186,7 +186,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
         <div className="ds-tabs" role="tablist" aria-label="Medical system">
           <button className={`ds-tab ${!f.system ? 'on' : ''}`} onClick={() => set('system', '')}>All</button>
           {Object.entries(SYSTEMS).map(([id, s]) => (
-            <button key={id} className={`ds-tab ${f.system === id ? 'on' : ''}`} onClick={() => set('system', id)}><span>{s.icon}</span>{s.label}</button>
+            <button key={id} className={`ds-tab ${f.system === id ? 'on' : ''}`} onClick={() => set('system', id)}><s.Icon size={15} />{s.label}</button>
           ))}
         </div>
 
@@ -219,7 +219,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
                 return (
                   <article key={d.id} className="cx-card ds-card">
                     <div className="ds-cover">
-                      <span className="ds-sys" style={{ color: sys.color }}>{sys.icon} {sys.label}</span>
+                      <span className="ds-sys" style={{ color: sys.color }}><sys.Icon size={12} /> {sys.label}</span>
                       <div className="ds-cover-tags">{modes.slice(0, 3).map(m => { const I = MODE_ICON[m] || Video; return <span key={m} title={MODE_NAME[m]}><I size={14} /></span>; })}</div>
                     </div>
                     <div className="ds-body">

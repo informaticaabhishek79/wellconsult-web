@@ -59,7 +59,7 @@ const CSS = `
 .ph-systems{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .ph-sys{border-radius:16px;padding:14px 8px;text-align:center;cursor:pointer;border:1px solid transparent;transition:transform .15s,border-color .15s}
 .ph-sys:hover{transform:translateY(-2px);border-color:currentColor}
-.ph-sys div{font-size:26px;margin-bottom:5px}
+.ph-sys-ico{width:46px;height:46px;border-radius:14px;background:#fff;display:grid;place-items:center;margin:0 auto 8px;box-shadow:0 6px 14px rgba(20,24,70,.06)}
 .ph-sys b{display:block;font-size:13px;font-weight:800}
 .ph-sys small{display:block;font-size:11px;color:var(--cx-muted);margin-top:2px;line-height:1.3}
 .ph-spec{display:flex;flex-wrap:wrap;gap:8px}
@@ -306,7 +306,7 @@ export default function PatientHome({ onNav, onVideo, onChat, onBook, onViewProf
             <div className="ph-systems">
               {Object.entries(SYSTEMS).map(([id, s]) => (
                 <div key={id} className="ph-sys" style={{ background: s.tint, color: s.color }} onClick={() => onNav('/doctors', { system: id })}>
-                  <div>{s.icon}</div><b>{s.label}</b><small>{s.sub}</small>
+                  <div className="ph-sys-ico"><s.Icon size={22} /></div><b>{s.label}</b><small>{s.sub}</small>
                 </div>
               ))}
             </div>

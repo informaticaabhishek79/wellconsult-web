@@ -178,7 +178,7 @@ export default function DoctorProfilePage({ doctorId, onBook, onAsk, onBack, onN
                   <div className="dp-line"><Stars value={rating} /> <b>{rating ? rating.toFixed(1) : 'New'}</b> <span style={{ color: '#6E7491' }}>({doctor.total_reviews || 0} reviews)</span></div>
                   {doctor.city && <div className="dp-line"><MapPin size={14} color="#8A90AB" /> {doctor.city}{doctor.state ? `, ${doctor.state}` : ''}</div>}
                   <div className="dp-chips">
-                    <span className="cx-chip" style={{ background: sys.tint, color: sys.color }}>{sys.icon} {sys.label}</span>
+                    <span className="cx-chip" style={{ background: sys.tint, color: sys.color }}><sys.Icon size={12} /> {sys.label}</span>
                     {doctor.experience_years > 0 && <span className="cx-chip"><Briefcase size={12} /> {doctor.experience_years} years</span>}
                     {doctor.patients_count > 0 && <span className="cx-chip"><Users size={12} /> {doctor.patients_count}+ patients</span>}
                     {doctor.next_slot && <span className="cx-chip ok"><Clock size={12} /> {nextSlotLabel(doctor.next_slot)}</span>}

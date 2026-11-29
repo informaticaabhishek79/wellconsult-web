@@ -693,7 +693,7 @@ function Confirmation({ booked, doctor, type, date, time, minutes, forName, hasR
               <div style={{ minWidth: 0, flex: 1 }}>
                 <b style={{ fontSize: 16.5, display: 'block' }}>{doctor?.full_name}</b>
                 <div style={{ fontSize: 13, color: '#6E7491' }}>{[doctor?.degree, doctor?.specialization?.split(',')[0]].filter(Boolean).join(' · ')}</div>
-                <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}><span className="cx-chip" style={{ background: sys.tint, color: sys.color }}>{sys.icon} {sys.label}</span>{doctor?.profile_status === 'verified' && <Verified label="Verified" />}</div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}><span className="cx-chip" style={{ background: sys.tint, color: sys.color }}><sys.Icon size={12} /> {sys.label}</span>{doctor?.profile_status === 'verified' && <Verified label="Verified" />}</div>
               </div>
             </div>
             <div className="bk-facts">

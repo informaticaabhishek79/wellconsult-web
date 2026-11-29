@@ -28,7 +28,7 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
   const [success, setSuccess] = useState(false);
   const [allergyWarnings, setAllergyWarnings] = useState<{ medicine: string; allergy: string; reason: string }[]>([]);
   const [overrideReason, setOverrideReason] = useState('');
-  const { data: ctx } = useQuery({
+  const { data: ctx, isLoading: ctxLoading, isError: ctxError } = useQuery({
     queryKey: ['rx-ctx', appointmentId],
     queryFn: async () => (await api.get(`/clinical/appointments/${appointmentId}`)).data.data,
     retry: false,
@@ -105,10 +105,12 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
         </StockPhoto>
       </section>
 
-      <div className={`wp-safety ${hasAllergy ? 'bad' : 'ok'}`}>
-        <span>{hasAllergy ? <AlertTriangle size={18} /> : <ShieldCheck size={18} />}</span>
+      <div className={`wp-safety ${hasAllergy || (appointmentId && ctxError) ? 'bad' : 'ok'}`}>
+        <span>{hasAllergy || (appointmentId && ctxError) ? <AlertTriangle size={18} /> : <ShieldCheck size={18} />}</span>
         <div>
-          {hasAllergy ? <><b>Recorded allergies:</b> {ctx.allergies.join(', ')}</> : <>No allergies recorded for this patient. Confirm with them before prescribing.</>}
+          {appointmentId && ctxLoading ? <>Checking this patient's recorded allergies…</>
+            : appointmentId && ctxError ? <><b>Couldn't load this patient's allergies.</b> Ask the patient about allergies before prescribing.</>
+            : hasAllergy ? <><b>Recorded allergies:</b> {ctx.allergies.join(', ')}</> : <>No allergies recorded for this patient. Confirm with them before prescribing.</>}
           {ctx?.assessment?.current_medicines && <div className="wp-taking"><b>Currently taking:</b> {ctx.assessment.current_medicines}</div>}
         </div>
       </div>

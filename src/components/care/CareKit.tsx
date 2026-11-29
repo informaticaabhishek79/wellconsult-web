@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, MapPin, Bell, ChevronDown, BadgeCheck, Star, Check } from 'lucide-react';
+import { Search, MapPin, Bell, ChevronDown, BadgeCheck, Star, Check, Stethoscope, Pill, Leaf, FlaskConical, Sprout, Flower2, Cross } from 'lucide-react';
 import { api } from '../../api';
 import { useAuth } from '../../store';
 import { useLang } from '../../i18n';
@@ -83,15 +83,15 @@ export const CARE_CSS = `
 `;
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
-export const SYSTEMS: Record<string, { label: string; sub: string; color: string; tint: string; icon: string }> = {
-  allopathy:   { label: 'Allopathy',    sub: 'Modern medicine',        color: '#2563EB', tint: '#EAF1FF', icon: '⚕️' },
-  homeopathy:  { label: 'Homeopathy',   sub: 'Gentle & holistic',      color: '#7C3AED', tint: '#F3EDFF', icon: '💊' },
-  ayurveda:    { label: 'Ayurveda',     sub: 'Natural & preventive',   color: '#0A7B6C', tint: '#E6F6F2', icon: '🌿' },
-  unani:       { label: 'Unani',        sub: 'Traditional healing',    color: '#0369A1', tint: '#E4F3FB', icon: '⚗️' },
-  naturopathy: { label: 'Naturopathy',  sub: 'Drug-free wellness',     color: '#15803D', tint: '#EAF8EE', icon: '🌱' },
-  yoga:        { label: 'Yoga Therapy', sub: 'Mind, body & wellbeing', color: '#EA580C', tint: '#FFF0E6', icon: '🧘' },
+export const SYSTEMS: Record<string, { label: string; sub: string; color: string; tint: string; Icon: any }> = {
+  allopathy:   { label: 'Allopathy',    sub: 'Modern medicine',        color: '#2563EB', tint: '#EAF1FF', Icon: Stethoscope },
+  homeopathy:  { label: 'Homeopathy',   sub: 'Gentle & holistic',      color: '#7C3AED', tint: '#F3EDFF', Icon: Pill },
+  ayurveda:    { label: 'Ayurveda',     sub: 'Natural & preventive',   color: '#0A7B6C', tint: '#E6F6F2', Icon: Leaf },
+  unani:       { label: 'Unani',        sub: 'Traditional healing',    color: '#0369A1', tint: '#E4F3FB', Icon: FlaskConical },
+  naturopathy: { label: 'Naturopathy',  sub: 'Drug-free wellness',     color: '#15803D', tint: '#EAF8EE', Icon: Sprout },
+  yoga:        { label: 'Yoga Therapy', sub: 'Mind, body & wellbeing', color: '#EA580C', tint: '#FFF0E6', Icon: Flower2 },
 };
-export const systemOf = (id?: string) => SYSTEMS[id || ''] || { label: id || 'Medicine', sub: '', color: '#5B3BEA', tint: '#EFEBFF', icon: '✚' };
+export const systemOf = (id?: string) => SYSTEMS[id || ''] || { label: id || 'Medicine', sub: '', color: '#5B3BEA', tint: '#EFEBFF', Icon: Cross };
 
 export const MODES: Record<string, { label: string; short: string }> = {
   video: { label: 'Video consultation', short: 'Video' },
