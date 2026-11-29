@@ -8,7 +8,7 @@ import { api } from '../api';
 import AreaFinder from '../components/AreaFinder';
 import DoctorPhoto from '../components/DoctorPhoto';
 import {
-  CARE_CSS, CareTopBar, SYSTEMS, systemOf, inr, nextSlotLabel, languagesOf, savedCity, Verified,
+  CARE_CSS, CareTopBar, SYSTEMS, systemOf, inr, nextSlotLabel, languagesOf, listOf, savedCity, Verified,
 } from '../components/care/CareKit';
 
 const SPECIALTIES = ['General Physician', 'Pediatrics', 'Dermatology', 'Gynecology', 'Cardiology', 'Orthopedics', 'ENT', 'Psychiatry', 'Neurology', 'Pulmonology', 'Gastroenterology', 'Endocrinology', 'Women\'s health', 'Joint pain', 'Allergies', 'Stress & sleep'];
@@ -214,7 +214,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
                 const sys = systemOf(d.medical_system);
                 const rating = Number(d.avg_rating) || 0;
                 const langs = languagesOf(d.languages);
-                const modes: string[] = (d.consult_types || []).filter(Boolean);
+                const modes: string[] = listOf(d.consult_types);
                 const online = modes.some(m => m !== 'clinic'); const inPerson = modes.includes('clinic');
                 return (
                   <article key={d.id} className="cx-card ds-card">

@@ -129,6 +129,8 @@ export const longDate = (ymd: string) => ymd ? new Date(`${ymd}T00:00:00Z`).toLo
 export const nextSlotLabel = (s?: string | null) => (s ? `${dayLabel(s.slice(0, 10))}, ${time12(s.slice(11, 16))}` : '');
 export const inr = (paise: any) => `₹${Math.round(Number(paise || 0) / 100).toLocaleString('en-IN')}`;
 export const initialsOf = (name = '') => name.replace(/^Dr\.?\s*/i, '').split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+/** A list from the API, which may arrive as a real array or as Postgres text like "{video,phone}". */
+export const listOf = (l: any): string[] => (Array.isArray(l) ? l : l ? String(l).replace(/[{}"]/g, '').split(',') : []).map((x: any) => String(x).trim()).filter(x => x && x !== 'NULL');
 export const languagesOf = (l: any): string[] => (Array.isArray(l) ? l : l ? String(l).replace(/[{}"]/g, '').split(',') : []).map((x: string) => x.trim()).filter(Boolean);
 export const expertiseOf = (s?: string): string[] => (s || '').split(/,|·|\//).map(x => x.trim()).filter(Boolean);
 

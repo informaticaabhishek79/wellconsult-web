@@ -6,6 +6,7 @@ import AuthPage from './pages/AuthPage';
 import PatientHome from './pages/PatientHome';
 import DoctorSearch from './pages/DoctorSearch';
 import BookingPage from './pages/BookingPage';
+import PageErrorBoundary from './components/PageErrorBoundary';
 import AppointmentsPage from './pages/AppointmentsPage';
 import DoctorDashboard from './pages/DoctorDashboard';
 import DoctorOnboarding from './pages/DoctorOnboarding';
@@ -337,11 +338,13 @@ function AppContent() {
           </div>
         </div>
       )}
-      {user.role === 'admin' ? <AdminPage /> : (
+      {user.role === 'admin' ? <PageErrorBoundary><AdminPage /></PageErrorBoundary> : (
       <div style={{ display: 'flex', minHeight: '100vh' }}>
       <Sidebar current={bookingDoctorId ? '/doctors' : nav.path} onNav={onNav} />
       <main style={{ flex: 1, overflowY: 'auto', minHeight: '100vh' }}>
-        {renderPage()}
+        <PageErrorBoundary key={`${nav.path}|${bookingDoctorId || ''}|${viewingDoctorId || ''}`} onHome={() => { setBookingDoctorId(null); setViewingDoctorId(null); setNav({ path: user.role === 'doctor' ? '/dashboard' : '/home' }); }}>
+          {renderPage()}
+        </PageErrorBoundary>
       </main>
     </div>
       )}

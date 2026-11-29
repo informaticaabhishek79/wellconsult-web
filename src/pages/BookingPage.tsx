@@ -11,7 +11,7 @@ import EmergencyNotice from '../components/EmergencyNotice';
 import DoctorPhoto from '../components/DoctorPhoto';
 import { payWithRazorpay, payForAppointment, rupees } from '../utils/checkout';
 import {
-  CARE_CSS, Stepper, systemOf, MODES, todayIST, addDays, pad2, time12, longDate, dayLabel, nextSlotLabel, Verified,
+  CARE_CSS, Stepper, systemOf, MODES, todayIST, addDays, pad2, time12, longDate, dayLabel, nextSlotLabel, Verified, listOf,
 } from '../components/care/CareKit';
 
 declare global { interface Window { Razorpay: any } }
@@ -196,7 +196,7 @@ export default function BookingPage({ doctorId, preset, onBack, onSuccess, onFor
 
   const fees = useMemo(() => (Array.isArray(doctor?.fees) ? doctor.fees.filter((f: any) => f?.type && f?.fee) : [])
     .sort((a: any, b: any) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)), [doctor]);
-  const types: string[] = fees.length ? fees.map((f: any) => f.type) : ['video', 'phone', 'clinic'].filter(t => doctor?.consult_types?.includes(t));
+  const types: string[] = fees.length ? fees.map((f: any) => f.type) : ['video', 'phone', 'clinic'].filter(t => listOf(doctor?.consult_types).includes(t));
 
   useEffect(() => { if (doctor && !type && types[0]) setType(types[0]); }, [doctor]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
