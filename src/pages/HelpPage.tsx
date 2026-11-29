@@ -39,6 +39,8 @@ export function ComplaintThread({ id, admin, onBack }: { id: number; admin?: boo
         <Pill s={c.status} />
       </div>
       <div style={{ margin: '16px 0', padding: '14px 16px', borderRadius: 16, background: '#FAF8FF', border: '1px solid #EEE9FF', fontSize: 14, whiteSpace: 'pre-wrap', color: '#3F3D63', lineHeight: 1.6 }}>{c.description}</div>
+      {!admin && c.sla && !['resolved', 'closed'].includes(c.status) && <div style={{ fontSize: 12.5, color: '#5B21B6', background: '#F5F1FF', border: '1px solid #E9E3FB', borderRadius: 12, padding: '8px 12px', margin: '-6px 0 14px' }}>Our promise for this ticket: {c.sla}</div>}
+      {c.resolution && ['resolved', 'closed'].includes(c.status) && <div style={{ fontSize: 13.5, color: '#065F46', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 14, padding: '11px 14px', margin: '-6px 0 14px', whiteSpace: 'pre-wrap' }}><b>How we resolved it:</b> {c.resolution}</div>}
       {c.messages.map((m: any) => {
         const support = m.author_role === 'admin';
         return (

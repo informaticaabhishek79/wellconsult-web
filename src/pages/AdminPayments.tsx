@@ -9,12 +9,13 @@ const th: any = { padding: '8px 10px', borderBottom: '1px solid #E6ECF5', textAl
 const td: any = { padding: '9px 10px', borderBottom: '1px solid #F1F5F9', fontSize: 13.5, color: '#0F1F4B' };
 const btn: any = { padding: '6px 12px', borderRadius: 8, border: '1px solid #E2E8F0', background: '#fff', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' };
 
-export default function AdminPayments() {
+export default function AdminPayments({ section = 'all' }: { section?: 'all' | 'payments' | 'settlements' }) {
+  const showPay = section !== 'settlements', showSet = section !== 'payments';
   const qc = useQueryClient();
   const { data: s } = useQuery({ queryKey: ['bill-summary'], queryFn: async () => (await api.get('/billing/admin/summary')).data.data, refetchInterval: 60000 });
-  const { data: refunds } = useQuery({ queryKey: ['bill-refunds'], queryFn: async () => (await api.get('/billing/admin/refunds')).data.data as any[] });
-  const { data: breaches } = useQuery({ queryKey: ['bill-breaches'], queryFn: async () => (await api.get('/billing/admin/breaches')).data.data as any[] });
-  const { data: payables } = useQuery({ queryKey: ['bill-payables'], queryFn: async () => (await api.get('/billing/admin/payables')).data.data as any[] });
+  const { data: refunds } = useQuery({ enabled: showPay, queryKey: ['bill-refunds'], queryFn: async () => (await api.get('/billing/admin/refunds')).data.data as any[] });
+  const { data: breaches } = useQuery({ enabled: showPay, queryKey: ['bill-breaches'], queryFn: async () => (await api.get('/billing/admin/breaches')).data.data as any[] });
+  const { data: payables } = useQuery({ enabled: showSet, queryKey: ['bill-payables'], queryFn: async () => (await api.get('/billing/admin/payables')).data.data as any[] });
   const [form, setForm] = useState<any>(null);
   const [payout, setPayout] = useState<Record<string, { amount: string; ref: string }>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -29,7 +30,7 @@ export default function AdminPayments() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {s && (!s.payments_enabled || !s.webhook_configured) && (
+      {showPay && s && (!s.payments_enabled || !s.webhook_configured) && (
         <div style={{ ...card, background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', fontSize: 13.5, lineHeight: 1.6 }}>
           {!s.payments_enabled && <div><strong>Online payments are off.</strong> Bookings go through without payment. To switch on, set <code>PAYMENTS_ENABLED=true</code> and the Razorpay keys in the server .env, then restart.</div>}
           {!s.webhook_configured && <div><strong>Webhook secret missing.</strong> Add a Razorpay webhook to <code>https://doctors.deemona.com/api/v1/billing/webhook</code> (events: payment.captured, order.paid, payment.failed, refund.processed, refund.failed) and set <code>RAZORPAY_WEBHOOK_SECRET</code>.</div>}
@@ -44,7 +45,7 @@ export default function AdminPayments() {
           ['Paid out to doctors', s && rupees(s.paid_out), '#2563EB'], ['Refunds failing', s?.refunds_failed, '#DC2626'],
           ['Refunds processing', s?.refunds_pending, '#B45309'], ['15-min breaches (30 days)', s?.breaches_30d, '#DC2626'],
           ['Awaiting payment now', s?.awaiting_payment, '#64748B'], ['Webhook errors', s?.webhook_errors, '#DC2626'],
-        ].map(([label, value, color]: any) => (
+        ].filter(([label]: any) => section === 'all' || (section === 'settlements' ? ['Collected', 'Platform net', 'Owed to doctors', 'Paid out to doctors'].includes(label) : !['Owed to doctors', 'Paid out to doctors'].includes(label))).map(([label, value, color]: any) => (
           <div key={label} style={card}>
             <div style={{ fontSize: 24, fontWeight: 800, color, fontFamily: 'var(--font-display)' }}>{value ?? '—'}</div>
             <div style={{ fontSize: 12.5, color: '#64748B' }}>{label}</div>
@@ -52,7 +53,7 @@ export default function AdminPayments() {
         ))}
       </div>
 
-      {form && (
+      {showPay && form && (
         <div style={card}>
           <div style={h3}>Payment rules</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
@@ -73,7 +74,7 @@ export default function AdminPayments() {
         </div>
       )}
 
-      <div style={card}>
+      {showPay && (<div style={card}>
         <div style={h3}>Refunds</div>
         {!refunds?.length ? <div style={{ fontSize: 13.5, color: '#64748B' }}>No refunds yet.</div> : (
           <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -87,9 +88,9 @@ export default function AdminPayments() {
               </tr>))}</tbody>
           </table></div>
         )}
-      </div>
+      </div>)}
 
-      <div style={card}>
+      {showPay && (<div style={card}>
         <div style={h3}>15-minute promise breaches</div>
         {!breaches?.length ? <div style={{ fontSize: 13.5, color: '#64748B' }}>No breaches recorded.</div> : (
           <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -101,9 +102,9 @@ export default function AdminPayments() {
               </tr>))}</tbody>
           </table></div>
         )}
-      </div>
+      </div>)}
 
-      <div style={card}>
+      {showSet && (<div style={card}>
         <div style={h3}>Doctor payouts</div>
         {!payables?.length ? <div style={{ fontSize: 13.5, color: '#64748B' }}>No doctor earnings yet. Earnings appear when a paid consultation is marked complete.</div> : (
           <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -124,7 +125,7 @@ export default function AdminPayments() {
           </table></div>
         )}
         <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 8 }}>Send the money by bank transfer first, then record it here with the UTR. Payouts cannot exceed the balance.</div>
-      </div>
+      </div>)}
     </div>
   );
 }
