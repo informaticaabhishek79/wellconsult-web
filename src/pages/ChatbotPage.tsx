@@ -7,7 +7,7 @@ import { useLang } from '../i18n';
 import {
   Stethoscope, FileText, Pill, ClipboardList, UserSearch, AlarmClock, Users, BookOpen, ArrowUpRight, Plus, Mic, Send, Square,
   Copy, ThumbsUp, ThumbsDown, Volume2, VolumeX, ShieldCheck, Lock, X, Check, AlertTriangle, Phone, CalendarDays, Clock,
-  HeartPulse, Activity, Video, MessageCircle, History, ChevronRight, Siren, FolderOpen, Sparkles, Eye,
+  HeartPulse, Activity, Video, MessageCircle, History, ChevronRight, Siren, FolderOpen, Sparkles, Eye, Languages, MicOff,
 } from 'lucide-react';
 
 interface Card { type: 'doctors' | 'slots' | 'booking_proposal' | 'emergency' | 'sources' | 'summary_proposal'; [k: string]: any }
@@ -35,6 +35,41 @@ const CAPABILITIES = [
   { id: 'family', label: 'Family health', sub: 'Help a family member you look after', Icon: Users, tone: '#DB2777', prompt: '', family: true },
   { id: 'learn', label: 'Learn about a condition', sub: 'Medical terms and prevention, plainly', Icon: BookOpen, tone: '#0369A1', prompt: 'I want to understand a health condition better.' },
 ] as const;
+
+/* English plus the 22 languages of the Eighth Schedule. rec = speech-recognition code; voice = text-to-speech language prefix. */
+export const VEDA_LANGS = [
+  { code: 'en', name: 'English', native: 'English / Hinglish', rec: 'en-IN', voice: 'en-IN' },
+  { code: 'hi', name: 'Hindi', native: 'हिन्दी', rec: 'hi-IN', voice: 'hi' },
+  { code: 'bn', name: 'Bengali', native: 'বাংলা', rec: 'bn-IN', voice: 'bn' },
+  { code: 'te', name: 'Telugu', native: 'తెలుగు', rec: 'te-IN', voice: 'te' },
+  { code: 'mr', name: 'Marathi', native: 'मराठी', rec: 'mr-IN', voice: 'mr' },
+  { code: 'ta', name: 'Tamil', native: 'தமிழ்', rec: 'ta-IN', voice: 'ta' },
+  { code: 'ur', name: 'Urdu', native: 'اردو', rec: 'ur-IN', voice: 'ur' },
+  { code: 'gu', name: 'Gujarati', native: 'ગુજરાતી', rec: 'gu-IN', voice: 'gu' },
+  { code: 'kn', name: 'Kannada', native: 'ಕನ್ನಡ', rec: 'kn-IN', voice: 'kn' },
+  { code: 'or', name: 'Odia', native: 'ଓଡ଼ିଆ', rec: 'or-IN', voice: 'or' },
+  { code: 'ml', name: 'Malayalam', native: 'മലയാളം', rec: 'ml-IN', voice: 'ml' },
+  { code: 'pa', name: 'Punjabi', native: 'ਪੰਜਾਬੀ', rec: 'pa-Guru-IN', voice: 'pa' },
+  { code: 'as', name: 'Assamese', native: 'অসমীয়া', rec: 'as-IN', voice: 'as' },
+  { code: 'mai', name: 'Maithili', native: 'मैथिली', rec: 'mai-IN', voice: 'mai' },
+  { code: 'sat', name: 'Santali', native: 'ᱥᱟᱱᱛᱟᱲᱤ', rec: 'sat-IN', voice: 'sat' },
+  { code: 'ks', name: 'Kashmiri', native: 'کٲشُر', rec: 'ks-IN', voice: 'ks' },
+  { code: 'ne', name: 'Nepali', native: 'नेपाली', rec: 'ne-NP', voice: 'ne' },
+  { code: 'kok', name: 'Konkani', native: 'कोंकणी', rec: 'kok-IN', voice: 'kok' },
+  { code: 'sd', name: 'Sindhi', native: 'سنڌي', rec: 'sd-IN', voice: 'sd' },
+  { code: 'doi', name: 'Dogri', native: 'डोगरी', rec: 'doi-IN', voice: 'doi' },
+  { code: 'mni', name: 'Manipuri', native: 'ꯃꯩꯇꯩꯂꯣꯟ', rec: 'mni-IN', voice: 'mni' },
+  { code: 'brx', name: 'Bodo', native: 'बड़ो', rec: 'brx-IN', voice: 'brx' },
+  { code: 'sa', name: 'Sanskrit', native: 'संस्कृतम्', rec: 'sa-IN', voice: 'sa' },
+] as const;
+type VedaLang = typeof VEDA_LANGS[number];
+const langOf = (code: string): VedaLang => VEDA_LANGS.find(l => l.code === code) || VEDA_LANGS[0];
+/** A device voice for the language, if it has one. */
+const voiceFor = (l: VedaLang) => {
+  const vs = window.speechSynthesis?.getVoices() || [];
+  const norm = (x: string) => x.replace('_', '-').toLowerCase();
+  return vs.find(v => norm(v.lang) === norm(l.rec)) || vs.find(v => norm(v.lang).split('-')[0] === l.voice.split('-')[0]) || null;
+};
 
 const ACCESS_LABEL: Record<string, string> = {
   consent_granted: 'Health records access switched on', consent_revoked: 'Health records access switched off',
@@ -98,6 +133,12 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
   const act = ActAs.get();
   const lang = useLang(s => s.lang);
   const firstName = (act?.name || user?.full_name || '').split(' ')[0];
+  const [vlang, setVlang] = useState<string>(() => { try { return localStorage.getItem('veda_lang') || (lang === 'hi' ? 'hi' : 'en'); } catch { return 'en'; } });
+  const L = langOf(vlang);
+  const [langOpen, setLangOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const pickLang = (code: string) => { setVlang(code); setLangOpen(false); try { localStorage.setItem('veda_lang', code); } catch { /* ignore */ } };
+  const say = (m: string) => { setNotice(m); setTimeout(() => setNotice(''), 5000); };
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -129,30 +170,35 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
   useEffect(() => { if (messages.length || loading) bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, loading]);
 
   /* ── voice ── */
-  const voiceLang = lang === 'hi' ? 'hi-IN' : 'en-IN';
   const speak = (id: string, text: string) => {
-    const synth = window.speechSynthesis; if (!synth) return;
+    const synth = window.speechSynthesis; if (!synth) { say('Read-aloud is not supported in this browser.'); return; }
     if (speakingId === id) { synth.cancel(); setSpeakingId(null); return; }
     synth.cancel();
+    // Read in the chosen language; English replies (or English parts) fall back to an Indian English voice.
+    const latinOnly = !/[^\u0000-\u024F\s\d.,;:!?'"()\-–—₹%/+*#[\]…]/.test(text);
+    const target = latinOnly ? VEDA_LANGS[0] : L;
+    const v = voiceFor(target);
+    if (!v && target.code !== 'en') { say(`This device has no ${target.name} voice for reading aloud. You can add one in your phone's text-to-speech settings.`); return; }
     const u = new SpeechSynthesisUtterance(text.replace(/[*_#[\]]/g, ''));
-    const devanagari = /[ऀ-ॿ]/.test(text);
-    const want = devanagari ? 'hi-IN' : 'en-IN';
-    u.lang = want; u.rate = 0.95;
-    const v = synth.getVoices().find(x => x.lang === want) || synth.getVoices().find(x => x.lang.startsWith(want.slice(0, 2)));
-    if (v) u.voice = v;
+    u.lang = v?.lang || target.rec; if (v) u.voice = v; u.rate = 0.95;
     u.onend = u.onerror = () => setSpeakingId(null);
     setSpeakingId(id); synth.speak(u);
   };
   const startListening = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setMessages(m => [...m, { id: `${Date.now()}`, role: 'assistant', text: 'Voice input works in Chrome and Edge. You can type instead.', timestamp: new Date() }]); return; }
+    if (!SR) { say('Voice input works in Chrome and Edge. You can type instead — or use your keyboard\'s mic button.'); return; }
     window.speechSynthesis?.cancel();
     pendingVoiceText.current = '';
     const r = new SR();
-    r.lang = voiceLang; r.continuous = false; r.interimResults = true;
+    r.lang = L.rec; r.continuous = false; r.interimResults = true;
     r.onstart = () => setListening(true);
     r.onresult = (e: any) => { let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript; pendingVoiceText.current = t; setInput(t); };
-    r.onerror = () => setListening(false);
+    r.onerror = (e: any) => {
+      setListening(false);
+      if (e?.error === 'language-not-supported') say(`Voice input in ${L.name} isn't supported by this browser yet. Please type — your phone keyboard's mic (for example Gboard) can type ${L.name} by voice.`);
+      else if (e?.error === 'not-allowed') say('Microphone access is blocked. Allow it in your browser settings to talk to Veda.');
+      else if (e?.error === 'no-speech') say("I didn't hear anything — tap the mic and try again.");
+    };
     r.onend = () => {
       setListening(false);
       const t = pendingVoiceText.current.trim(); pendingVoiceText.current = '';
@@ -173,7 +219,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
     setMessages(next); setLoading(true);
     try {
       const history = next.slice(-20).map(m => ({ role: m.role, content: m.apiText || (m.text + (m.cards?.length ? '\n' + cardsToNote(m.cards) : '')) }));
-      const { data } = await api.post('/chatbot/agent', { messages: history, lang: useLang.getState().lang });
+      const { data } = await api.post('/chatbot/agent', { messages: history, lang: vlang });
       const reply: Message = { id: `${Date.now() + 1}`, role: 'assistant', text: data.data?.text || "I'm sorry, I couldn't process that. Please try again.", timestamp: new Date(), cards: data.data?.cards || [], steps: data.data?.steps || [] };
       setMessages(prev => [...prev, reply]);
       if (autoSpeak) speak(reply.id, reply.text);
@@ -349,6 +395,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
           <header className="vd-top">
             <button className="vd-sum-btn" onClick={() => setSummaryOpen(true)} aria-label="Health summary"><Activity size={17} /></button>
             <div className="vd-top-id"><Mascot size={34} mini /><div><b>Veda</b><small>{listening ? 'Listening…' : loading ? 'Thinking…' : 'Your AI health assistant'}</small></div></div>
+            <button className="vd-lang" onClick={() => setLangOpen(true)} title="Language for Veda"><Languages size={15} /><span>{L.native}</span></button>
             {isPatient && (
               <button className={`vd-consent ${recordsOn ? 'on' : ''}`} onClick={() => setConsentOpen({})} title="Health records access">
                 {recordsOn ? <ShieldCheck size={14} /> : <Lock size={14} />}<span>{recordsOn ? 'Records: on' : 'Records: off'}</span>
@@ -366,6 +413,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
                 <div className="vd-listening">{listening ? 'Listening…' : greeting}</div>
                 <Mascot size={150} listening={listening} />
                 <h1>Hi {firstName || 'there'}! Ready to<br /><span>look after your health?</span></h1>
+                <button className="vd-lang-hint" onClick={() => setLangOpen(true)}><Languages size={14} /> Veda speaks {L.code === 'en' ? 'English, Hindi and 21 more Indian languages' : <><b>{L.native}</b> · change</>}</button>
                 <div className="vd-caps">
                   {CAPABILITIES.map(c => (
                     <button key={c.id} className="vd-cap" onClick={() => useCapability(c)}>
@@ -384,7 +432,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
                     {m.role === 'assistant' ? <span className="vd-av bot"><Mascot size={30} mini /></span> : <span className="vd-av me">{initialsOf(user?.full_name)}</span>}
                     <div className="vd-msg-body">
                       {m.role === 'assistant' && m.steps && m.steps.length > 0 && <div className="vd-steps">{m.steps.map(s => <span key={s}><Check size={11} /> {s}</span>)}</div>}
-                      <div className="vd-bubble">{m.role === 'assistant' ? <Rich text={m.text} /> : m.text}</div>
+                      <div className="vd-bubble" dir="auto">{m.role === 'assistant' ? <Rich text={m.text} /> : m.text}</div>
                       {m.role === 'assistant' && m.cards && m.cards.length > 0 && <div className="vd-cards">{m.cards.map(renderCard)}</div>}
                       {m.role === 'assistant' && (
                         <div className="vd-tools">
@@ -418,10 +466,10 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
             <div className="vd-composer">
               <button className={`vd-plus ${menuOpen ? 'on' : ''}`} onClick={() => setMenuOpen(o => !o)} aria-label="What Veda can do"><Plus size={19} /></button>
               <textarea ref={inputRef} value={input} rows={1} aria-label="Message Veda"
-                placeholder={listening ? (lang === 'hi' ? 'बोलिए…' : 'Listening… speak now') : started ? 'Type your message…' : 'Start a new chat…'}
+                placeholder={listening ? `Listening in ${L.name}…` : vlang === 'en' ? (started ? 'Type your message…' : 'Start a new chat…') : `Type or speak in ${L.name}…`} dir="auto"
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }} />
-              <button className={`vd-mic ${listening ? 'rec' : ''}`} onClick={listening ? stopListening : startListening} aria-label={listening ? 'Stop listening' : `Speak (${lang === 'hi' ? 'Hindi' : 'English/Hinglish'})`} title={lang === 'hi' ? 'Speak in Hindi' : 'Speak in English or Hinglish'}>
+              <button className={`vd-mic ${listening ? 'rec' : ''}`} onClick={listening ? stopListening : startListening} aria-label={listening ? 'Stop listening' : `Speak in ${L.name}`} title={`Speak in ${L.name}`}>
                 {listening ? <Square size={14} fill="currentColor" /> : <Mic size={18} />}
               </button>
             </div>
@@ -430,6 +478,8 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
         </section>
       </div>
 
+      {notice && <div className="vd-notice" role="status"><MicOff size={15} /> <span>{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss"><X size={14} /></button></div>}
+      {langOpen && <LanguageSheet current={vlang} onPick={pickLang} onClose={() => setLangOpen(false)} />}
       {consentOpen && <ConsentSheet granted={recordsOn} grantedAt={consent?.granted_at || null} forName={act?.name}
         onClose={() => setConsentOpen(null)} onSet={(g) => setRecordsConsent(g, consentOpen.then)} onLog={() => { setConsentOpen(null); setLogOpen(true); }} />}
       {logOpen && <AccessLog onClose={() => setLogOpen(false)} />}
@@ -527,6 +577,37 @@ function HealthSummary({ open, onClose, onNav, firstName, onAsk, isPatient }: { 
         <div className="vd-side-foot">Hi {firstName || 'there'} — Veda reads this only with your permission.</div>
       </aside>
     </>
+  );
+}
+
+/* ───────── Language picker ───────── */
+function LanguageSheet({ current, onPick, onClose }: { current: string; onPick: (c: string) => void; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [voices, setVoices] = useState(0);
+  useEffect(() => { const s = window.speechSynthesis; if (!s) return; const f = () => setVoices(s.getVoices().length); f(); s.addEventListener?.('voiceschanged', f); return () => s.removeEventListener?.('voiceschanged', f); }, []);
+  const list = VEDA_LANGS.filter(l => !q || `${l.name} ${l.native}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="vd-modal-bg" onClick={onClose}>
+      <div className="vd-modal wide" role="dialog" aria-modal="true" aria-label="Choose Veda's language" onClick={e => e.stopPropagation()}>
+        <button className="vd-modal-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        <span className="vd-modal-ico"><Languages size={22} /></span>
+        <h3>Talk to Veda in your language</h3>
+        <p>English and all 22 scheduled Indian languages. Veda replies in the language you pick, and listens in it when your browser supports voice for it.</p>
+        <input className="vd-lang-search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search languages" aria-label="Search languages" />
+        <div className="vd-langs">
+          {list.map(l => {
+            const hasVoice = voices > 0 && !!voiceFor(l);
+            return (
+              <button key={l.code} className={`vd-lang-opt ${current === l.code ? 'on' : ''}`} onClick={() => onPick(l.code)}>
+                <b dir="auto">{l.native}</b><small>{l.name}</small>
+                <span className="vd-lang-tags">{hasVoice && <i title="Can read replies aloud on this device"><Volume2 size={11} /></i>}{current === l.code && <Check size={14} />}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="vd-lang-note"><Volume2 size={12} /> = this device can read replies aloud in that language. Speech input depends on your browser; if it isn't available, your phone keyboard's mic can type by voice in most Indian languages.</p>
+      </div>
+    </div>
   );
 }
 
@@ -749,6 +830,24 @@ const CSS = `
 .vd-log div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EEF0F7;font-size:13px}
 .vd-log small{color:var(--muted);white-space:nowrap}
 .vd-skel{height:120px;border-radius:14px;background:#F1F3FA}
+.vd-lang{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid #E0E7FF;background:#fff;color:#3730A3;font-size:12.5px;font-weight:700;cursor:pointer;max-width:170px}
+.vd-lang span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-lang-hint{display:inline-flex;align-items:center;gap:6px;margin:-8px 0 16px;padding:6px 12px;border-radius:999px;border:0;background:rgba(224,231,255,.7);color:#3730A3;font-size:12.5px;cursor:pointer}
+.vd-modal.wide{max-width:640px}
+.vd-lang-search{width:100%;padding:11px 14px;border-radius:14px;border:1.5px solid #E2E5F1;font-size:14px;outline:none;margin-bottom:12px;font-family:inherit}
+.vd-lang-search:focus{border-color:#818CF8}
+.vd-langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:46vh;overflow-y:auto;padding:2px}
+.vd-lang-opt{position:relative;text-align:left;padding:11px 12px;border-radius:14px;border:1.5px solid #EEF0F7;background:#FAFBFF;cursor:pointer;color:var(--ink)}
+.vd-lang-opt:hover{border-color:#C7D2FE}
+.vd-lang-opt.on{border-color:#6366F1;background:#EEF2FF}
+.vd-lang-opt b{display:block;font-size:16px;font-weight:700;line-height:1.3}
+.vd-lang-opt small{display:block;font-size:11.5px;color:var(--muted)}
+.vd-lang-tags{position:absolute;top:8px;right:8px;display:flex;gap:4px;align-items:center;color:#4F46E5}
+.vd-lang-tags i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#E0E7FF;font-style:normal}
+.vd-lang-note{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:var(--muted);margin:12px 0 0;line-height:1.5}
+.vd-notice{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:1200;display:flex;align-items:flex-start;gap:8px;max-width:min(520px,92vw);padding:11px 12px 11px 14px;border-radius:14px;background:#1B1F3B;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 16px 40px rgba(20,24,60,.35)}
+.vd-notice svg{flex-shrink:0;margin-top:2px}
+.vd-notice button{border:0;background:none;color:#fff;cursor:pointer;padding:2px;display:grid;opacity:.7}
 .only-m{display:none}
 .vd-sheet-bg{display:none}
 @media(max-width:1020px){
@@ -765,6 +864,7 @@ const CSS = `
   .vd-top{padding:10px 12px;gap:8px}
   .vd-top-id small{display:none}
   .vd-consent span{display:none}.vd-consent{padding:9px}
+  .vd-lang{padding:8px 10px;max-width:110px}
   .vd-msg-body{max-width:88%}
   .vd-composer-wrap{padding:10px 10px 12px;gap:8px}
   .vd-send{width:46px;height:46px}
