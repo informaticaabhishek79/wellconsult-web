@@ -7,13 +7,13 @@ import AgoraRTC, { IAgoraRTCClient, ICameraVideoTrack, IMicrophoneAudioTrack, IA
 import VideoLobby from '../components/VideoLobby';
 import WritePrescriptionPage from './WritePrescriptionPage';
 import {
-  Lock, MessageCircle, Mic, MicOff, Video, VideoOff, PhoneOff, Send, X, RotateCcw, Camera, AlertTriangle, User, Hourglass,
-  ClipboardList, FileText, UploadCloud, NotebookPen, Pill, HeartPulse, ShieldAlert, Clock, CalendarDays, Check, FileUp,
-  ExternalLink, Stethoscope, Maximize2, Minimize2, CircleCheck, Loader2,
+  Lock, MessageCircle, Mic, MicOff, Video, VideoOff, PhoneOff, Send, X, RotateCcw, Camera, AlertTriangle, Hourglass,
+  ClipboardList, FileText, UploadCloud, NotebookPen, Pill, HeartPulse, ShieldAlert, Clock, CalendarDays, Check,
+  Stethoscope, Maximize2, Minimize2, CircleCheck, Loader2,
 } from 'lucide-react';
 
 type Props = { appointmentId: string; doctorName?: string; patientName?: string; onClose: () => void };
-type Panel = 'summary' | 'chat' | 'reports' | 'notes' | null;
+type Tab = 'summary' | 'chat' | 'notes' | 'meds';
 
 /** Patients pass through the waiting room first; doctors go straight into the call. */
 export default function VideoCallPage(props: Props) {
@@ -45,13 +45,13 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
   const { user } = useAuth();
   const qc = useQueryClient();
   const isDoctor = user?.role === 'doctor';
-  const wide = typeof window !== 'undefined' && window.innerWidth > 1100;
 
   const [status, setStatus] = useState<'connecting' | 'waiting' | 'connected' | 'error'>('connecting');
   const [error, setError] = useState('');
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
-  const [panel, setPanel] = useState<Panel>(isDoctor && wide ? 'summary' : null);
+  const [tab, setTab] = useState<Tab>(isDoctor ? 'summary' : 'meds');
+  const [sheet, setSheet] = useState(false); // mobile: side card shown as a sheet
   const [messages, setMessages] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   const [chatInput, setChatInput] = useState('');
@@ -64,6 +64,7 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
   const [rxOpen, setRxOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [focus, setFocus] = useState(false);
+  const [uploading, setUploading] = useState('');
 
   const localVideoRef = useRef<HTMLDivElement>(null);
   const remoteVideoRef = useRef<HTMLDivElement>(null);
@@ -72,21 +73,28 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
   const localVideoTrackRef = useRef<ICameraVideoTrack | null>(null);
   const socketRef = useRef<any>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<Panel>(panel);
-  panelRef.current = panel;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const tabRef = useRef<Tab>(tab);
+  tabRef.current = sheet || window.innerWidth > 900 ? tab : null as any;
 
   const channelName = `deemona_${appointmentId.replace(/-/g, '').slice(0, 20)}`;
 
-  /* Everything about this appointment: patient summary for the doctor, visit details for the patient. */
   const { data: ctx } = useQuery({
     queryKey: ['room-ctx', appointmentId],
     queryFn: async () => (await api.get(`/clinical/appointments/${appointmentId}`)).data.data,
     refetchInterval: 30_000, retry: false,
   });
   const appt = ctx?.appointment;
-  const otherName = isDoctor ? (appt?.patient_name || patientName || 'Patient') : (appt?.doctor_name || doctorName || 'Doctor');
-  const initials = otherName.replace(/^Dr\.?\s*/i, '').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+  const { data: records } = useQuery({
+    queryKey: ['room-records', isDoctor ? appt?.patient_id : 'me'],
+    queryFn: async () => ((await api.get(isDoctor ? `/patients/me/records/patient/${appt.patient_id}` : '/patients/me/records')).data.data || []) as any[],
+    enabled: !isDoctor || !!appt?.patient_id, retry: false,
+  });
+  const reports = [...(records || [])].sort((a, b) => String(b.created_at || b.report_date || '').localeCompare(String(a.created_at || a.report_date || '')));
 
+  const otherName = isDoctor ? (appt?.patient_name || patientName || 'Patient') : (appt?.doctor_name || doctorName || 'Doctor');
+  const myName = user?.full_name || 'You';
+  const initials = (n: string) => n.replace(/^Dr\.?\s*/i, '').split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(''), 2600); };
 
   /* ── chat socket ── */
@@ -97,7 +105,7 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
     s.on('new_message', (msg: any) => {
       setMessages(prev => [...prev, msg]);
       if (msg.sender_id !== user?.id) {
-        if (panelRef.current !== 'chat') setUnread(n => n + 1);
+        if (tabRef.current !== 'chat') setUnread(n => n + 1);
         if (/^Shared a report/i.test(msg.message || '')) qc.invalidateQueries({ queryKey: ['room-records'] });
       }
     });
@@ -109,7 +117,7 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
     return () => { cleanup(); s.disconnect(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (panel === 'chat') { setUnread(0); setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50); } }, [panel, messages.length]);
+  useEffect(() => { if (tab === 'chat') { setUnread(0); setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50); } }, [tab, sheet, messages.length]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (status === 'connected' && !startedAt) setStartedAt(Date.now()); }, [status, startedAt]);
 
@@ -168,18 +176,103 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
   const toggleMute = async () => { if (localAudioRef.current) { await localAudioRef.current.setEnabled(isMuted); setIsMuted(!isMuted); } };
   const toggleVideo = async () => { if (localVideoTrackRef.current) { await localVideoTrackRef.current.setEnabled(isVideoOff); setIsVideoOff(!isVideoOff); } };
   const leave = async () => { await cleanup(); setTimeout(onClose, 100); };
-  const togglePanel = (p: Panel) => setPanel(cur => cur === p ? null : p);
+  const openTab = (t: Tab) => { setTab(t); setSheet(true); setFocus(false); };
+
+  /* Patients add files during the call; they go to their records and the doctor is told in chat. */
+  const upload = async (file?: File) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) { say('Only PDF, JPG, PNG or WebP files'); return; }
+    if (file.size > 10 * 1024 * 1024) { say('Files must be under 10 MB'); return; }
+    setUploading(file.name);
+    const testName = `Shared during consultation · ${file.name} · ${new Date().toLocaleDateString('en-IN')}`.slice(0, 120);
+    try {
+      const { data: u } = await api.post('/patients/me/records/upload-url', { test_name: testName, category: 'diagnostic', file_name: file.name, content_type: file.type });
+      const put = await fetch(u.data.upload_url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
+      if (!put.ok) throw new Error();
+      await api.post('/patients/me/records', { test_name: testName, category: 'diagnostic', file_key: u.data.key, file_name: file.name, file_size: file.size, report_date: new Date().toISOString().slice(0, 10), notes: `Shared with ${otherName} during the consultation` });
+      qc.invalidateQueries({ queryKey: ['room-records'] });
+      sendChat(`Shared a report: ${file.name}`);
+      say('Shared with your doctor');
+    } catch (e: any) { say(e?.response?.data?.error?.message || 'Upload failed — please try again'); }
+    finally { setUploading(''); }
+  };
+  const openReport = async (r: any) => {
+    try { const { data } = await api.get(`/patients/me/records/${r.id}/view`); const url = data.data?.url || data.data?.view_url; if (url) window.open(url, '_blank', 'noopener'); }
+    catch { say('Could not open this file'); }
+  };
 
   const elapsed = startedAt ? Math.floor((now - startedAt) / 1000) : 0;
   const q = status === 'error' ? QUALITY[6] : QUALITY[status === 'connecting' ? 0 : quality] || QUALITY[0];
-  const statusText = status === 'connecting' ? 'Connecting…' : status === 'waiting' ? `Waiting for ${otherName}` : status === 'connected' ? 'In consultation' : 'Connection failed';
+  const statusText = status === 'connecting' ? 'Connecting…' : status === 'waiting' ? `Waiting for ${otherName}` : status === 'connected' ? 'Live' : 'Not connected';
 
-  const tabs: { id: Exclude<Panel, null>; label: string; Icon: any; badge?: number }[] = [
-    { id: 'summary', label: isDoctor ? 'Patient' : 'Visit', Icon: ClipboardList },
-    { id: 'chat', label: 'Chat', Icon: MessageCircle, badge: unread },
-    { id: 'reports', label: 'Reports', Icon: FileText },
-    ...(isDoctor ? [{ id: 'notes' as const, label: 'Notes & Rx', Icon: NotebookPen }] : []),
-  ];
+  const tabs: { id: Tab; label: string; Icon: any; badge?: number }[] = isDoctor
+    ? [{ id: 'summary', label: 'Patient', Icon: ClipboardList }, { id: 'chat', label: 'Chat', Icon: MessageCircle, badge: unread }, { id: 'notes', label: 'Notes & Rx', Icon: NotebookPen }]
+    : [{ id: 'meds', label: 'Meds', Icon: Pill }, { id: 'summary', label: 'Visit', Icon: ClipboardList }, { id: 'chat', label: 'Chat', Icon: MessageCircle, badge: unread }];
+
+  // Patient's doses for today (from their medicine reminders, marked taken for real) plus anything prescribed in this consultation.
+  const { data: myMeds, refetch: refetchMeds } = useQuery({
+    queryKey: ['room-meds'],
+    queryFn: async () => (await api.get('/clinical/me/medicines')).data.data,
+    enabled: !isDoctor, retry: false,
+  });
+  const doses: any[] = myMeds?.today || [];
+  const newRx: { key: string; name: string; sub: string }[] = ((ctx?.prescriptions || []) as any[]).flatMap((p: any) => (p.items || []).map((i: any, n: number) => ({ key: `rx-${p.id}-${n}`, name: i.medicine_name || i.name || 'Medicine', sub: [i.dosage, i.frequency].filter(Boolean).join(' · ') || 'Prescribed today' })));
+  const markDose = async (d: any) => {
+    if (d.status === 'taken') return;
+    try { await api.post('/clinical/me/doses', { schedule_id: d.schedule_id, due_at: d.due_at, status: 'taken' }); refetchMeds(); say(`${d.medicine_name} marked as taken`); }
+    catch { say("Couldn't update — try again"); }
+  };
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+  const sideCard = (
+    <aside className={`cr-side ${sheet ? 'open' : ''}`} aria-label="Consultation tools">
+      <div className="cr-tabs" role="tablist">
+        {tabs.map(t => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+            <t.Icon size={15} /><span>{t.label}</span>{!!t.badge && tab !== t.id && <em>{t.badge}</em>}
+          </button>
+        ))}
+        <button className="cr-sheet-x" onClick={() => setSheet(false)} aria-label="Close"><X size={16} /></button>
+      </div>
+      <div className="cr-side-body">
+        {tab === 'meds' && !isDoctor && (
+          <div className="cr-pad">
+            <div className="cr-meds-head"><span><Pill size={18} /></span><div><b>Today's meds</b><small>{today}</small></div></div>
+            {!myMeds && !ctx ? <div className="cr-skel" style={{ height: 160 }} />
+              : doses.length === 0 && newRx.length === 0 ? <div className="cr-empty">No doses scheduled today. Medicines your doctor prescribes show up here.</div>
+              : <>
+                  {doses.map(d => (
+                    <button key={d.schedule_id + d.due_at} className={`cr-med ${d.status === 'taken' ? 'done' : ''}`} onClick={() => markDose(d)} aria-pressed={d.status === 'taken'} title={d.status === 'taken' ? 'Taken' : 'Mark as taken'}>
+                      <div><b>{d.medicine_name}</b><small>{[d.dosage, d.time ? t12(d.time) : ''].filter(Boolean).join(' · ')}</small></div>
+                      <i>{d.status === 'taken' && <Check size={13} strokeWidth={3} />}</i>
+                    </button>
+                  ))}
+                  {newRx.length > 0 && <div className="cr-h4" style={{ marginTop: 14 }}>Prescribed in this consultation</div>}
+                  {newRx.map(m => <div key={m.key} className="cr-med"><div><b>{m.name}</b><small>{m.sub}</small></div><span className="cr-new">New</span></div>)}
+                </>}
+          </div>
+        )}
+        {tab === 'summary' && (isDoctor ? <PatientSummary ctx={ctx} /> : <VisitDetails ctx={ctx} doctorName={otherName} />)}
+        {tab === 'chat' && (
+          <div className="cr-chat">
+            <div className="cr-msgs">
+              {messages.length === 0 && <div className="cr-empty">No messages yet. Use chat to share spellings, numbers or links.</div>}
+              {messages.map((m: any) => {
+                const own = m.sender_id === user?.id;
+                return <div key={m.id} className={`cr-msg ${own ? 'own' : ''}`}><small>{own ? 'You' : m.sender_name}</small><div>{m.message}</div></div>;
+              })}
+              <div ref={chatEndRef} />
+            </div>
+            <form className="cr-send" onSubmit={e => { e.preventDefault(); sendChat(); }}>
+              <input value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="Type a message…" aria-label="Message" />
+              <button type="submit" aria-label="Send" disabled={!chatInput.trim()}><Send size={16} /></button>
+            </form>
+          </div>
+        )}
+        {tab === 'notes' && isDoctor && <NotesAndRx appointmentId={appointmentId} ctx={ctx} onWriteRx={() => setRxOpen(true)} say={say} />}
+      </div>
+    </aside>
+  );
 
   return (
     <div className={`cr ${focus ? 'focus' : ''}`}>
@@ -187,119 +280,112 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
 
       {/* Header */}
       <header className="cr-top">
-        <div className="cr-brand"><span><Stethoscope size={17} /></span><div><b>Deemona</b><small>Consultation room</small></div></div>
-        <div className="cr-title">
-          <b>Consultation with {otherName}</b>
-          <small><i className={status} />{statusText}{appt ? ` · ${appt.consult_type === 'phone' ? 'Audio' : 'Video'} · ${t12(appt.appt_time)}` : ''}</small>
-        </div>
-        <div className="cr-meta">
-          <span className="cr-pill" title="Consultation time"><Clock size={14} /> {startedAt ? mmss(elapsed) : '00:00'}</span>
-          <span className="cr-pill" title={`Connection: ${q.label}`}>
-            <span className="cr-bars" aria-hidden>{[1, 2, 3, 4].map(b => <i key={b} style={{ height: 4 + b * 3, background: b <= q.bars ? q.tone : 'rgba(255,255,255,.22)' }} />)}</span>
-            <span className="cr-hide-s">{q.label}</span>
+        <div className="cr-logo"><Stethoscope size={17} /> Deemona</div>
+        <span className={`cr-live ${status}`}><i />{status === 'connected' ? `LIVE · ${mmss(elapsed)}` : statusText}</span>
+        <h1 className="cr-title">Consultation with {isDoctor ? 'Patient' : 'Doctor'}</h1>
+        <div className="cr-top-icons">
+          <span className="cr-signal" title={`Connection: ${q.label}`} aria-label={`Connection ${q.label}`}>
+            {[1, 2, 3, 4].map(b => <i key={b} style={{ height: 4 + b * 3, background: b <= q.bars ? '#fff' : 'rgba(255,255,255,.3)' }} />)}
           </span>
-          <span className="cr-pill cr-hide-m"><Lock size={13} /> End-to-end secure</span>
+          <button onClick={() => openTab('chat')} aria-label="Chat" title="Chat"><MessageCircle size={17} />{unread > 0 && <em>{unread}</em>}</button>
+          <button onClick={() => setFocus(f => !f)} aria-label={focus ? 'Show side panels' : 'Focus on video'} title={focus ? 'Show side panels' : 'Focus on video'} className="cr-hide-m">{focus ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
+          <span className="cr-secure cr-hide-m" title="Encrypted"><Lock size={14} /></span>
         </div>
       </header>
 
-      <div className="cr-body">
-        {/* Video stage */}
-        <section className="cr-stage" aria-label="Video">
+      <div className="cr-grid">
+        {/* Main video: the other person */}
+        <section className="cr-main" aria-label={`${otherName}'s video`}>
           <div ref={remoteVideoRef} className="cr-remote" />
           {status === 'connected' && remoteUsers.length === 0 && (
-            <div className="cr-novideo"><span>{initials}</span><b>{otherName}</b><small>{appt?.consult_type === 'phone' ? 'Audio consultation' : 'Camera is off'}</small></div>
+            <div className="cr-novideo"><span>{initials(otherName)}</span><small>{appt?.consult_type === 'phone' ? 'Audio consultation' : 'Camera is off'}</small></div>
           )}
-          <span className="cr-tag">{otherName}{remoteMuted && <MicOff size={12} />}</span>
-          <button className="cr-focus" onClick={() => setFocus(f => !f)} aria-label={focus ? 'Exit focus view' : 'Focus on video'} title={focus ? 'Show panels' : 'Focus on video'}>{focus ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
-
-          <div className="cr-pip">
-            <div ref={localVideoRef} className="cr-local" />
-            {isVideoOff && <div className="cr-pip-off"><User size={24} /></div>}
-            <span className="cr-pip-tag">You{isMuted && <MicOff size={11} />}</span>
-          </div>
-
+          <span className="cr-name">{otherName}{remoteMuted && <MicOff size={12} />}</span>
           {(status === 'connecting' || status === 'waiting') && (
-            <div className="cr-overlay">
-              <div className="cr-overlay-in">
-                <div className="cr-pulse"><span>{status === 'waiting' ? <Hourglass size={28} /> : <Video size={28} />}</span></div>
-                <b>{status === 'waiting' ? `Waiting for ${otherName} to join` : 'Connecting securely…'}</b>
-                <small>{status === 'waiting' ? (isDoctor ? 'Review the patient summary while you wait — the call starts when they join.' : 'Stay on this screen. Your doctor will join shortly.') : 'Setting up your camera and microphone.'}</small>
-              </div>
-            </div>
+            <div className="cr-overlay"><div className="cr-overlay-in">
+              <div className="cr-pulse"><span>{status === 'waiting' ? <Hourglass size={26} /> : <Video size={26} />}</span></div>
+              <b>{status === 'waiting' ? `Waiting for ${otherName}` : 'Connecting securely…'}</b>
+              <small>{status === 'waiting' ? (isDoctor ? 'Review the patient summary while you wait.' : 'Stay on this screen — your doctor will join shortly.') : 'Setting up your camera and microphone.'}</small>
+            </div></div>
           )}
           {status === 'error' && (
-            <div className="cr-overlay err">
-              <div className="cr-overlay-in">
-                <div className="cr-err-ico">{error === 'PERMISSION_DENIED' ? <Camera size={28} /> : <AlertTriangle size={28} />}</div>
-                <b>{error === 'PERMISSION_DENIED' ? 'Allow camera and microphone' : 'Could not connect'}</b>
-                {error === 'PERMISSION_DENIED'
-                  ? <ol className="cr-steps"><li>Click <Lock size={12} /> in the address bar</li><li>Set Camera and Microphone to Allow</li><li>Click Retry</li></ol>
-                  : <small>{error}</small>}
-                <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-                  <button className="cr-btn pri" onClick={startCall}><RotateCcw size={16} /> Retry</button>
-                  <button className="cr-btn ghost" onClick={leave}>Leave</button>
-                </div>
+            <div className="cr-overlay"><div className="cr-overlay-in">
+              <div className="cr-err-ico">{error === 'PERMISSION_DENIED' ? <Camera size={26} /> : <AlertTriangle size={26} />}</div>
+              <b>{error === 'PERMISSION_DENIED' ? 'Allow camera and microphone' : 'Could not connect'}</b>
+              {error === 'PERMISSION_DENIED'
+                ? <ol className="cr-steps"><li>Click <Lock size={12} /> in the address bar</li><li>Allow Camera and Microphone</li><li>Click Retry</li></ol>
+                : <small>{error}</small>}
+              <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+                <button className="cr-btn white" onClick={startCall}><RotateCcw size={16} /> Retry</button>
+                <button className="cr-btn ghost" onClick={leave}>Leave</button>
               </div>
-            </div>
+            </div></div>
           )}
         </section>
 
-        {/* Side panel — one tool at a time */}
-        {panel && !focus && (
-          <aside className="cr-panel" aria-label="Consultation tools">
-            <div className="cr-tabs" role="tablist">
-              {tabs.map(t => (
-                <button key={t.id} role="tab" aria-selected={panel === t.id} className={panel === t.id ? 'on' : ''} onClick={() => setPanel(t.id)}>
-                  <t.Icon size={15} /><span>{t.label}</span>{!!t.badge && panel !== t.id && <em>{t.badge}</em>}
-                </button>
-              ))}
-              <button className="cr-close" onClick={() => setPanel(null)} aria-label="Close panel"><X size={16} /></button>
+        {/* Middle column: who you're with + your own video */}
+        <div className="cr-mid">
+          <section className="cr-info">
+            <div className="cr-info-top">
+              <span className="cr-av">{initials(otherName)}</span>
+              <span className={`cr-q`} style={{ color: q.tone }} title="Connection quality"><i style={{ background: q.tone }} />{q.label}</span>
             </div>
-            <div className="cr-panel-body">
-              {panel === 'summary' && (isDoctor ? <PatientSummary ctx={ctx} /> : <VisitDetails ctx={ctx} doctorName={otherName} />)}
-              {panel === 'chat' && (
-                <div className="cr-chat">
-                  <div className="cr-msgs">
-                    {messages.length === 0 && <div className="cr-empty">No messages yet. Use chat to share spellings, numbers or links.</div>}
-                    {messages.map((m: any) => {
-                      const own = m.sender_id === user?.id;
-                      return <div key={m.id} className={`cr-msg ${own ? 'own' : ''}`}><small>{own ? 'You' : m.sender_name}</small><div>{m.message}</div></div>;
-                    })}
-                    <div ref={chatEndRef} />
-                  </div>
-                  <form className="cr-send" onSubmit={e => { e.preventDefault(); sendChat(); }}>
-                    <input value={chatInput} onChange={e => setChatInput(e.target.value)} placeholder="Type a message…" aria-label="Message" />
-                    <button type="submit" aria-label="Send" disabled={!chatInput.trim()}><Send size={16} /></button>
-                  </form>
-                </div>
-              )}
-              {panel === 'reports' && <Reports isDoctor={isDoctor} patientId={appt?.patient_id} doctorName={otherName} onShared={name => { sendChat(`Shared a report: ${name}`); say('Report shared with your doctor'); }} />}
-              {panel === 'notes' && isDoctor && <NotesAndRx appointmentId={appointmentId} ctx={ctx} onWriteRx={() => setRxOpen(true)} say={say} />}
-            </div>
-          </aside>
-        )}
-      </div>
+            <b className="cr-info-name">{otherName}</b>
+            <small className="cr-info-sub">{isDoctor ? [ctx?.assessment?.chief_complaint ? 'Pre-consultation form filled' : 'Patient', appt?.consult_type === 'phone' ? 'Audio' : 'Video'].join(' · ') : (appt?.medical_system ? `${appt.medical_system[0].toUpperCase()}${appt.medical_system.slice(1)} consultation` : 'Consultation')}</small>
+            <div className="cr-info-row"><CalendarDays size={14} /> {t12(appt?.appt_time)}{appt ? `, ${dateIST(appt.appt_date)}` : ''}</div>
+            <div className="cr-info-row"><Clock size={14} /> {startedAt ? `${mmss(elapsed)} in consultation` : 'Timer starts when you are both in'}</div>
+          </section>
+          <section className="cr-self" aria-label="Your video">
+            <div ref={localVideoRef} className="cr-local" />
+            {isVideoOff && <div className="cr-self-off"><span>{initials(myName)}</span></div>}
+            <span className="cr-name sm">{isDoctor ? 'You' : <><span className="cr-long">Patient: {myName.split(' ')[0]}</span><span className="cr-short">You</span></>}{isMuted && <MicOff size={11} />}</span>
+          </section>
+        </div>
 
-      {/* Controls */}
-      <footer className="cr-controls">
-        <div className="cr-ctl-group">
-          <button onClick={toggleMute} className={`cr-ctl ${isMuted ? 'off' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'}>{isMuted ? <MicOff size={20} /> : <Mic size={20} />}<span>{isMuted ? 'Unmute' : 'Mute'}</span></button>
-          <button onClick={toggleVideo} className={`cr-ctl ${isVideoOff ? 'off' : ''}`} aria-label={isVideoOff ? 'Start video' : 'Stop video'}>{isVideoOff ? <VideoOff size={20} /> : <Video size={20} />}<span>{isVideoOff ? 'Start video' : 'Stop video'}</span></button>
+        {sideCard}
+
+        {/* Bottom row */}
+        <div className="cr-files">
+          <div className="cr-files-h">{isDoctor ? 'Reports shared by patient' : 'Reports shared'}</div>
+          <div className="cr-thumbs">
+            {!isDoctor && <button className="cr-thumb cr-add-m" onClick={() => fileRef.current?.click()} disabled={!!uploading}>{uploading ? <Loader2 size={18} className="cr-spin" /> : <UploadCloud size={18} />}<span>{uploading ? 'Uploading…' : 'Add file'}</span></button>}
+            {reports.length === 0 && <span className="cr-thumbs-empty">{isDoctor ? 'Nothing shared yet' : 'Add reports for your doctor'}</span>}
+            {reports.slice(0, 6).map(r => (
+              <button key={r.id} className="cr-thumb" onClick={() => r.file_key ? openReport(r) : undefined} title={r.test_name}>
+                <FileText size={18} /><span>{String(r.test_name || r.file_name).replace(/^Shared (during|for) consultation · /, '').replace(/ · \d{1,2}\/\d{1,2}\/\d{4}$/, '')}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="cr-ctl-group tools">
-          {tabs.map(t => (
-            <button key={t.id} onClick={() => { setFocus(false); togglePanel(t.id); }} className={`cr-ctl ${panel === t.id && !focus ? 'on' : ''}`} aria-label={t.label}>
-              <t.Icon size={20} /><span>{t.label}</span>{!!t.badge && <em>{t.badge}</em>}
-            </button>
-          ))}
+
+        <nav className="cr-controls" aria-label="Call controls">
+          <button onClick={toggleMute} className={`cr-ctl ${isMuted ? 'off' : ''}`} aria-label={isMuted ? 'Unmute' : 'Mute'} title={isMuted ? 'Unmute' : 'Mute'}>{isMuted ? <MicOff size={20} /> : <Mic size={20} />}</button>
+          <button onClick={toggleVideo} className={`cr-ctl ${isVideoOff ? 'off' : ''}`} aria-label={isVideoOff ? 'Start video' : 'Stop video'} title={isVideoOff ? 'Start video' : 'Stop video'}>{isVideoOff ? <VideoOff size={20} /> : <Video size={20} />}</button>
+          <button onClick={() => setEndOpen(true)} className="cr-ctl end" aria-label={isDoctor ? 'End consultation' : 'Leave consultation'} title={isDoctor ? 'End consultation' : 'Leave'}><PhoneOff size={22} /></button>
+          <button onClick={() => openTab('chat')} className="cr-ctl" aria-label="Chat" title="Chat"><MessageCircle size={20} />{unread > 0 && <em>{unread}</em>}</button>
+          <button onClick={() => openTab(isDoctor ? 'notes' : 'meds')} className="cr-ctl" aria-label={isDoctor ? 'Notes and prescription' : 'Medicines'} title={isDoctor ? 'Notes & prescription' : 'Medicines'}>{isDoctor ? <NotebookPen size={20} /> : <Pill size={20} />}</button>
+          <button onClick={() => openTab('summary')} className="cr-ctl cr-only-m" aria-label={isDoctor ? 'Patient summary' : 'Visit details'}><ClipboardList size={20} /></button>
+        </nav>
+
+        <div className="cr-add">
+          <div className="cr-files-h">{isDoctor ? 'Prescription' : 'Add files'}</div>
+          {isDoctor ? (
+            <button className="cr-add-btn" onClick={() => setRxOpen(true)}><Pill size={18} /> {(ctx?.prescriptions || []).length ? 'Add another prescription' : 'Write prescription'}</button>
+          ) : (
+            <>
+              <button className="cr-add-btn" onClick={() => fileRef.current?.click()} disabled={!!uploading}>
+                {uploading ? <><Loader2 size={18} className="cr-spin" /> Uploading…</> : <><UploadCloud size={18} /> Upload report or photo</>}
+              </button>
+              <input ref={fileRef} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+            </>
+          )}
         </div>
-        <button onClick={() => setEndOpen(true)} className="cr-end" aria-label={isDoctor ? 'End consultation' : 'Leave consultation'}><PhoneOff size={19} /><span>{isDoctor ? 'End consultation' : 'Leave'}</span></button>
-      </footer>
+      </div>
 
       {toast && <div className="cr-toast" role="status"><Check size={15} /> {toast}</div>}
 
       {endOpen && <EndDialog isDoctor={isDoctor} appointmentId={appointmentId} ctx={ctx} elapsed={elapsed} otherName={otherName}
-        onCancel={() => setEndOpen(false)} onWriteRx={() => { setEndOpen(false); setPanel('notes'); setRxOpen(true); }} onLeave={leave} />}
+        onCancel={() => setEndOpen(false)} onWriteRx={() => { setEndOpen(false); setRxOpen(true); }} onLeave={leave} />}
 
       {rxOpen && (
         <div className="cr-rx" role="dialog" aria-modal="true" aria-label="Write prescription">
@@ -317,7 +403,6 @@ function ConsultationRoom({ appointmentId, doctorName, patientName, onClose }: P
   );
 }
 
-/* ───────────── Doctor: patient medical summary ───────────── */
 function PatientSummary({ ctx }: { ctx: any }) {
   if (!ctx) return <div className="cr-skel" style={{ height: 220 }} />;
   const a = ctx.assessment; const h = ctx.history || {};
@@ -390,66 +475,7 @@ function VisitDetails({ ctx, doctorName }: { ctx: any; doctorName: string }) {
 }
 
 /* ───────────── Reports: patient uploads, doctor views ───────────── */
-function Reports({ isDoctor, patientId, doctorName, onShared }: { isDoctor: boolean; patientId?: string; doctorName: string; onShared: (name: string) => void }) {
-  const qc = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState('');
-  const [err, setErr] = useState('');
-  const { data: records, isLoading } = useQuery({
-    queryKey: ['room-records', isDoctor ? patientId : 'me'],
-    queryFn: async () => ((await api.get(isDoctor ? `/patients/me/records/patient/${patientId}` : '/patients/me/records')).data.data || []) as any[],
-    enabled: !isDoctor || !!patientId, retry: false,
-  });
-  const sorted = [...(records || [])].sort((a, b) => String(b.created_at || b.report_date || '').localeCompare(String(a.created_at || a.report_date || '')));
 
-  const open = async (r: any) => {
-    try { const { data } = await api.get(`/patients/me/records/${r.id}/view`); const url = data.data?.url || data.data?.view_url; if (url) window.open(url, '_blank', 'noopener'); }
-    catch { setErr('Could not open this file.'); }
-  };
-  const upload = async (file?: File) => {
-    if (!file) return;
-    setErr('');
-    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) { setErr('Only PDF, JPG, PNG or WebP files.'); return; }
-    if (file.size > 10 * 1024 * 1024) { setErr('Files must be under 10 MB.'); return; }
-    setBusy(file.name);
-    const testName = `Shared during consultation · ${file.name} · ${new Date().toLocaleDateString('en-IN')}`.slice(0, 120);
-    try {
-      const { data: u } = await api.post('/patients/me/records/upload-url', { test_name: testName, category: 'diagnostic', file_name: file.name, content_type: file.type });
-      const put = await fetch(u.data.upload_url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
-      if (!put.ok) throw new Error();
-      await api.post('/patients/me/records', { test_name: testName, category: 'diagnostic', file_key: u.data.key, file_name: file.name, file_size: file.size, report_date: new Date().toISOString().slice(0, 10), notes: `Shared with ${doctorName} during the consultation` });
-      qc.invalidateQueries({ queryKey: ['room-records'] });
-      onShared(file.name);
-    } catch (e: any) { setErr(e?.response?.data?.error?.message || 'Upload failed. Please try again.'); }
-    finally { setBusy(''); }
-  };
-
-  return (
-    <div className="cr-sec-wrap">
-      {!isDoctor && (
-        <button className="cr-drop" onClick={() => fileRef.current?.click()} disabled={!!busy}>
-          {busy ? <Loader2 size={24} className="cr-spin" /> : <UploadCloud size={24} />}
-          <b>{busy ? `Uploading ${busy}…` : 'Upload a report or photo'}</b>
-          <small>PDF, JPG, PNG · up to 10 MB · your doctor sees it right away</small>
-          <input ref={fileRef} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
-        </button>
-      )}
-      {err && <div className="cr-alert bad" style={{ marginTop: 10 }}><AlertTriangle size={16} /><div><span>{err}</span></div></div>}
-      <h4 className="cr-h4">{isDoctor ? "Patient's reports" : 'Your reports'}</h4>
-      {isLoading ? <div className="cr-skel" style={{ height: 120 }} />
-        : sorted.length === 0 ? <div className="cr-empty">{isDoctor ? 'The patient has not uploaded any reports yet.' : 'No reports yet.'}</div>
-        : sorted.slice(0, 20).map(r => (
-          <div key={r.id} className="cr-file">
-            <span><FileUp size={16} /></span>
-            <div><b>{String(r.test_name || r.file_name).replace(/^Shared (during|for) consultation · /, '').replace(/ · \d{1,2}\/\d{1,2}\/\d{4}$/, '')}</b><small>{r.category}{r.report_date ? ` · ${dateIST(r.report_date)}` : ''}</small></div>
-            {r.file_key ? <button onClick={() => open(r)} aria-label="Open"><ExternalLink size={15} /></button> : null}
-          </div>
-        ))}
-    </div>
-  );
-}
-
-/* ───────────── Doctor: notes & prescription ───────────── */
 function NotesAndRx({ appointmentId, ctx, onWriteRx, say }: { appointmentId: string; ctx: any; onWriteRx: () => void; say: (m: string) => void }) {
   const [form, setForm] = useState({ clinical_notes: '', diagnosis: '', follow_up_notes: '', follow_up_days: '' });
   const [loaded, setLoaded] = useState(false);
@@ -558,58 +584,105 @@ function EndDialog({ isDoctor, appointmentId, ctx, elapsed, otherName, onCancel,
 }
 
 /* Healthcare teal (primary), deep blue (secondary), soft white surfaces, subtle green accent. */
+
+/* Indigo consultation room — matches the reference: deep indigo canvas, violet info card, white side card. */
 const CSS = `
-.cr{--teal:#0D9488;--teal2:#0F766E;--teal-soft:#E6F6F4;--navy:#0B2545;--navy2:#13315C;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--green:#16A34A;
-  position:fixed;inset:0;z-index:1050;display:flex;flex-direction:column;background:linear-gradient(160deg,#0B2545 0%,#13315C 60%,#134E5E 100%);color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
+.cr{--bg:#3B39B8;--bg2:#2F2D9E;--violet:#5652F0;--violet2:#6C68FF;--ink:#14143A;--muted:#6B6E8F;--line:#E8E8F3;--soft:#F4F4FB;--teal:#4B47E6;--teal2:#3B37D1;--teal-soft:#EEEEFF;--green:#16A34A;
+  position:fixed;inset:0;z-index:1050;display:flex;flex-direction:column;background:radial-gradient(1200px 600px at 80% -10%,#4A47D6 0%,transparent 60%),linear-gradient(160deg,#3D3BC0 0%,#3533AE 55%,#2C2A99 100%);
+  color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
 .cr *{box-sizing:border-box}
 .cr button{font-family:inherit}
-.cr-top{display:flex;align-items:center;gap:16px;padding:12px clamp(12px,2vw,24px);flex-shrink:0}
-.cr-brand{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.cr-brand>span{width:36px;height:36px;border-radius:11px;background:#fff;color:var(--teal);display:grid;place-items:center}
-.cr-brand b{display:block;font-size:15px;line-height:1.1}
-.cr-brand small{display:block;font-size:11px;color:#9FC7D3}
-.cr-title{flex:1;min-width:0;text-align:center}
-.cr-title b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cr-title small{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#B6CFE0}
-.cr-title i{width:8px;height:8px;border-radius:50%;background:#F59E0B}
-.cr-title i.connected{background:#22C55E;box-shadow:0 0 8px #22C55E}.cr-title i.error{background:#EF4444}
-.cr-meta{display:flex;gap:8px;flex-shrink:0}
-.cr-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);font-size:12.5px;font-weight:600;color:#E2EEF5;font-variant-numeric:tabular-nums}
-.cr-bars{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
-.cr-bars i{width:3px;border-radius:2px;display:block}
-.cr-body{flex:1;min-height:0;display:flex;gap:14px;padding:0 clamp(10px,1.6vw,20px) 12px}
-.cr-stage{position:relative;flex:1;min-width:0;border-radius:22px;overflow:hidden;background:#081A33;border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px rgba(3,10,30,.45)}
+.cr-top{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:12px;padding:18px clamp(14px,2.2vw,32px) 14px;flex-shrink:0}
+.cr-logo{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;background:#fff;color:var(--bg);font-weight:800;font-size:16px;letter-spacing:-.01em}
+.cr-live{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:rgba(255,255,255,.16);font-size:11px;font-weight:800;letter-spacing:.04em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cr-live i{width:7px;height:7px;border-radius:50%;background:#FBBF24}
+.cr-live.connected{background:#E5343B}.cr-live.connected i{background:#fff;animation:crblink 1.4s infinite}
+.cr-live.error{background:rgba(229,52,59,.25)}.cr-live.error i{background:#FF8A8F}
+@keyframes crblink{50%{opacity:.25}}
+.cr-title{margin:0;text-align:center;font-size:clamp(17px,1.6vw,22px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-top-icons{display:flex;align-items:center;gap:6px}
+.cr-top-icons button,.cr-secure{position:relative;width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.cr-top-icons button:hover{background:rgba(255,255,255,.12)}
+.cr-top-icons em,.cr-ctl em{position:absolute;top:2px;right:2px;font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#E5343B;color:#fff;font-size:10px;display:grid;place-items:center}
+.cr-signal{display:inline-flex;align-items:flex-end;gap:2px;height:18px;padding:0 8px;border-right:1px solid rgba(255,255,255,.25);margin-right:4px}
+.cr-signal i{width:3px;border-radius:2px;display:block}
+.cr-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr) auto;gap:18px 20px;padding:0 clamp(14px,2.2vw,32px) 16px}
+.cr.focus .cr-grid{grid-template-columns:minmax(0,1fr) 0 0}
+.cr.focus .cr-mid,.cr.focus .cr-side,.cr.focus .cr-add{display:none}
+.cr-main{position:relative;border-radius:20px;overflow:hidden;background:#24228A;box-shadow:0 22px 50px rgba(15,12,80,.4)}
 .cr-remote{position:absolute;inset:0}
-.cr-novideo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#1C4467,#081A33 70%)}
-.cr-novideo span{width:104px;height:104px;border-radius:50%;background:linear-gradient(135deg,#14B8A6,#0D9488);display:grid;place-items:center;font-size:34px;font-weight:700;box-shadow:0 0 0 10px rgba(20,184,166,.15)}
-.cr-novideo b{font-size:18px}.cr-novideo small{color:#9FC7D3;font-size:13px}
-.cr-tag{position:absolute;left:16px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.92);color:var(--ink);font-size:13px;font-weight:600}
-.cr-focus{position:absolute;top:14px;right:14px;z-index:5;width:36px;height:36px;border-radius:11px;border:0;background:rgba(8,26,51,.55);color:#fff;display:grid;place-items:center;cursor:pointer}
-.cr-pip{position:absolute;right:16px;bottom:16px;z-index:6;width:clamp(120px,18%,220px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.85);background:#13315C;box-shadow:0 14px 30px rgba(0,0,0,.45)}
-.cr-local{width:100%;height:100%}
-.cr-pip-off{position:absolute;inset:0;display:grid;place-items:center;background:#13315C;color:#9FC7D3}
-.cr-pip-tag{position:absolute;left:8px;bottom:7px;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.9);color:var(--ink);font-size:11px;font-weight:600}
-.cr-overlay{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(19,49,92,.85),rgba(8,26,51,.96))}
-.cr-overlay-in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:440px}
+.cr-novideo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 40%,#4F4BE0,#26248F 70%)}
+.cr-novideo span{width:110px;height:110px;border-radius:50%;background:#fff;color:var(--bg);display:grid;place-items:center;font-size:36px;font-weight:800;box-shadow:0 0 0 12px rgba(255,255,255,.12)}
+.cr-novideo small{color:#D9D8FF;font-size:13px}
+.cr-name{position:absolute;left:16px;bottom:16px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:rgba(238,238,250,.88);backdrop-filter:blur(6px);color:var(--ink);font-size:13px;font-weight:600}
+.cr-name.sm{left:12px;bottom:12px;padding:6px 12px;font-size:12px}
+.cr-mid{display:flex;flex-direction:column;gap:18px;min-height:0;min-width:0}
+.cr-info{border-radius:20px;padding:18px 20px;background:linear-gradient(145deg,#5E5AF7,#4E4AE8);box-shadow:0 18px 40px rgba(20,16,110,.35);flex-shrink:0}
+.cr-info-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cr-av{width:54px;height:54px;border-radius:50%;background:#fff;color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:18px;border:3px solid rgba(255,255,255,.55);box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+.cr-q{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;font-size:11.5px;font-weight:700}
+.cr-q i{width:7px;height:7px;border-radius:50%}
+.cr-info-name{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-info-sub{display:block;font-size:11.5px;color:#DCDBFF;margin:2px 0 12px}
+.cr-info-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#EFEEFF;margin-top:6px}
+.cr-self{position:relative;flex:1;min-height:150px;border-radius:20px;overflow:hidden;background:#26248F;box-shadow:0 18px 40px rgba(20,16,110,.35)}
+.cr-local{position:absolute;inset:0}
+.cr-self-off{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#4F4BE0,#26248F 70%)}
+.cr-self-off span{width:70px;height:70px;border-radius:50%;background:#fff;color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:22px}
+.cr-side{grid-row:1;grid-column:3;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 22px 50px rgba(15,12,80,.35);min-height:0}
+.cr-tabs{display:flex;align-items:center;gap:4px;padding:10px 10px 0}
+.cr-tabs button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:10px;background:var(--soft);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cr-tabs button.on{background:var(--bg);color:#fff}
+.cr-tabs em{font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#E5343B;color:#fff;font-size:10px;display:grid;place-items:center}
+.cr-tabs .cr-sheet-x{display:none;flex:0 0 34px;background:none}
+.cr-side-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.cr-pad{padding:16px 18px}
+.cr-meds-head{display:flex;flex-direction:column;gap:12px;margin-bottom:6px}
+.cr-meds-head span{width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center}
+.cr-meds-head b{display:block;font-size:16px}.cr-meds-head small{font-size:12px;color:var(--muted)}
+.cr-med{width:100%;display:flex;align-items:center;gap:12px;padding:14px 2px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;color:var(--ink)}
+.cr-med:last-child{border-bottom:0}
+.cr-med div{flex:1;min-width:0}
+.cr-med b{display:block;font-size:14px;font-weight:600}
+.cr-med small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.cr-med i{width:22px;height:22px;border-radius:50%;border:2px solid #23234A;display:grid;place-items:center;flex-shrink:0}
+.cr-med.done i{background:var(--green);border-color:var(--green);color:#fff}
+.cr-med.done b{text-decoration:line-through;color:var(--muted)}
+.cr-new{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:#EEEEFF;color:var(--bg)}
+.cr-files,.cr-add{min-width:0}
+.cr-files-h{font-size:13px;font-weight:600;color:#D9D8FF;margin-bottom:8px}
+.cr-thumbs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.cr-thumbs::-webkit-scrollbar{display:none}
+.cr-thumb{flex:0 0 124px;height:62px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;cursor:pointer;text-align:left}
+.cr-thumb:hover{background:rgba(255,255,255,.18)}
+.cr-thumb span{font-size:11.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cr-thumbs-empty{display:flex;align-items:center;height:62px;padding:0 14px;border-radius:12px;border:1px dashed rgba(255,255,255,.3);font-size:12.5px;color:#D9D8FF}
+.cr-controls{align-self:end;display:flex;align-items:center;justify-content:center;gap:12px;padding-bottom:4px}
+.cr-ctl{position:relative;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .15s}
+.cr-ctl:hover{background:rgba(255,255,255,.24);transform:translateY(-1px)}
+.cr-ctl.off{background:#fff;color:#E5343B}
+.cr-ctl.end{width:76px;height:52px;border-radius:16px;background:#E5343B;box-shadow:0 12px 26px rgba(229,52,59,.4)}
+.cr-ctl.end:hover{background:#CC2229}
+.cr-only-m{display:none!important}
+.cr-add-m,.cr-short{display:none}
+.cr-add{align-self:end}
+.cr-add-btn{width:100%;height:62px;border-radius:14px;border:1.5px dashed rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.cr-add-btn:hover{background:rgba(255,255,255,.16)}
+.cr-add-btn:disabled{opacity:.7;cursor:wait}
+.cr-overlay{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(78,74,232,.92),rgba(38,36,143,.97))}
+.cr-overlay-in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:420px}
 .cr-overlay-in b{font-size:19px;font-weight:700}
-.cr-overlay-in small{font-size:13.5px;color:#B6CFE0;line-height:1.55}
-.cr-pulse{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:rgba(20,184,166,.14);animation:crp 2s infinite;margin-bottom:6px}
-.cr-pulse span{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#14B8A6,#0D9488);display:grid;place-items:center}
-@keyframes crp{0%{box-shadow:0 0 0 0 rgba(20,184,166,.4)}70%{box-shadow:0 0 0 22px rgba(20,184,166,0)}100%{box-shadow:0 0 0 0 rgba(20,184,166,0)}}
-.cr-err-ico{width:66px;height:66px;border-radius:20px;background:rgba(239,68,68,.16);color:#FCA5A5;display:grid;place-items:center}
-.cr-steps{margin:4px 0 0;padding:12px 16px 12px 34px;background:rgba(255,255,255,.07);border-radius:14px;text-align:left;font-size:13.5px;color:#E2EEF5;line-height:2}
-.cr-panel{width:380px;flex-shrink:0;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(3,10,30,.35)}
-.cr-tabs{display:flex;align-items:center;gap:2px;padding:8px;border-bottom:1px solid var(--line);background:#F8FAFC}
-.cr-tabs button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border:0;border-radius:11px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-.cr-tabs button.on{background:#fff;color:var(--teal2);box-shadow:0 2px 8px rgba(15,23,42,.08)}
-.cr-tabs em{font-style:normal;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#EF4444;color:#fff;font-size:10px;display:grid;place-items:center}
-.cr-tabs .cr-close{flex:0 0 34px;color:var(--muted)}
-.cr-panel-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
-.cr-sec-wrap{padding:16px}
+.cr-overlay-in small{font-size:13.5px;color:#E0DFFF;line-height:1.55}
+.cr-pulse{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);animation:crp 2s infinite;margin-bottom:6px}
+.cr-pulse span{width:62px;height:62px;border-radius:50%;background:#fff;color:var(--bg);display:grid;place-items:center}
+@keyframes crp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}70%{box-shadow:0 0 0 22px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.cr-err-ico{width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
+.cr-steps{margin:4px 0 0;padding:12px 16px 12px 34px;background:rgba(255,255,255,.1);border-radius:14px;text-align:left;font-size:13.5px;line-height:2}
+/* side-card content (shared with the summary / notes panels) */
+.cr-sec-wrap{padding:16px 18px}
 .cr-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .cr-sec h4,.cr-h4{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-.cr-h4{margin-top:16px}
-.cr-quote{margin:0 0 8px;padding:10px 12px;border-left:3px solid var(--teal);background:var(--teal-soft);border-radius:0 10px 10px 0;font-size:14px;line-height:1.55}
+.cr-quote{margin:0 0 8px;padding:10px 12px;border-left:3px solid var(--bg);background:var(--teal-soft);border-radius:0 10px 10px 0;font-size:14px;line-height:1.55}
 .cr-muted{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
 .cr-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13px}
 .cr-dl dt{color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -621,90 +694,89 @@ const CSS = `
 .cr-alert.ok{background:#F0FDF4;color:#15803D}
 .cr-alert.warn{background:#FFFBEB;color:#B45309;margin-bottom:12px;align-items:center}
 .cr-doc{display:flex;align-items:center;gap:12px}
-.cr-doc>span{width:46px;height:46px;border-radius:50%;background:var(--teal-soft);color:var(--teal2);display:grid;place-items:center;font-weight:700}
+.cr-doc>span{width:46px;height:46px;border-radius:50%;background:var(--teal-soft);color:var(--bg);display:grid;place-items:center;font-weight:700}
 .cr-doc b{display:block;font-size:15px}.cr-doc small{font-size:12.5px;color:var(--muted)}
 .cr-chat{flex:1;display:flex;flex-direction:column;min-height:0}
 .cr-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .cr-msg{display:flex;flex-direction:column;align-items:flex-start}
 .cr-msg.own{align-items:flex-end}
 .cr-msg small{font-size:10.5px;color:var(--muted);margin-bottom:3px}
-.cr-msg div{padding:9px 12px;border-radius:14px 14px 14px 4px;background:#F1F5F9;font-size:13.5px;max-width:260px;word-break:break-word;line-height:1.45}
-.cr-msg.own div{border-radius:14px 14px 4px 14px;background:var(--teal);color:#fff}
+.cr-msg div{padding:9px 12px;border-radius:14px 14px 14px 4px;background:var(--soft);font-size:13.5px;max-width:250px;word-break:break-word;line-height:1.45}
+.cr-msg.own div{border-radius:14px 14px 4px 14px;background:var(--bg);color:#fff}
 .cr-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .cr-send input{flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);font-size:13.5px;outline:none}
-.cr-send input:focus,.cr-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
-.cr-send button{width:42px;border-radius:12px;border:0;background:var(--teal);color:#fff;display:grid;place-items:center;cursor:pointer}
+.cr-send input:focus,.cr-input:focus{border-color:var(--bg);box-shadow:0 0 0 3px rgba(59,57,184,.12)}
+.cr-send button{width:42px;border-radius:12px;border:0;background:var(--bg);color:#fff;display:grid;place-items:center;cursor:pointer}
 .cr-send button:disabled{opacity:.45}
 .cr-empty{text-align:center;color:var(--muted);font-size:13px;padding:22px 10px;line-height:1.55}
-.cr-drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:20px;border:2px dashed #99D5CF;border-radius:16px;background:var(--teal-soft);color:var(--teal2);cursor:pointer}
-.cr-drop b{font-size:14px;color:var(--ink)}.cr-drop small{font-size:12px;color:var(--muted)}
-.cr-file{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
-.cr-file>span{width:34px;height:34px;border-radius:10px;background:#EFF6FF;color:#1D4ED8;display:grid;place-items:center;flex-shrink:0}
-.cr-file>div{flex:1;min-width:0}
-.cr-file b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cr-file small{font-size:11.5px;color:var(--muted);text-transform:capitalize}
-.cr-file button{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--teal2);display:grid;place-items:center;cursor:pointer}
 .cr-steps2{display:flex;gap:6px;margin-bottom:14px}
-.cr-steps2 div{flex:1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);padding:8px;border-radius:10px;background:#F8FAFC}
-.cr-steps2 i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#E2E8F0;display:grid;place-items:center;font-size:11px;flex-shrink:0}
+.cr-steps2 div{flex:1;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted);padding:8px;border-radius:10px;background:var(--soft)}
+.cr-steps2 i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#E2E2EE;display:grid;place-items:center;font-size:11px;flex-shrink:0}
 .cr-steps2 .done{color:var(--green);background:#F0FDF4}.cr-steps2 .done i{background:var(--green);color:#fff}
-.cr-label{display:block;font-size:12px;font-weight:600;color:#334155;margin:12px 0 6px}
+.cr-label{display:block;font-size:12px;font-weight:600;color:#33355A;margin:12px 0 6px}
 .cr-input{width:100%;padding:10px 12px;border-radius:11px;border:1.5px solid var(--line);font-size:13.5px;color:var(--ink);outline:none;font-family:inherit;background:#fff;resize:vertical}
 .cr-save{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
 .cr-save .saved{color:var(--green)}.cr-save .error{color:#DC2626}
-.cr-rxbox{display:flex;align-items:center;gap:10px;margin-top:16px;padding:14px;border-radius:14px;background:linear-gradient(120deg,#E6F6F4,#EFF6FF)}
+.cr-rxbox{display:flex;align-items:center;gap:10px;margin-top:16px;padding:14px;border-radius:14px;background:var(--teal-soft)}
 .cr-rxbox>div{flex:1;min-width:0}
 .cr-rxbox b{display:flex;align-items:center;gap:6px;font-size:14px}.cr-rxbox span{font-size:12px;color:var(--muted)}
 .cr-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;border:1.5px solid transparent;white-space:nowrap}
 .cr-btn.sm{padding:8px 12px;font-size:12.5px;border-radius:10px}
-.cr-btn.pri{background:var(--teal);color:#fff}
-.cr-btn.pri:hover{background:var(--teal2)}
+.cr-btn.pri{background:var(--bg);color:#fff}
+.cr-btn.pri:hover{background:var(--bg2)}
+.cr-btn.white{background:#fff;color:var(--bg)}
 .cr-btn.line{background:#fff;color:var(--ink);border-color:var(--line)}
-.cr-btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
-.cr-btn.danger{background:#DC2626;color:#fff}
+.cr-btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+.cr-btn.danger{background:#E5343B;color:#fff}
 .cr-btn:disabled{opacity:.55;cursor:not-allowed}
-.cr-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(12px,2vw,24px) 14px;flex-shrink:0}
-.cr-ctl-group{display:flex;gap:8px}
-.cr-ctl-group.tools{padding:5px;border-radius:18px;background:rgba(255,255,255,.07)}
-.cr-ctl{position:relative;display:flex;align-items:center;gap:8px;padding:11px 15px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
-.cr-ctl-group.tools .cr-ctl{border-color:transparent;background:transparent}
-.cr-ctl:hover{background:rgba(255,255,255,.16)}
-.cr-ctl.on{background:#fff!important;color:var(--teal2)}
-.cr-ctl.off{background:#EF4444;border-color:#EF4444}
-.cr-ctl em{position:absolute;top:3px;right:5px;font-style:normal;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#EF4444;color:#fff;font-size:10px;display:grid;place-items:center}
-.cr-end{display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:14px;border:0;background:#DC2626;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px rgba(220,38,38,.35)}
-.cr-end:hover{background:#B91C1C}
-.cr-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:#0F172A;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.3)}
-.cr-modal-bg{position:fixed;inset:0;z-index:1300;background:rgba(3,10,30,.6);display:grid;place-items:center;padding:16px}
+.cr-toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:1300;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:#14143A;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.cr-modal-bg{position:fixed;inset:0;z-index:1300;background:rgba(15,12,60,.6);display:grid;place-items:center;padding:16px}
 .cr-modal{width:100%;max-width:440px;background:#fff;color:var(--ink);border-radius:20px;padding:24px;box-shadow:0 30px 70px rgba(0,0,0,.4)}
-.cr-modal-ico{width:48px;height:48px;border-radius:14px;background:#FEF2F2;color:#DC2626;display:grid;place-items:center;margin-bottom:12px}
+.cr-modal-ico{width:48px;height:48px;border-radius:14px;background:#FEF2F2;color:#E5343B;display:grid;place-items:center;margin-bottom:12px}
 .cr-modal h3{margin:0 0 6px;font-size:18px}
 .cr-modal p{margin:0 0 14px;font-size:13.5px;color:var(--muted);line-height:1.55}
-.cr-check{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:#334155;line-height:1.5;margin:4px 0 12px;cursor:pointer}
-.cr-check input{width:17px;height:17px;accent-color:var(--teal);margin-top:1px}
+.cr-check{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:#33355A;line-height:1.5;margin:4px 0 12px;cursor:pointer}
+.cr-check input{width:17px;height:17px;accent-color:var(--bg);margin-top:1px}
 .cr-modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
-.cr-rx{position:fixed;inset:0;z-index:1250;display:flex;flex-direction:column;background:#F8FAFC;color:var(--ink)}
-.cr-rx-head{display:flex;align-items:center;gap:12px;padding:12px clamp(12px,2vw,24px);background:var(--navy);color:#fff;flex-shrink:0}
+.cr-rx{position:fixed;inset:0;z-index:1250;display:flex;flex-direction:column;background:#F7F7FC;color:var(--ink)}
+.cr-rx-head{display:flex;align-items:center;gap:12px;padding:12px clamp(12px,2vw,24px);background:var(--bg);color:#fff;flex-shrink:0}
 .cr-rx-head b{display:flex;align-items:center;gap:7px;font-size:15px}
-.cr-rx-head span{flex:1;font-size:12px;color:#9FC7D3}
-.cr-rx-head button{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:0;background:var(--teal);color:#fff;font-weight:600;cursor:pointer}
+.cr-rx-head span{flex:1;font-size:12px;color:#D9D8FF}
+.cr-rx-head button{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:0;background:#fff;color:var(--bg);font-weight:700;cursor:pointer}
 .cr-rx-body{flex:1;overflow-y:auto}
-.cr-skel{background:linear-gradient(90deg,#EEF2F6 25%,#F8FAFC 37%,#EEF2F6 63%);background-size:400% 100%;animation:crsk 1.3s ease infinite;border-radius:12px}
+.cr-skel{background:linear-gradient(90deg,#EEEEF6 25%,#F7F7FC 37%,#EEEEF6 63%);background-size:400% 100%;animation:crsk 1.3s ease infinite;border-radius:12px}
 @keyframes crsk{0%{background-position:100% 50%}100%{background-position:0 50%}}
 .cr-spin{animation:crspin 1s linear infinite}@keyframes crspin{to{transform:rotate(360deg)}}
-.cr.focus .cr-pip{width:clamp(140px,16%,240px)}
-@media(max-width:1180px){.cr-ctl span{display:none}.cr-ctl{padding:12px}.cr-hide-m{display:none}}
-@media(max-width:900px){
-  .cr-brand div,.cr-hide-s{display:none}
-  .cr-title{text-align:left}.cr-title b{font-size:15px}
-  .cr-body{padding:0 8px 8px;position:relative}
-  .cr-panel{position:absolute;left:8px;right:8px;bottom:8px;width:auto;height:64%;z-index:8;border-radius:20px}
-  .cr-pip{width:104px;aspect-ratio:3/4;right:10px;bottom:auto;top:10px}
-  .cr-focus{display:none}
-  .cr-controls{padding:8px 8px 12px;gap:6px}
-  .cr-ctl-group{gap:4px}.cr-ctl-group.tools{padding:3px}
-  .cr-ctl{padding:11px}
-  .cr-end{padding:12px 14px}.cr-end span{display:none}
+@media(max-width:1280px){.cr-grid{grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) 300px}}
+@media(max-width:1100px){
+  .cr-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto auto}
+  .cr-mid{display:none}
+  .cr-side{grid-column:2;grid-row:1}
+  .cr-files{grid-column:1;grid-row:2}.cr-add{grid-column:2;grid-row:2}
+  .cr-controls{grid-column:1/-1;grid-row:3}
 }
-@media(max-width:420px){.cr-ctl{padding:10px 9px}.cr-meta .cr-pill:first-child{padding:6px 9px}}
+@media(max-width:900px){
+  .cr-top{grid-template-columns:auto 1fr auto;padding:12px 12px 10px;gap:8px}
+  .cr-title{display:none}
+  .cr-logo{padding:7px 11px;font-size:14px}
+  .cr-live{justify-self:start}
+  .cr-hide-m{display:none!important}
+  .cr-grid{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto;gap:10px;padding:0 10px 10px;position:relative}
+  .cr-main{grid-row:1}
+  .cr-mid{display:flex;position:absolute;top:10px;right:20px;width:104px;height:140px;z-index:6}
+  .cr-info{display:none}
+  .cr-self{min-height:0;border-radius:14px;border:2px solid rgba(255,255,255,.8)}
+  .cr-files{grid-row:2}.cr-files-h{display:none}
+  .cr-thumb{flex-basis:110px;height:48px}.cr-thumbs-empty{height:48px}
+  .cr-add{display:none}
+  .cr-controls{grid-row:3;gap:8px}
+  .cr-ctl{width:46px;height:46px}.cr-ctl.end{width:64px;height:46px}
+  .cr-only-m{display:grid!important}
+  .cr-add-m{display:flex;border-style:dashed}
+  .cr-long{display:none}.cr-short{display:inline}
+  .cr-side{display:none;position:fixed;left:8px;right:8px;bottom:8px;height:66%;z-index:20;grid-row:auto;grid-column:auto;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+  .cr-side.open{display:flex}
+  .cr-tabs .cr-sheet-x{display:grid;place-items:center}
+  .cr.focus .cr-mid{display:flex}
+}
 `;
