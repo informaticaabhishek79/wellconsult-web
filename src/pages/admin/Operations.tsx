@@ -8,10 +8,11 @@ import AdminCommission from '../AdminCommission';
 import AdminPayments from '../AdminPayments';
 import { useGet, Kpis, Card, Tabs, Table, Pill, Notice, Avatar, rupees, date, dateTime, num, errText, BarList } from './ui';
 import type { Nav } from './types';
+import { Governance, ScopeRules } from './Governance';
 
 /* ── Doctor management: onboarding, credentials, suspension, renewal ── */
 export function Doctors({ arg }: Nav) {
-  const [tab, setTab] = useState<'verify' | 'manage' | 'renewals'>(arg === 'manage' ? 'manage' : 'verify');
+  const [tab, setTab] = useState<'verify' | 'manage' | 'renewals' | 'governance' | 'scope'>(arg === 'manage' ? 'manage' : 'verify');
   const { data: o } = useGet(['admin-overview'], '/admin/overview');
   const { data: ren } = useGet(['adm-renewals'], '/admin/console/doctors/renewals', { enabled: tab === 'renewals' });
   const due = (ren || []).filter((d: any) => d.renewal === 'due' || d.renewal === 'expired').length;
@@ -23,11 +24,13 @@ export function Doctors({ arg }: Nav) {
         { label: 'Suspended', value: num(o?.suspended_doctors), Icon: BadgeAlert, color: '#64748B', onClick: () => setTab('manage') },
         { label: 'Declined commission', value: num(o?.declined_commission), Icon: Percent, color: '#E11D48' },
       ]} />
-      <Tabs value={tab} onChange={setTab} items={[{ id: 'verify', label: 'Onboarding & credentials', count: o?.awaiting_review }, { id: 'manage', label: 'All doctors & suspension' }, { id: 'renewals', label: 'Licence renewals', count: ren ? due : null }]} />
+      <Tabs value={tab} onChange={setTab} items={[{ id: 'verify', label: 'Onboarding & credentials', count: o?.awaiting_review }, { id: 'manage', label: 'All doctors & suspension' }, { id: 'renewals', label: 'Licence renewals', count: ren ? due : null }, { id: 'governance', label: 'Credential governance' }, { id: 'scope', label: 'Scope of practice' }]} />
       <div className="ad-tabpage">
         {tab === 'verify' && <AdminReview />}
         {tab === 'manage' && <DoctorManagementAdmin />}
         {tab === 'renewals' && <Renewals rows={ren} />}
+        {tab === 'governance' && <Governance />}
+        {tab === 'scope' && <ScopeRules />}
       </div>
     </>
   );

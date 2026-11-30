@@ -225,6 +225,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
                     <div className="ds-body">
                       <div className="ds-photo"><DoctorPhoto item={{ doctor_name: d.full_name, doctor_avatar: d.avatar_url }} size={72} round /></div>
                       <div className="ds-name"><b>{d.full_name}</b>{d.profile_status === 'verified' && <Verified label="Verified" />}</div>
+                      {d.practice && <div style={{ fontSize: 11.5, fontWeight: 600, color: d.practice.medical_practitioner ? '#0B6B4C' : '#1D4ED8', marginTop: 2 }}>{d.practice.medical_practitioner ? 'Registered practitioner' : 'Therapist · not a medical doctor'}</div>}
                       {d.specialization && <div><span className="cx-chip line">{d.specialization.split(',')[0]}</span></div>}
                       <div className="ds-qual"><GraduationCap size={14} /><span>{d.degree || 'Qualification on profile'}{d.reg_body ? ` · ${d.reg_body}` : ''}</span></div>
                       <p className="ds-bio">{d.bio || `${sys.label} practitioner${d.city ? ` based in ${d.city}` : ''}.`}</p>

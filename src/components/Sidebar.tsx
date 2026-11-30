@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck,
   Users, Wallet, FileText, ShieldCheck, LogOut, Clock, Activity, HeartPulse, UsersRound, LifeBuoy, CalendarClock, Languages,
-  ChevronDown, X, Menu, BriefcaseMedical, HeartHandshake,
+  ChevronDown, X, Menu, BriefcaseMedical, HeartHandshake, CalendarCheck, MessagesSquare, BarChart3,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, ActAs } from '../api';
@@ -45,14 +45,19 @@ const DOCTOR: { top: Item; groups: Group[] } = {
   groups: [
     { title: 'Practice', items: [
       { Icon: Calendar, label: 'Appointments', path: '/appointments' },
-      { Icon: CalendarClock, label: 'Schedule', path: '/schedule' },
+      { Icon: CalendarClock, label: 'Calendar', path: '/schedule' },
       { Icon: Users, label: 'Patients', path: '/patients' },
-      { Icon: MessageCircle, label: 'Patient Q&A', path: '/questions' },
+      { Icon: CalendarCheck, label: 'Follow-ups', path: '/follow-ups' },
       { Icon: Pill, label: 'Prescriptions', path: '/prescriptions' },
+    ] },
+    { title: 'Communication', items: [
+      { Icon: MessagesSquare, label: 'Messages', path: '/messages' },
+      { Icon: MessageCircle, label: 'Patient Q&A', path: '/questions' },
     ] },
     { title: 'Account', items: [
       { Icon: Wallet, label: 'Earnings', path: '/earnings' },
-      { Icon: BadgeCheck, label: 'Verification', path: '/verification' },
+      { Icon: BarChart3, label: 'Performance', path: '/performance' },
+      { Icon: BadgeCheck, label: 'Credentials', path: '/credentials' },
       { Icon: LifeBuoy, label: 'Help & complaints', path: '/help' },
       { Icon: User, label: 'Profile', path: '/profile' },
     ] },

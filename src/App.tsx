@@ -15,6 +15,13 @@ import DoctorVerificationPage from './pages/DoctorVerificationPage';
 import DoctorAppointmentsPage from './pages/DoctorAppointmentsPage';
 import PrescriptionsPage from './pages/PrescriptionsPage';
 import WritePrescriptionPage from './pages/WritePrescriptionPage';
+import DoctorHome from './pages/doctor/Home';
+import EmrPage from './pages/doctor/Emr';
+import PatientsPage from './pages/doctor/Patients';
+import CalendarPage from './pages/doctor/Calendar';
+import CredentialsPage from './pages/doctor/Credentials';
+import { FollowUpsPage, MessagesPage, PerformancePage, EarningsPage } from './pages/doctor/Practice';
+import VerifyRxPage from './pages/VerifyRxPage';
 import MedicinesPage from './pages/MedicinesPage';
 import TimelinePage from './pages/TimelinePage';
 import CareSheet from './components/CareSheet';
@@ -134,6 +141,8 @@ function AppContent() {
   const [chatAppointment, setChatAppointment] = useState<{id:string;doctorName?:string} | null>(null);
   const [videoCall, setVideoCall] = useState<{id:string;doctorName?:string;patientName?:string} | null>(null);
   const [writePrescription, setWritePrescription] = useState<{appointmentId:string;patientName?:string} | null>(null);
+  const [emrAppt, setEmrAppt] = useState<string | null>(null);
+  const [verifyCode, setVerifyCode] = useState<string | null>(() => new URLSearchParams(window.location.search).get('verify'));
   const [careSheet, setCareSheet] = useState<{ id: string; tab?: string } | null>(null);
   const [waitingPts, setWaitingPts] = useState<{ appointmentId: string; patientName: string }[]>([]);
   const [redFlag, setRedFlag] = useState<{ appointmentId: string; patientName?: string; flags: string[] } | null>(null);
@@ -176,6 +185,9 @@ function AppContent() {
       .catch(() => setNeedsOnboarding(false));
   }, [user?.id]);
 
+  // Scanned prescription QR: public check, works signed in or out.
+  if (verifyCode) return <VerifyRxPage code={verifyCode} onClose={() => { window.history.replaceState({}, '', '/'); setVerifyCode(null); }} />;
+
   // Public pages accessible without login
   const publicPath = window.location.search;
   const pageParam = new URLSearchParams(publicPath).get('page');
@@ -197,6 +209,7 @@ function AppContent() {
   const onNav = (path: string, state?: any) => {
     setBookingDoctorId(null);
     setViewingDoctorId(null);
+    setEmrAppt(null);
     setNav({ path, state });
   };
 
@@ -207,7 +220,7 @@ function AppContent() {
 
   const renderPage = () => {
     if (writePrescription) {
-      return <WritePrescriptionPage appointmentId={writePrescription.appointmentId} patientName={writePrescription.patientName} onDone={() => setWritePrescription(null)} />;
+      return <WritePrescriptionPage key={writePrescription.appointmentId} appointmentId={writePrescription.appointmentId} patientName={writePrescription.patientName} onDone={() => setWritePrescription(null)} />;
     }
 
     if (viewingDoctorId) {
@@ -240,20 +253,26 @@ function AppContent() {
     if (user.role === 'admin') return <AdminPage />;
 
     if (user.role === 'doctor') {
+      if (emrAppt) return <EmrPage key={emrAppt} appointmentId={emrAppt} onBack={() => setEmrAppt(null)} onPrescribe={(id, name) => setWritePrescription({ appointmentId: id, patientName: name })} onVideo={(id, name) => setVideoCall({ id, patientName: name })} />;
       switch (path) {
-        case '/dashboard':    return <DoctorDashboard onNav={onNav} />;
-        case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
+        case '/dashboard':    return <DoctorHome onNav={onNav} onEmr={setEmrAppt} onVideo={(id, name) => setVideoCall({ id, patientName: name })} onChat={(id, name) => setChatAppointment({ id, doctorName: name })} />;
+        case '/patients':     return <PatientsPage key={JSON.stringify(state || {})} initialId={(state as any)?.id} onEmr={setEmrAppt} />;
+        case '/follow-ups':   return <FollowUpsPage onPatient={id => onNav('/patients', { id })} />;
+        case '/messages':     return <MessagesPage onChat={(id, name) => setChatAppointment({ id, doctorName: name })} onNav={onNav} />;
+        case '/performance':  return <PerformancePage />;
+        case '/credentials':  return <CredentialsPage onNav={onNav} />;
+        case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} onEmr={setEmrAppt} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
         case '/questions':    return <DoctorQuestionsPage />;
       case '/verification':  return <DoctorVerificationPage />;
-      case '/earnings':      return <div className="page-bg" style={{ padding:'28px 0' }}><DoctorEarningsDashboard /></div>;
-      case '/schedule':      return <DoctorSchedulePage />;
+      case '/earnings':      return <EarningsPage />;
+      case '/schedule':      return <CalendarPage />;
       case '/help':          return <HelpPage />;
       case '/prescriptions': return <PrescriptionsPage />;
       case '/records':       return <MedicalRecordsPage />;
       case '/history':       return <MedicalHistoryPage />;
         case '/profile':      return <ProfilePage />;
       case '/legal':        return legalSlug ? <LegalPage slug={legalSlug} onBack={() => setLegalSlug(null)} /> : <LegalPagesPublic onView={(slug) => setLegalSlug(slug)} />;
-        default:              return <DoctorDashboard onNav={onNav} />;
+        default:              return <DoctorHome onNav={onNav} onEmr={setEmrAppt} onVideo={(id, name) => setVideoCall({ id, patientName: name })} onChat={(id, name) => setChatAppointment({ id, doctorName: name })} />;
       }
     }
 
@@ -268,7 +287,7 @@ function AppContent() {
       case '/agent':       return <AgentDashboard />;
       case '/agent/join':  return <AgentOnboarding onSuccess={() => onNav('/agent')} />;
       case '/doctors':      return <DoctorSearch key={JSON.stringify(state || {})} initial={state} onBook={id => setBookingDoctorId(id)} onViewProfile={id => setViewingDoctorId(id)} onNav={onNav} />;
-      case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
+      case '/appointments': return user.role === 'doctor' ? <DoctorAppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, patientName: name})} onWritePrescription={(id, name) => setWritePrescription({appointmentId: id, patientName: name})} onEmr={setEmrAppt} /> : <AppointmentsPage onCare={(id, tab) => setCareSheet({ id, tab })} onNav={onNav} onBook={() => onNav('/doctors')} onChat={(id, name) => setChatAppointment({id, doctorName: name})} onVideo={(id, name) => setVideoCall({id, doctorName: name})} />;
       case '/ask':          return <AskDoctorPage onNav={onNav} />;
       case '/prescriptions': return <PrescriptionsPage />;
       case '/medicines':     return <MedicinesPage />;

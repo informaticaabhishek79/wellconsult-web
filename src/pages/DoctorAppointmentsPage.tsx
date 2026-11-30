@@ -11,7 +11,7 @@ const STATUS_STYLE: Record<string, {bg:string;color:string}> = {
   cancelled: {bg:'#FEF2F2',color:'#991B1B'},
 };
 
-export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescription, onCare }: { onCare?: (id: string, tab?: string) => void; onChat?: (id: string, patientName?: string) => void; onVideo?: (id: string, patientName?: string) => void; onWritePrescription?: (appointmentId: string, patientName?: string) => void }) {
+export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescription, onCare, onEmr }: { onEmr?: (id: string) => void; onCare?: (id: string, tab?: string) => void; onChat?: (id: string, patientName?: string) => void; onVideo?: (id: string, patientName?: string) => void; onWritePrescription?: (appointmentId: string, patientName?: string) => void }) {
   const [tab, setTab] = useState<'upcoming'|'past'>('upcoming');
   const [viewingHistory, setViewingHistory] = useState<any>(null);
   const [viewingPatient, setViewingPatient] = useState<any>(null);
@@ -439,6 +439,7 @@ export default function DoctorAppointmentsPage({ onChat, onVideo, onWritePrescri
                     {onChat && <button className="dap-btn" onClick={() => onChat(item.id,item.patient_name)}>▤ Chat</button>}
                     {onVideo && <button className="dap-btn primary" onClick={() => onVideo(item.id,item.patient_name)}>▣ Start video</button>}
                     <button className="dap-btn" onClick={() => setViewingPatient(item)}>Patient profile</button>
+                    {onEmr && ['confirmed','ongoing','completed'].includes(item.status) && <button className="dap-btn" onClick={() => onEmr(item.id)}>Consultation record</button>}
                     {onWritePrescription && ['confirmed','completed'].includes(item.status) && <button className="dap-btn green" onClick={() => onWritePrescription(item.id,item.patient_name)}>＋ Prescription</button>}
                     {item.status === 'completed' && <button className="dap-btn" onClick={() => {setFollowUp(item);setFollowUpDays('7');setFollowUpNotes('');}}>Set follow-up</button>}
                     {item.status === 'confirmed' && <button className="dap-btn green" onClick={() => handleComplete(item)}>✓ Mark complete</button>}

@@ -136,7 +136,9 @@ export default function DoctorProfilePage({ doctorId, onBook, onAsk, onBack, onN
   const rating = Number(doctor.avg_rating) || 0;
   const langs = languagesOf(doctor.languages);
   const expertise = expertiseOf(doctor.specialization);
-  const verified = doctor.profile_status === 'verified';
+  const verified = doctor.profile_status === 'verified' && doctor.registration_status !== 'suspended';
+  const practice = doctor.practice as { title: string; medical_practitioner: boolean; scope: string; councils: string[] } | null;
+  const creds: any[] = Array.isArray(doctor.credentials) ? doctor.credentials : [];
   const slots: string[] = (avail?.available_slots || []).filter((s: any) => !s.is_booked).map((s: any) => String(s.slot_start).slice(0, 5));
   const parts = [
     { label: 'Morning', Icon: Sun, list: slots.filter(t => t < '12:00') },
@@ -172,9 +174,11 @@ export default function DoctorProfilePage({ doctorId, onBook, onAsk, onBack, onN
                 <DoctorPhoto item={{ doctor_name: doctor.full_name, doctor_avatar: doctor.avatar_url }} size={104} />
                 <div className="dp-id">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                    <h2>{doctor.full_name}</h2>{verified && <Verified label="Licence verified" />}
+                    <h2>{doctor.full_name}</h2>{verified && <Verified label={practice && !practice.medical_practitioner ? 'Certificate verified' : 'Registration verified'} />}
                   </div>
                   <div className="spec">{[doctor.degree, doctor.specialization].filter(Boolean).join(' · ') || sys.label}</div>
+                  {practice && <div className="dp-line" style={{ fontSize: 12.5, color: practice.medical_practitioner ? '#0B6B4C' : '#1D4ED8', fontWeight: 600 }}><ShieldCheck size={14} /> {practice.title}</div>}
+                  {doctor.registration_status === 'under_review' && <div className="dp-line" style={{ fontSize: 12.5, color: '#B45309' }}>Credentials are being re-checked by Deemona.</div>}
                   <div className="dp-line"><Stars value={rating} /> <b>{rating ? rating.toFixed(1) : 'New'}</b> <span style={{ color: '#6E7491' }}>({doctor.total_reviews || 0} reviews)</span></div>
                   {doctor.city && <div className="dp-line"><MapPin size={14} color="#8A90AB" /> {doctor.city}{doctor.state ? `, ${doctor.state}` : ''}</div>}
                   <div className="dp-chips">
@@ -217,9 +221,20 @@ export default function DoctorProfilePage({ doctorId, onBook, onAsk, onBack, onN
                     ].filter(r => r[2]).map(([I, l, v]: any) => (
                       <div key={l} className="dp-cred"><span><I size={18} /></span><div><small>{l}</small><b>{v}</b></div></div>
                     ))}
+                    {creds.length > 0 && (
+                      <div style={{ marginTop: 12 }}>
+                        <div style={{ fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', fontWeight: 800, color: '#6E7491', marginBottom: 6 }}>Verified by Deemona</div>
+                        {creds.map((c, i) => <div key={i} className="dp-cred"><span><BadgeCheck size={18} /></span><div><small>{c.issuer || c.kind}</small><b>{c.title}{c.number ? ` · ${c.number}` : ''}</b>{c.valid_until && <small>Valid until {new Date(c.valid_until).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</small>}</div></div>)}
+                      </div>
+                    )}
+                    {practice && (
+                      <div style={{ marginTop: 12, padding: 14, borderRadius: 14, background: practice.medical_practitioner ? '#F4F6FA' : '#EEF3FE', fontSize: 13, lineHeight: 1.55 }}>
+                        <b>Scope of practice.</b> {practice.scope}{!practice.medical_practitioner && ' This practitioner is not a registered medical doctor; see a doctor for diagnosis or medicines.'}
+                      </div>
+                    )}
                     {verified && (
                       <div style={{ marginTop: 12, padding: 14, borderRadius: 14, background: '#E7F8F0', color: '#0B6B4C', fontSize: 13, lineHeight: 1.55 }}>
-                        <b>Checked by Deemona.</b> We verified this doctor's registration{doctor.verified_at ? ` on ${new Date(doctor.verified_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''} before they could consult.
+                        <b>Checked by Deemona.</b> We verified this {practice && !practice.medical_practitioner ? "practitioner's certification" : "doctor's registration"}{doctor.verified_at ? ` on ${new Date(doctor.verified_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''} before they could consult, and re-check it periodically.
                       </div>
                     )}
                   </div>

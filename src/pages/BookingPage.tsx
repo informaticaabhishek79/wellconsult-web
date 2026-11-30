@@ -207,8 +207,8 @@ export default function BookingPage({ doctorId, preset, onBack, onSuccess, onFor
   }, [doctor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: avail, isFetching: loadingSlots } = useQuery({
-    queryKey: ['avail', doctorId, date],
-    queryFn: async () => (await api.get(`/doctors/${doctorId}/availability`, { params: { date } })).data.data,
+    queryKey: ['avail', doctorId, date, type],
+    queryFn: async () => (await api.get(`/doctors/${doctorId}/availability`, { params: { date, type: type || undefined } })).data.data,
     enabled: !!date, staleTime: 0,
   });
   const { data: quote } = useQuery({
