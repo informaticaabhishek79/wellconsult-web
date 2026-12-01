@@ -27,6 +27,8 @@ import EmergencyInfoPage from './pages/EmergencyInfoPage';
 import FamilyConsentPage from './pages/FamilyConsentPage';
 import EmergencyCardPage from './pages/EmergencyCardPage';
 import FamilyLockedPage from './pages/FamilyLockedPage';
+import CheckinsPage from './pages/CheckinsPage';
+import VoiceSearch from './components/VoiceSearch';
 import HealthInsightsPage from './pages/HealthInsightsPage';
 import MedicinesPage from './pages/MedicinesPage';
 import TimelinePage from './pages/TimelinePage';
@@ -152,6 +154,8 @@ function AppContent() {
   const [familyConsent, setFamilyConsent] = useState<string | null>(() => new URLSearchParams(window.location.search).get('family-consent'));
   const emergencyCard = new URLSearchParams(window.location.search).get('emergency');
   // Acting for an adult family member who hasn't shared this area: show a clear "ask them" screen, not an error.
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  useEffect(() => { const h = () => setVoiceOpen(true); window.addEventListener('open-voice-search', h); return () => window.removeEventListener('open-voice-search', h); }, []);
   const [scopeLock, setScopeLock] = useState<{ path: string; message: string; scope: string } | null>(null);
   const navPathRef = useRef('');
   useEffect(() => {
@@ -276,7 +280,7 @@ function AppContent() {
       switch (path) {
         case '/dashboard':    return <DoctorHome onNav={onNav} onEmr={setEmrAppt} onVideo={(id, name) => setVideoCall({ id, patientName: name })} onChat={(id, name) => setChatAppointment({ id, doctorName: name })} />;
         case '/patients':     return <PatientsPage key={JSON.stringify(state || {})} initialId={(state as any)?.id} onEmr={setEmrAppt} />;
-        case '/follow-ups':   return <FollowUpsPage onPatient={id => onNav('/patients', { id })} />;
+        case '/follow-ups':   return <FollowUpsPage onPatient={id => onNav('/patients', { id })} onChat={(id, name) => setChatAppointment({ id, doctorName: name })} />;
         case '/messages':     return <MessagesPage onChat={(id, name) => setChatAppointment({ id, doctorName: name })} onNav={onNav} />;
         case '/performance':  return <PerformancePage />;
         case '/credentials':  return <CredentialsPage onNav={onNav} />;
@@ -313,6 +317,7 @@ function AppContent() {
       case '/tracker':       return <HealthTrackerPage />;
       case '/family':        return <FamilyPage />;
       case '/vaccinations':  return <VaccinationsPage />;
+      case '/checkins':      return <CheckinsPage onChat={(id, name) => setChatAppointment({ id, doctorName: name })} onBook={id => setBookingDoctorId(id)} />;
       case '/emergency':     return <EmergencyInfoPage />;
       case '/help':          return <HelpPage />;
       case '/insights':      return <HealthInsightsPage key={JSON.stringify(state || {})} onNav={onNav} initialTab={(state as any)?.tab} />;
@@ -350,6 +355,9 @@ function AppContent() {
           </div>
         </div>
       )}
+      {voiceOpen && user?.role === 'patient' && <VoiceSearch onClose={() => setVoiceOpen(false)}
+        onBook={id => { setVoiceOpen(false); setBookingDoctorId(id); }} onProfile={id => { setVoiceOpen(false); setViewingDoctorId(id); }}
+        onSeeAll={st => { setVoiceOpen(false); onNav('/doctors', st); }} />}
       {user?.role === 'patient' && ActAs.get() && (
         <div style={{ position:'fixed', top:0, left:0, right:0, zIndex:9990, background:'#F59E0B', color:'#fff', textAlign:'center', fontSize:13.5, fontWeight:700, padding:'5px 10px' }}>
           Acting for {ActAs.get()!.name}: bookings, records and medicines are theirs.{' '}

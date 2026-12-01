@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Video, Phone, MessageCircle, CalendarPlus, FileText, ChevronRight, ChevronLeft, Bot, Pill, FolderOpen, Stethoscope,
-  Users, Plus, Clock, CreditCard, ShieldCheck, Sparkles, Baby, HeartPulse, Heart, Bone, Ear, Brain, ArrowRight, Calendar, MapPin,
+  Users, Plus, Clock, CreditCard, ShieldCheck, Sparkles, Baby, HeartPulse, Heart, Bone, Ear, Brain, ArrowRight, Calendar, MapPin, Mic,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../store';
@@ -25,6 +25,13 @@ const SPECIALTIES = [
 ];
 
 const CSS = `
+.ph-checkin{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid #DDD3FF;background:linear-gradient(120deg,#F5F1FF,#fff);border-radius:18px;padding:14px 16px;margin-bottom:14px;cursor:pointer;font-family:inherit}
+.ph-checkin b{display:block;font-size:14.5px;color:var(--cx-ink)}.ph-checkin small{font-size:12.5px;color:var(--cx-muted)}.ph-checkin>span:nth-child(2){flex:1}
+.ph-ci-ic{width:42px;height:42px;border-radius:14px;background:var(--cx-pri);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.ph-ci-go{background:var(--cx-grad);color:#fff;font-weight:800;font-size:13px;border-radius:11px;padding:9px 14px;flex-shrink:0}
+.ph-voice{margin-bottom:14px}.ph-voice button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1.5px dashed #C9BEFF;background:#fff;border-radius:16px;padding:11px 14px;cursor:pointer;font-family:inherit;color:var(--cx-pri)}
+.ph-voice b{display:block;font-size:14px;color:var(--cx-ink)}.ph-voice small{font-size:12px;color:var(--cx-muted)}
+
 .ph-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
 .ph-main,.ph-rail{display:flex;flex-direction:column;gap:20px;min-width:0}
 .ph-hero{position:relative;overflow:hidden;border-radius:22px;background:var(--cx-grad);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);min-height:250px;box-shadow:0 22px 44px rgba(79,70,229,.24)}
@@ -122,6 +129,8 @@ export default function PatientHome({ onNav, onVideo, onChat, onBook, onViewProf
   const city = savedCity();
   const [monthOffset, setMonthOffset] = useState<number | null>(null);
 
+  const { data: checkins } = useQuery({ queryKey: ['checkins-pending'], queryFn: async () => (await api.get('/patients/me/checkins')).data.data, retry: false, staleTime: 60000 });
+  const pendingCheckin = (checkins?.items || []).find((c: any) => c.status === 'sent');
   const { data: appts } = useQuery({
     queryKey: ['patient-appointments-home'],
     queryFn: async () => ((await api.get('/patients/me/appointments')).data.data || []) as any[],
@@ -242,6 +251,16 @@ export default function PatientHome({ onNav, onVideo, onChat, onBook, onViewProf
 
       <div className="cx-wrap ph-grid">
         <div className="ph-main">
+          {pendingCheckin && (
+            <button className="ph-checkin" onClick={() => onNav('/checkins')}>
+              <span className="ph-ci-ic"><HeartPulse size={20} /></span>
+              <span><b>How are you feeling since seeing {pendingCheckin.doctor_name}?</b><small>A 30-second check-in. Your doctor is told if anything needs attention.</small></span>
+              <span className="ph-ci-go">Answer</span>
+            </button>
+          )}
+          <div className="ph-voice">
+            <button onClick={() => window.dispatchEvent(new CustomEvent('open-voice-search'))}><Mic size={18} /><span><b>Find a doctor by voice</b><small>Say it in Hindi, English or your language — “2 din se bukhar, aaj video par”</small></span></button>
+          </div>
           {/* Next action */}
           <section className="ph-hero">
             <div className="ph-hero-text">

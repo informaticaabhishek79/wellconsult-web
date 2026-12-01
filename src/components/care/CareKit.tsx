@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, MapPin, Bell, ChevronDown, BadgeCheck, Star, Check, Stethoscope, Pill, Leaf, FlaskConical, Sprout, Flower2, Cross } from 'lucide-react';
+import { Search, MapPin, Bell, ChevronDown, BadgeCheck, Star, Check, Stethoscope, Pill, Leaf, FlaskConical, Sprout, Flower2, Cross, Mic } from 'lucide-react';
 import { api } from '../../api';
 import { useAuth } from '../../store';
 import { useLang } from '../../i18n';
@@ -62,6 +62,7 @@ export const CARE_CSS = `
 .cx-search:focus-within{border-color:#B9AAFF;background:#fff;box-shadow:0 0 0 4px rgba(91,59,234,.08)}
 .cx-search label{display:flex;align-items:center;gap:7px;padding:0 10px;color:var(--cx-muted);min-width:0}
 .cx-search label.q{flex:1.6}
+.cx-search .mic{border:0;background:#EFEBFF;color:var(--cx-pri);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex-shrink:0}.cx-search .mic:hover{background:#E3DCFF}
 .cx-search label.loc{flex:1;border-left:1px solid var(--cx-line)}
 .cx-search input{border:0;outline:none;background:transparent;font-size:13.5px;color:var(--cx-ink);padding:8px 0;width:100%;min-width:0;font-family:inherit}
 .cx-search .go{border:0;border-radius:10px;background:var(--cx-grad);color:#fff;font-weight:750;font-size:13px;padding:9px 16px;cursor:pointer;flex-shrink:0}
@@ -217,6 +218,7 @@ export function CareTopBar({ onNav, greeting, title, initialQuery = '', onSearch
     if (!n.is_read) { api.patch(`/notifications/${n.id}/read`).then(() => qc.invalidateQueries({ queryKey: ['cx-notifications'] })).catch(() => {}); }
     setOpen(false);
     if (n.ref_type === 'appointment') onNav('/appointments');
+    if (n.ref_type === 'checkin') onNav('/checkins');
   };
 
   const first = user?.full_name?.split(' ')[0] || '';
@@ -225,6 +227,7 @@ export function CareTopBar({ onNav, greeting, title, initialQuery = '', onSearch
       {(greeting || title) && <div className="cx-top-greet"><small>{greeting || `Hi, ${first}`}</small><b>{title}</b></div>}
       <form className="cx-search" onSubmit={e => { e.preventDefault(); go(); }} role="search">
         <label className="q"><Search size={16} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Find doctors, specialities, symptoms…" aria-label="Find doctors" /></label>
+        <button type="button" className="mic" onClick={() => window.dispatchEvent(new CustomEvent('open-voice-search'))} aria-label="Search by voice" title="Search by voice"><Mic size={16} /></button>
         <label className="loc"><MapPin size={15} />
           <input value={city} onChange={e => setCity(e.target.value)} placeholder="Location" list="cx-cities" aria-label="Location" />
           <datalist id="cx-cities">{CITIES.map(c => <option key={c} value={c} />)}</datalist>

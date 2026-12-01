@@ -176,7 +176,7 @@ export const DW_CSS = `
 .dw-grid>div{display:flex;flex-direction:column;gap:18px;min-width:0}
 .dw-grid .ad-card{margin:0}
 .dw-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#5B6582;background:#F2F4F8;border-radius:7px;padding:2px 7px}
-.dw-tag.red{background:#FDECEE;color:#D92D20}.dw-tag.green{background:#E9F8EF;color:#15803D}.dw-tag.blue{background:#EEF3FE;color:#2F6FED}
+.dw-tag.red{background:#FDECEE;color:#D92D20}.dw-tag.amber{background:#FFF7E6;color:#B45309}.dw-tag.green{background:#E9F8EF;color:#15803D}.dw-tag.blue{background:#EEF3FE;color:#2F6FED}
 .dw-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .dw-form .full{grid-column:1/-1}
 .dw-chips{display:flex;gap:6px;flex-wrap:wrap}

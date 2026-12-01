@@ -3,10 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useGet, Card, Empty, Pill, Kpis, Modal, Field, Tabs, LineChart, BarList, rupees, errText, Avatar, MONTHS } from '../admin/ui';
 import { DW, Head, dayName, todayYmd, MODE_LABEL } from './kit';
+import { CheckinsCard } from './Checkins';
 import { CalendarCheck, XCircle, Clock, Star, MessageCircle, HelpCircle, AlertTriangle, Wallet, Banknote, Percent, RotateCcw, Users, CheckCircle2 } from 'lucide-react';
 
 /* ── Follow-ups ─────────────────────────────────────────────────────── */
-export function FollowUpsPage({ onPatient }: { onPatient: (id: string) => void }) {
+export function FollowUpsPage({ onPatient, onChat }: { onPatient: (id: string) => void; onChat?: (appointmentId: string, name: string) => void }) {
   const qc = useQueryClient();
   const [tab, setTab] = useState('planned');
   const { data } = useGet<any[]>(['dw-fu'], '/doctor-workspace/follow-ups');
@@ -20,6 +21,8 @@ export function FollowUpsPage({ onPatient }: { onPatient: (id: string) => void }
   return (
     <DW>
       <Head title="Follow-ups" sub="Reviews you've planned. They're marked booked automatically when the patient books again, and missed a week after the due date. Patients get a reminder 2 days before." />
+      <CheckinsCard onPatient={onPatient} onChat={onChat} />
+      <div className="dw-sec-h" style={{ margin: '18px 0 8px' }}>Planned reviews</div>
       <Tabs value={tab} onChange={setTab} items={[{ id: 'planned', label: 'Planned', count: count('planned') }, { id: 'booked', label: 'Booked', count: count('booked') }, { id: 'missed', label: 'Missed', count: count('missed') }, { id: 'completed', label: 'Completed', count: count('completed') }, { id: 'all', label: 'All' }]} />
       <Card pad={false}>
         {!data ? <div className="ad-skel" style={{ height: 200, margin: 14 }} /> : rows.length === 0 ? <Empty>Nothing here.</Empty> :

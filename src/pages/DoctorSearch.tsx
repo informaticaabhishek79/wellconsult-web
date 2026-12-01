@@ -81,7 +81,7 @@ const CSS = `
 `;
 
 export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: {
-  initial?: { specialty?: string; system?: string; q?: string; city?: string; mode?: string; near?: boolean };
+  initial?: { specialty?: string; system?: string; q?: string; city?: string; mode?: string; near?: boolean; lang?: string; avail?: string; fee?: string; gender?: string };
   onBook: (doctorId: string) => void;
   onViewProfile?: (doctorId: string) => void;
   onNav?: (path: string, state?: any) => void;
@@ -91,7 +91,7 @@ export default function DoctorSearch({ initial, onBook, onViewProfile, onNav }: 
   const initSpecialty = initial?.specialty && !SYSTEMS[initial.specialty] ? initial.specialty : '';
   const [f, setF] = useState<Filters>({
     q: initial?.q || '', system: initSystem, specialty: initSpecialty, city: initial?.city ?? '',
-    fee: '', exp: '', lang: '', gender: '', avail: '', mode: initial?.mode || '', sort: '',
+    fee: initial?.fee || '', exp: '', lang: initial?.lang || '', gender: initial?.gender || '', avail: initial?.avail || '', mode: initial?.mode || '', sort: '',
   });
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);

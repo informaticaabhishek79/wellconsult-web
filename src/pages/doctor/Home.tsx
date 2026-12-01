@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CheckinsCard } from './Checkins';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useGet, Card, Kpis, Empty, Pill, rupees, errText, Avatar } from '../admin/ui';
@@ -105,6 +106,7 @@ export default function DoctorHome({ onNav, onEmr, onVideo, onChat }: Props) {
           </Card>
         </div>
         <div>
+          <CheckinsCard compact onPatient={id => onNav('/patients', { id })} onChat={onChat} />
           <Card title="Follow-ups due" right={<button className="ad-link" onClick={() => onNav('/follow-ups')}>Manage</button>}>
             {data.follow_ups_due.length ? <div className="dw-list">{data.follow_ups_due.map((f: any) => (
               <div key={f.id} className="dw-li click" onClick={() => onNav('/patients', { id: f.patient_id })}>
