@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Home, Stethoscope, Bot, Gem, Calendar, Search, MessageCircle, Pill, FolderOpen, ClipboardList, User, LayoutDashboard, BadgeCheck,
   Users, Wallet, FileText, ShieldCheck, LogOut, Clock, Activity, HeartPulse, UsersRound, LifeBuoy, CalendarClock, Languages,
-  ChevronDown, X, Menu, BriefcaseMedical, HeartHandshake, CalendarCheck, MessagesSquare, BarChart3, Sparkles,
+  ChevronDown, X, Menu, BriefcaseMedical, HeartHandshake, CalendarCheck, MessagesSquare, BarChart3, Sparkles, Syringe, Siren,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, ActAs } from '../api';
@@ -31,6 +31,8 @@ const PATIENT: { top: Item; groups: Group[] } = {
       { Icon: HeartPulse, label: 'Health Tracker', path: '/tracker' },
       { Icon: FolderOpen, label: 'My Records', path: '/records' },
       { Icon: ClipboardList, label: 'Medical History', path: '/history' },
+      { Icon: Syringe, label: 'Vaccinations', path: '/vaccinations' },
+      { Icon: Siren, label: 'Emergency info', path: '/emergency' },
     ] },
     { title: 'Account', items: [
       { Icon: UsersRound, label: 'Family', path: '/family' },

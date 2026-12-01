@@ -42,6 +42,10 @@ api.interceptors.response.use(
       alert(err.response.data.error.message + ' Switched back to your own profile.');
       window.location.reload();
     }
+    if (err.response?.status === 403 && err.response?.data?.error?.code === 'FAMILY_SCOPE' && (err.config?.method || 'get') === 'get') {
+      const message = err.response.data.error.message;
+      window.dispatchEvent(new CustomEvent('family-scope', { detail: { message, scope: /medicines/i.test(message) ? 'medicines' : 'records' } }));
+    }
     if (err.response?.status === 401) {
       localStorage.removeItem('wc_act_as');
       TokenStorage.del('access_token');

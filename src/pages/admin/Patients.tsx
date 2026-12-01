@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Users, UserPlus, UserX, Search, ShieldCheck, Lock, FileText, Eye, Ban, RotateCcw, LifeBuoy, CreditCard, CalendarDays, Gem, HeartPulse } from 'lucide-react';
+import { Users, UserPlus, UserX, Search, ShieldCheck, Lock, FileText, Eye, Ban, RotateCcw, LifeBuoy, CreditCard, CalendarDays, Gem, HeartPulse, HeartHandshake } from 'lucide-react';
 import { api } from '../../api';
 import { useGet, Kpis, Card, Tabs, Table, Pill, Modal, Field, Notice, Avatar, rupees, date, dateTime, num, errText, Empty } from './ui';
 import type { Nav } from './types';
@@ -43,6 +43,7 @@ export default function Patients({ can, go, arg }: Nav) {
           <div className="ad-pager"><button className="ad-btn" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page + 1}</span><button className="ad-btn" disabled={data.patients.length < 50} onClick={() => setPage(p => p + 1)}>Next</button></div>
         )}
       </Card>
+      <div style={{ marginTop: 18 }}><CaregiverReviews /></div>
       {open && <PatientDetail id={open} onClose={() => setOpen(null)} can={can} go={go} />}
     </>
   );
@@ -177,5 +178,53 @@ function MedicalRecord({ userId, name, onClose }: { userId: string; name: string
         </div>
       )}
     </Modal>
+  );
+}
+
+/* Caregiver authorisations: a family holder asks for full access to an adult who can't consent.
+   Staff check the document (signed letter, power of attorney, guardianship order or doctor's certificate). */
+function CaregiverReviews() {
+  const qc = useQueryClient();
+  const [st, setSt] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const { data } = useGet(['adm-caregivers', st], '/admin/family/caregivers', { params: { status: st } });
+  const [rev, setRev] = useState<any>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [e, setE] = useState('');
+  const openDoc = async (id: string) => { try { window.open((await api.get(`/admin/family/caregivers/${id}/document`)).data.data.url, '_blank', 'noopener'); } catch (x) { alert(errText(x)); } };
+  const decide = async (status: 'approved' | 'rejected') => {
+    setBusy(true); setE('');
+    try { await api.patch(`/admin/family/caregivers/${rev.id}`, { status, note: note.trim() || undefined }); setRev(null); setNote(''); qc.invalidateQueries({ queryKey: ['adm-caregivers'] }); }
+    catch (x) { setE(errText(x)); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <Card pad={false} title={<span><HeartHandshake size={15} style={{ verticalAlign: -2 }} /> Caregiver requests {data?.pending ? <Pill tone="amber">{data.pending} to review</Pill> : null}</span>}>
+        <div className="ad-filter"><Tabs value={st} onChange={setSt} items={[{ id: 'pending', label: 'To review', count: data?.pending }, { id: 'approved', label: 'Approved' }, { id: 'rejected', label: 'Not approved' }]} /></div>
+        <Table rows={data?.items} rowKey={(r: any) => r.id} onRow={(r: any) => { setRev(r); setNote(r.caregiver_note || ''); setE(''); }} empty={st === 'pending' ? 'No requests waiting.' : 'None.'} cols={[
+          ['Account holder', (r: any) => <span className="ad-person"><Avatar name={r.holder} tone="#7C3AED" /><span><b>{r.holder}</b><small>{r.holder_email}</small></span></span>],
+          ['Family member', (r: any) => <span><b>{r.member}</b><br /><small className="ad-muted" style={{ textTransform: 'capitalize' }}>{r.relation}{r.age != null ? ` · ${r.age} yrs` : ''}</small></span>],
+          ['Reason', (r: any) => <span style={{ display: 'inline-block', maxWidth: 320, whiteSpace: 'normal' }}>{r.caregiver_reason}</span>],
+          ['Requested', (r: any) => dateTime(r.caregiver_requested_at)],
+          ...(st !== 'pending' ? [['Reviewed', (r: any) => <span>{dateTime(r.caregiver_reviewed_at)}<br /><small className="ad-muted">{r.reviewer || ''}</small></span>] as any] : []),
+        ]} />
+      </Card>
+      {rev && (
+        <Modal title={`Caregiver request · ${rev.member}`} onClose={() => setRev(null)}>
+          <Notice tone="blue">{rev.holder} asks for full access to {rev.member}'s ({rev.relation}{rev.age != null ? `, ${rev.age}` : ''}) health records and medicines, saying they can't consent themselves.</Notice>
+          <Field label="Reason given"><div style={{ fontSize: 14, lineHeight: 1.5 }}>{rev.caregiver_reason}</div></Field>
+          <Field label="Authorisation document" hint="Opening it is recorded."><button className="ad-btn" onClick={() => openDoc(rev.id)}><FileText size={14} /> Open document</button></Field>
+          <Notice tone="amber">Approve only if the document names {rev.holder} and is a signed authorisation by {rev.member}, a power of attorney, a court guardianship order, or a doctor's certificate that {rev.member} can't make healthcare decisions. If {rev.member} can use a phone, reject and ask the holder to send a permission request instead.</Notice>
+          {rev.caregiver_status === 'pending' ? <>
+            <Field label="Note to the account holder" hint="Required when not approving."><textarea className="ad-in" rows={3} value={note} onChange={x => setNote(x.target.value)} placeholder="e.g. The letter isn't signed. Upload a signed copy." /></Field>
+            {e && <div style={{ color: '#B91C1C', fontSize: 13 }}>{e}</div>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>
+              <button className="ad-btn" disabled={busy} onClick={() => decide('rejected')}>Not approved</button>
+              <button className="ad-btn primary" disabled={busy} onClick={() => decide('approved')}>Approve caregiver</button>
+            </div>
+          </> : <Field label="Decision"><div><Pill v={rev.caregiver_status === 'approved' ? 'active' : 'rejected'}>{rev.caregiver_status}</Pill> {rev.caregiver_note}</div></Field>}
+        </Modal>
+      )}
+    </>
   );
 }

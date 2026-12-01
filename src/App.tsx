@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from './store';
 import { api, socketAuth } from './api';
@@ -22,6 +22,11 @@ import CalendarPage from './pages/doctor/Calendar';
 import CredentialsPage from './pages/doctor/Credentials';
 import { FollowUpsPage, MessagesPage, PerformancePage, EarningsPage } from './pages/doctor/Practice';
 import VerifyRxPage from './pages/VerifyRxPage';
+import VaccinationsPage from './pages/VaccinationsPage';
+import EmergencyInfoPage from './pages/EmergencyInfoPage';
+import FamilyConsentPage from './pages/FamilyConsentPage';
+import EmergencyCardPage from './pages/EmergencyCardPage';
+import FamilyLockedPage from './pages/FamilyLockedPage';
 import HealthInsightsPage from './pages/HealthInsightsPage';
 import MedicinesPage from './pages/MedicinesPage';
 import TimelinePage from './pages/TimelinePage';
@@ -144,6 +149,16 @@ function AppContent() {
   const [writePrescription, setWritePrescription] = useState<{appointmentId:string;patientName?:string} | null>(null);
   const [emrAppt, setEmrAppt] = useState<string | null>(null);
   const [verifyCode, setVerifyCode] = useState<string | null>(() => new URLSearchParams(window.location.search).get('verify'));
+  const [familyConsent, setFamilyConsent] = useState<string | null>(() => new URLSearchParams(window.location.search).get('family-consent'));
+  const emergencyCard = new URLSearchParams(window.location.search).get('emergency');
+  // Acting for an adult family member who hasn't shared this area: show a clear "ask them" screen, not an error.
+  const [scopeLock, setScopeLock] = useState<{ path: string; message: string; scope: string } | null>(null);
+  const navPathRef = useRef('');
+  useEffect(() => {
+    const h = (e: any) => setScopeLock({ path: navPathRef.current, message: e.detail?.message, scope: e.detail?.scope });
+    window.addEventListener('family-scope', h);
+    return () => window.removeEventListener('family-scope', h);
+  }, []);
   const [careSheet, setCareSheet] = useState<{ id: string; tab?: string } | null>(null);
   const [waitingPts, setWaitingPts] = useState<{ appointmentId: string; patientName: string }[]>([]);
   const [redFlag, setRedFlag] = useState<{ appointmentId: string; patientName?: string; flags: string[] } | null>(null);
@@ -187,6 +202,8 @@ function AppContent() {
   }, [user?.id]);
 
   // Scanned prescription QR: public check, works signed in or out.
+  if (emergencyCard) return <EmergencyCardPage token={emergencyCard} />;
+  if (familyConsent) return <FamilyConsentPage token={familyConsent} onClose={() => { window.history.replaceState({}, '', '/'); setFamilyConsent(null); }} />;
   if (verifyCode) return <VerifyRxPage code={verifyCode} onClose={() => { window.history.replaceState({}, '', '/'); setVerifyCode(null); }} />;
 
   // Public pages accessible without login
@@ -219,6 +236,7 @@ function AppContent() {
     else setNav({ path: '/doctors' });
   };
 
+  navPathRef.current = nav.path;
   const renderPage = () => {
     if (writePrescription) {
       return <WritePrescriptionPage key={writePrescription.appointmentId} appointmentId={writePrescription.appointmentId} patientName={writePrescription.patientName} onDone={() => setWritePrescription(null)} />;
@@ -294,6 +312,8 @@ function AppContent() {
       case '/medicines':     return <MedicinesPage />;
       case '/tracker':       return <HealthTrackerPage />;
       case '/family':        return <FamilyPage />;
+      case '/vaccinations':  return <VaccinationsPage />;
+      case '/emergency':     return <EmergencyInfoPage />;
       case '/help':          return <HelpPage />;
       case '/insights':      return <HealthInsightsPage key={JSON.stringify(state || {})} onNav={onNav} initialTab={(state as any)?.tab} />;
       case '/timeline':      return <TimelinePage onOpenAppointment={id => setCareSheet({ id })} />;
@@ -362,9 +382,9 @@ function AppContent() {
       {user.role === 'admin' ? <PageErrorBoundary><AdminPage /></PageErrorBoundary> : (
       <div style={{ display: 'flex', minHeight: '100vh' }}>
       <Sidebar current={bookingDoctorId ? '/doctors' : nav.path} onNav={onNav} />
-      <main style={{ flex: 1, overflowY: 'auto', minHeight: '100vh' }}>
+      <main style={{ flex: 1, overflowY: 'auto', minHeight: '100vh', paddingTop: user?.role === 'patient' && ActAs.get() ? 34 : 0 }}>
         <PageErrorBoundary key={`${nav.path}|${bookingDoctorId || ''}|${viewingDoctorId || ''}`} onHome={() => { setBookingDoctorId(null); setViewingDoctorId(null); setNav({ path: user.role === 'doctor' ? '/dashboard' : '/home' }); }}>
-          {renderPage()}
+          {scopeLock && scopeLock.path === nav.path ? <FamilyLockedPage message={scopeLock.message} scope={scopeLock.scope} onNav={p => { setScopeLock(null); onNav(p); }} /> : renderPage()}
         </PageErrorBoundary>
       </main>
     </div>
