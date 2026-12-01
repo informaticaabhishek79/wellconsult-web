@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
-import { useGet, Card, Empty, Pill, Table, Avatar, Modal, Field, errText } from '../admin/ui';
+import { useGet, Card, Empty, Pill, Table, Avatar, Modal, Field, Notice, errText } from '../admin/ui';
+import { SharedSummary } from './Emr';
 import { DW, Head, ageSex, dayName, t12, MODE_LABEL, todayYmd, KIND_LABEL } from './kit';
 import { ArrowLeft, Search, FileText, CalendarPlus, AlertTriangle, ShieldCheck, Activity, Pill as PillIcon, FolderOpen } from 'lucide-react';
 
@@ -37,7 +38,8 @@ function PatientChart({ id, onBack, onEmr }: { id: string; onBack: () => void; o
   const qc = useQueryClient();
   const { data, isLoading, error } = useGet<any>(['dw-patient', id], `/doctor-workspace/patients/${id}`);
   const [fu, setFu] = useState<any>(null);
-  const [tab, setTab] = useState<'visits' | 'rx' | 'records'>('visits');
+  const [tab, setTab] = useState<'visits' | 'rx' | 'records' | 'results'>('visits');
+  const { data: ins } = useGet<any>(['dw-pt-ins', id], `/doctor-workspace/patients/${id}/insights`);
 
   const saveFu = async () => {
     try { await api.post('/doctor-workspace/follow-ups', { patient_id: id, due_date: fu.date, reason: fu.reason, instructions: fu.instructions }); setFu(null); qc.invalidateQueries({ queryKey: ['dw-patient', id] }); }
@@ -63,7 +65,7 @@ function PatientChart({ id, onBack, onEmr }: { id: string; onBack: () => void; o
         <div>
           <Card title={
             <div className="ad-tabs" style={{ margin: 0 }}>
-              {([['visits', `Consultations (${data.visits.length})`], ['rx', `Prescriptions (${data.prescriptions.length})`], ['records', `Reports (${data.records.length})`]] as const).map(([k, l]) =>
+              {([['visits', `Consultations (${data.visits.length})`], ['rx', `Prescriptions (${data.prescriptions.length})`], ['records', `Reports (${data.records.length})`], ['results', 'Results & conditions']] as const).map(([k, l]) =>
                 <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
             </div>}>
             {tab === 'visits' && (data.visits.length ? <div className="dw-list">{data.visits.map((v: any) => (
@@ -76,11 +78,15 @@ function PatientChart({ id, onBack, onEmr }: { id: string; onBack: () => void; o
             {tab === 'rx' && (data.prescriptions.length ? <div className="dw-list">{data.prescriptions.map((r: any) => (
               <div key={r.id} className="dw-li"><PillIcon size={16} color="#2F6FED" /><div><b>{new Date(r.issued_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{r.diagnosis ? ` · ${r.diagnosis}` : ''}</b>
                 <small style={{ whiteSpace: 'normal' }}>{(r.items || []).filter((i: any) => i?.name).map((i: any) => `${i.name}${i.kind && i.kind !== 'medicine' ? ` (${KIND_LABEL[i.kind] || i.kind})` : ''}${i.dosage ? ` ${i.dosage}` : ''}`).join(' · ')}</small></div></div>))}</div> : <Empty>No prescriptions from you yet.</Empty>)}
+            {tab === 'records' && data.records_access && !data.records_access.all && <Notice tone="amber">{data.records_access.hidden ? `${data.records_access.hidden} report${data.records_access.hidden === 1 ? ' is' : 's are'} not shared with you. ` : ''}The patient controls who sees their records; access opens automatically during a consultation unless they turn it off.</Notice>}
+            {tab === 'records' && data.records_access?.all && data.records_access.until && <div className="ad-muted" style={{ fontSize: 12, marginBottom: 8 }}>Shared during your consultation, until {dayName(data.records_access.until)}. Each view is shown to the patient.</div>}
+            {tab === 'results' && <ResultsTab ins={ins} />}
             {tab === 'records' && (data.records.length ? <div className="dw-list">{data.records.map((r: any) => (
-              <div key={r.id} className="dw-li"><FolderOpen size={16} color="#2F6FED" /><div><b>{r.test_name || 'Report'}</b><small>{[r.category, r.report_date].filter(Boolean).join(' · ')}</small></div>{r.has_file && <button className="dw-mini" onClick={() => openRecord(r.id)}>Open</button>}</div>))}</div> : <Empty>The patient hasn't uploaded reports.</Empty>)}
+              <div key={r.id} className="dw-li"><FolderOpen size={16} color="#2F6FED" /><div><b>{r.test_name || 'Report'}</b><small>{[r.category, r.report_date].filter(Boolean).join(' · ')}</small></div>{r.out_of_range > 0 && <span className={`dw-tag ${r.escalation === 'urgent' ? 'red' : ''}`}>{r.out_of_range} out of range</span>}{r.has_file && <button className="dw-mini" onClick={() => openRecord(r.id)}>Open</button>}</div>))}</div> : <Empty>The patient hasn't uploaded reports.</Empty>)}
           </Card>
         </div>
         <div>
+          {ins?.summary && <SharedSummary s={ins.summary} />}
           <Card title="Health summary">
             <dl className="dw-kv">
               <dt>Conditions</dt><dd>{[].concat(data.history?.chronic_conditions || []).join(', ') || '—'}</dd>
@@ -107,5 +113,35 @@ function PatientChart({ id, onBack, onEmr }: { id: string; onBack: () => void; o
         </Modal>
       )}
     </DW>
+  );
+}
+
+
+/** Lab results over time and tracked conditions, when the patient shares them. */
+function ResultsTab({ ins }: { ins: any }) {
+  if (!ins) return <div className="ad-skel" style={{ height: 120 }} />;
+  if (!ins.access?.all) return <Empty>The patient hasn't shared their results with you. They can share from Health Insights, or access opens during a consultation.</Empty>;
+  const out = (b: any) => ['high', 'low'].includes(b.latest?.flag);
+  const list = [...ins.biomarkers].sort((a: any, b: any) => Number(out(b)) - Number(out(a)));
+  return (
+    <>
+      {ins.conditions?.length > 0 && <>
+        <div className="dw-sec-h">Conditions the patient tracks</div>
+        <div className="dw-list" style={{ marginBottom: 12 }}>{ins.conditions.map((c: any) => (
+          <div key={c.id} className="dw-li"><div><b>{c.name}</b><small style={{ whiteSpace: 'normal' }}>{c.markers.filter((m: any) => m.latest).map((m: any) => `${m.name} ${m.latest.value} ${m.unit}${m.target ? ` (target ${m.target})` : ''}`).join(' · ') || 'No results yet'}</small></div><Pill v={c.status === 'active' ? 'upcoming' : c.status}>{c.status}</Pill></div>))}</div>
+      </>}
+      <div className="dw-sec-h">Lab results (AI-read from uploaded reports)</div>
+      {list.length ? <div className="dw-list">{list.map((b: any) => (
+        <div key={b.key} className="dw-li">
+          <div><b>{b.name} {out(b) && <span className="dw-tag red">{b.latest.flag}</span>}</b>
+            <small>{b.points.map((p: any) => `${Number(p.value).toLocaleString('en-IN')} (${p.date ? new Date(p.date).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }) : '?'})`).join(' → ')} {b.unit} · range {b.ref_low != null && b.ref_high != null ? `${b.ref_low}–${b.ref_high}` : b.ref_high != null ? `< ${b.ref_high}` : b.ref_low != null ? `> ${b.ref_low}` : 'not printed'}</small></div>
+          {b.direction && <span className={`dw-tag ${b.direction === 'better' ? 'green' : b.direction === 'worse' ? 'red' : ''}`}>{b.direction === 'better' ? 'improving' : b.direction === 'worse' ? 'worsening' : 'stable'}</span>}
+        </div>))}</div> : <Empty>No analysed lab reports yet.</Empty>}
+      {ins.vitals?.length > 0 && <>
+        <div className="dw-sec-h" style={{ marginTop: 12 }}>Home readings, last 90 days</div>
+        <div className="dw-list">{ins.vitals.map((v: any) => <div key={v.kind} className="dw-li"><div><b>{v.kind.toUpperCase()}: avg {v.average}{v.average2 != null ? `/${v.average2}` : ''} {v.unit}</b><small>{v.count} readings · {v.in_range_pct}% in range · latest {v.latest.value}{v.latest.value2 != null ? `/${v.latest.value2}` : ''}</small></div></div>)}</div>
+      </>}
+      <p className="ad-muted" style={{ fontSize: 11.5, marginTop: 10 }}>Values are read by AI from patient-uploaded reports and may contain errors. Open the source report before acting on a value.</p>
+    </>
   );
 }

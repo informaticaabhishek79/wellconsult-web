@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useGet, Card, Empty, Pill, Field, Notice, errText, Avatar } from '../admin/ui';
 import { DW, Head, EMR_SYSTEM, EmrField, assessmentLabel, ageSex, dayName, t12, MODE_LABEL, todayYmd } from './kit';
-import { ArrowLeft, Save, Lock, Pill as PillIcon, Video, AlertTriangle, ShieldCheck, CalendarPlus, CheckCircle2, History, FileText } from 'lucide-react';
+import { ArrowLeft, Sparkles, Save, Lock, Pill as PillIcon, Video, AlertTriangle, ShieldCheck, CalendarPlus, CheckCircle2, History, FileText } from 'lucide-react';
 
 type Props = { appointmentId: string; onBack: () => void; onPrescribe: (id: string, name: string) => void; onVideo?: (id: string, name: string) => void; embedded?: boolean };
 
@@ -188,6 +188,7 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
         </div>
 
         <div>
+          {data.shared_summary && <SharedSummary s={data.shared_summary} />}
           {data.assessment && (
             <Card title="Patient's pre-consultation form">
               <dl className="dw-kv">
@@ -219,6 +220,27 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
         </div>
       </div>
     </DW>
+  );
+}
+
+/** Doctor-ready history the patient chose to share for this consultation. */
+export function SharedSummary({ s }: { s: any }) {
+  const [open, setOpen] = useState(false);
+  const c = s.content || {};
+  const secs = (c.sections || []) as any[];
+  return (
+    <Card title={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Sparkles size={15} color="#7C3AED" /> Shared by the patient</span>}
+      right={<span className="dw-tag">{new Date(s.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>}>
+      <p style={{ fontSize: 13.5, fontWeight: 650, lineHeight: 1.5, margin: '0 0 8px' }}>{c.headline}</p>
+      {(open ? secs : secs.slice(0, 2)).map((x, i) => (
+        <div key={i} style={{ marginBottom: 8 }}>
+          <div className="dw-sec-h" style={{ marginBottom: 4 }}>{x.title}</div>
+          {x.points.map((p: any, j: number) => <div key={j} style={{ fontSize: 12.5, lineHeight: 1.5, padding: '2px 0 2px 10px', borderLeft: `2px solid ${p.attention ? '#EF4444' : '#E3E8F0'}`, marginBottom: 3 }}>{p.text}</div>)}
+        </div>))}
+      {secs.length > 2 && <button className="ad-link" onClick={() => setOpen(!open)}>{open ? 'Show less' : `Show all ${secs.length} sections`}</button>}
+      {s.patient_note && <div className="dw-allergy ok" style={{ background: '#F5F3FF', borderColor: '#DDD6FE', color: '#4C1D95' }}><span><b>Patient's note:</b> {s.patient_note}</span></div>}
+      <p className="ad-muted" style={{ fontSize: 11.5, margin: '8px 0 0' }}>AI-generated from the patient's records and reviewed by the patient before sharing. Verify against source documents.</p>
+    </Card>
   );
 }
 

@@ -22,6 +22,7 @@ import CalendarPage from './pages/doctor/Calendar';
 import CredentialsPage from './pages/doctor/Credentials';
 import { FollowUpsPage, MessagesPage, PerformancePage, EarningsPage } from './pages/doctor/Practice';
 import VerifyRxPage from './pages/VerifyRxPage';
+import HealthInsightsPage from './pages/HealthInsightsPage';
 import MedicinesPage from './pages/MedicinesPage';
 import TimelinePage from './pages/TimelinePage';
 import CareSheet from './components/CareSheet';
@@ -268,7 +269,7 @@ function AppContent() {
       case '/schedule':      return <CalendarPage />;
       case '/help':          return <HelpPage />;
       case '/prescriptions': return <PrescriptionsPage />;
-      case '/records':       return <MedicalRecordsPage />;
+      case '/records':       return <MedicalRecordsPage onNav={onNav} />;
       case '/history':       return <MedicalHistoryPage />;
         case '/profile':      return <ProfilePage />;
       case '/legal':        return legalSlug ? <LegalPage slug={legalSlug} onBack={() => setLegalSlug(null)} /> : <LegalPagesPublic onView={(slug) => setLegalSlug(slug)} />;
@@ -294,8 +295,9 @@ function AppContent() {
       case '/tracker':       return <HealthTrackerPage />;
       case '/family':        return <FamilyPage />;
       case '/help':          return <HelpPage />;
+      case '/insights':      return <HealthInsightsPage key={JSON.stringify(state || {})} onNav={onNav} initialTab={(state as any)?.tab} />;
       case '/timeline':      return <TimelinePage onOpenAppointment={id => setCareSheet({ id })} />;
-      case '/records':       return <MedicalRecordsPage />;
+      case '/records':       return <MedicalRecordsPage onNav={onNav} />;
       case '/history':       return <MedicalHistoryPage />;
       case '/symptom':       return <SymptomSearch onBook={id => setBookingDoctorId(id)} />;
       case '/legal':         return legalSlug ? <LegalPage slug={legalSlug} onBack={() => setLegalSlug(null)} /> : <LegalPagesPublic onView={(slug) => setLegalSlug(slug)} />;

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
-import { FolderHeart, Lock, ScanLine, FlaskConical, FileText, Eye, Trash2, Check, CheckCircle2, Search, X, Plus, RefreshCw, UploadCloud, Loader2, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { FolderHeart, Sparkles, Lock, ScanLine, FlaskConical, FileText, Eye, Trash2, Check, CheckCircle2, Search, X, Plus, RefreshCw, UploadCloud, Loader2, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import StockPhoto, { PHOTOS } from '../components/StockPhoto';
 
 // ── Diagnostic Tests (Imaging & Radiology) ──────────────────────────────────
@@ -123,7 +123,7 @@ const CATEGORIES = [
 
 const PAGE_SIZE = 20;
 
-export default function MedicalRecordsPage() {
+export default function MedicalRecordsPage({ onNav }: { onNav?: (p: string) => void } = {}) {
   const qc = useQueryClient();
   const [activeCategory, setActiveCategory] = useState<'diagnostic'|'pathological'>('diagnostic');
   const [search, setSearch] = useState('');
@@ -235,6 +235,7 @@ export default function MedicalRecordsPage() {
             <div><b>{records ? diagCount : '…'}</b><span>imaging & diagnostic</span></div>
             <div><b>{records ? labCount : '…'}</b><span>lab reports</span></div>
           </div>
+          {onNav && <button className="mr-insights" onClick={() => onNav('/insights')}><Sparkles size={15} /> Analyse reports with Veda</button>}
         </div>
         <StockPhoto src={PHOTOS.earnings} w={900} alt="Doctor reviewing medical reports" className="mr-hero-photo" position="center 30%">
           <div className="mr-photo-chip"><Lock size={15} /> Encrypted & private</div>
@@ -342,6 +343,7 @@ export default function MedicalRecordsPage() {
 const MR_CSS = `
 .mr-page{max-width:1120px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 48px;color:#1B1446;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 .mr-page *{box-sizing:border-box}
+.mr-insights{margin-top:16px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#5B3BEA;border:0;border-radius:12px;padding:10px 16px;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 10px 24px rgba(20,14,70,.18)}
 .mr-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);border-radius:26px;overflow:hidden;background:linear-gradient(135deg,#7C3AED 0%,#5B3BEA 55%,#4F46E5 100%);color:#fff;box-shadow:0 20px 44px rgba(79,70,229,.22);margin-bottom:18px}
 .mr-hero-text{padding:30px 32px}
 .mr-eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800;color:#E4DDFF;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:999px}

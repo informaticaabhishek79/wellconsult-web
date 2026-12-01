@@ -313,7 +313,7 @@ export default function ChatbotPage({ onNav }: { onNav?: (path: string) => void 
       <div key={i} className="vd-sources">
         <span>Sources</span>
         {c.sources.map((s: any, k: number) => (
-          <button key={k} className="vd-src" onClick={() => onNav?.(s.kind === 'report' ? '/records' : s.kind === 'prescription' ? '/prescriptions' : s.kind === 'medicines' ? '/medicines' : s.kind === 'vitals' ? '/tracker' : '/timeline')}>
+          <button key={k} className="vd-src" onClick={() => onNav?.(s.kind === 'summary' || s.kind === 'trends' ? '/insights' : s.kind === 'report' ? '/records' : s.kind === 'prescription' ? '/prescriptions' : s.kind === 'medicines' ? '/medicines' : s.kind === 'vitals' ? '/tracker' : '/timeline')}>
             {s.kind === 'report' ? <FileText size={12} /> : s.kind === 'prescription' ? <Pill size={12} /> : s.kind === 'vitals' ? <HeartPulse size={12} /> : <ClipboardList size={12} />}
             {s.title}{s.date ? ` · ${s.date}` : ''}
           </button>
