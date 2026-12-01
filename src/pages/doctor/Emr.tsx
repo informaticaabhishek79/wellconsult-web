@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import { useGet, Card, Empty, Pill, Field, Notice, errText, Avatar } from '../admin/ui';
+import { BriefCard, ScribeCard } from './Assist';
 import { DW, Head, EMR_SYSTEM, EmrField, assessmentLabel, ageSex, dayName, t12, MODE_LABEL, todayYmd } from './kit';
 import { ArrowLeft, Sparkles, Save, Lock, Pill as PillIcon, Video, AlertTriangle, ShieldCheck, CalendarPlus, CheckCircle2, History, FileText } from 'lucide-react';
 
@@ -18,6 +19,8 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
   const [amend, setAmend] = useState('');
   const timer = useRef<any>(null);
   const dirty = useRef(false);
+  const formRef = useRef<any>(null);
+  formRef.current = form;
 
   // First load: start from the saved record, or prefill from the patient's pre-consultation form.
   useEffect(() => {
@@ -54,7 +57,7 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
     if (!form || final) return;
     clearTimeout(timer.current);
     setState('saving');
-    try { await api.put(`/doctor-workspace/emr/${appointmentId}`, { data: form }); dirty.current = false; setState('saved'); }
+    try { await api.put(`/doctor-workspace/emr/${appointmentId}`, { data: formRef.current }); dirty.current = false; setState('saved'); }
     catch (e) { setState('error'); if (!silent) alert(errText(e)); }
   };
   const set = (k: string, v: any) => {
@@ -63,6 +66,11 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
     clearTimeout(timer.current); timer.current = setTimeout(() => save(true), 1500);
   };
   const setIn = (k: string, kk: string, v: any) => set(k, { ...(form?.[k] || {}), [kk]: v });
+  const applyDraft = (patch: any) => {
+    setForm((f: any) => { const n = { ...f, ...patch }; formRef.current = n; return n; });
+    dirty.current = true; setState('idle');
+    clearTimeout(timer.current); timer.current = setTimeout(() => save(true), 600);
+  };
   // Save on leaving the page.
   useEffect(() => () => { clearTimeout(timer.current); }, []);
   useEffect(() => { if (state === 'saved') { const t = setTimeout(() => setState('idle'), 2500); return () => clearTimeout(t); } }, [state]);
@@ -85,6 +93,8 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
     try { await api.put(`/doctor-workspace/emr/${appointmentId}`, { amend }); setAmend(''); refetch(); } catch (e) { alert(errText(e)); }
   };
   const back = async () => { if (dirty.current) await save(true); onBack(); };
+  // Save first, so the prescription page starts from the latest diagnosis and follow-up.
+  const toRx = async () => { if (dirty.current && !final) await save(true); await qc.invalidateQueries({ queryKey: ['dw-emr', appointmentId] }); onPrescribe(data.appointment.id, data.appointment.patient_name); };
 
   if (isLoading || (!form && !error)) return <DW><div className="ad-skel" style={{ height: 400 }} /></DW>;
   if (error || !data) return <DW><button className="ad-back" onClick={onBack}><ArrowLeft size={15} /> Back</button><Empty>{errText(error)}</Empty></DW>;
@@ -117,7 +127,7 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
         right={<>
           {final ? <Pill tone="green"><Lock size={12} /> Finalised</Pill> : <span className="ad-muted" style={{ fontSize: 12.5, alignSelf: 'center' }}>{state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : state === 'error' ? 'Not saved — retry' : 'Draft · autosaves'}</span>}
           {onVideo && ['confirmed', 'ongoing'].includes(ap.status) && <button className="ad-btn" onClick={() => onVideo(ap.id, ap.patient_name)}><Video size={15} /> Join</button>}
-          <button className="ad-btn" onClick={() => onPrescribe(ap.id, ap.patient_name)}><PillIcon size={15} /> {rule?.can_prescribe_medicines === false ? 'Write plan' : 'Prescribe'}</button>
+          <button className="ad-btn" onClick={toRx}><PillIcon size={15} /> {rule?.can_prescribe_medicines === false ? 'Write plan' : 'Prescribe'}</button>
         </>} />
 
       <div className={`dw-allergy ${data.allergies?.length ? '' : 'ok'}`} style={{ marginTop: 0, marginBottom: 16 }}>
@@ -127,6 +137,7 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
 
       <div className="dw-grid">
         <div>
+          {!final && <ScribeCard appointmentId={appointmentId} sysFields={tpl.fields} form={form} onApply={applyDraft} consultType={ap.consult_type} />}
           <Card title="Presenting problem">
             <Field label="Chief complaint *"><input className="ad-in" readOnly={ro} value={form.chief_complaint} onChange={e => set('chief_complaint', e.target.value)} placeholder="e.g. Burning in the chest after meals for 2 weeks" /></Field>
             <Field label="History of present illness"><textarea className="ad-in" rows={4} readOnly={ro} value={form.hpi} onChange={e => set('hpi', e.target.value)} placeholder="Onset, duration, progression, associated symptoms, what makes it better or worse" /></Field>
@@ -154,7 +165,7 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
             <div className="dw-sec-h" style={{ marginTop: 14 }}>Prescription</div>
             {data.prescriptions?.length
               ? <div className="dw-list">{data.prescriptions.map((p: any) => <div key={p.id} className="dw-li"><FileText size={16} color="#2F6FED" /><div><b>Issued {new Date(p.issued_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</b><small>Verification code {p.verify_code || '—'}</small></div></div>)}</div>
-              : <div className="ad-muted" style={{ fontSize: 13 }}>No prescription yet. <button className="ad-link" onClick={() => onPrescribe(ap.id, ap.patient_name)}>Write one</button></div>}
+              : <div className="ad-muted" style={{ fontSize: 13 }}>No prescription yet. <button className="ad-link" onClick={toRx}>Write one</button></div>}
           </Card>
 
           <Card title="Follow-up">
@@ -188,6 +199,7 @@ export default function EmrPage({ appointmentId, onBack, onPrescribe, onVideo, e
         </div>
 
         <div>
+          <BriefCard appointmentId={appointmentId} />
           {data.shared_summary && <SharedSummary s={data.shared_summary} />}
           {data.assessment && (
             <Card title="Patient's pre-consultation form">

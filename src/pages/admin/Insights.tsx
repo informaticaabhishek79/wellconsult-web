@@ -44,6 +44,12 @@ export function Veda() {
           <Table rows={data?.failures} empty="No failures. 🎉" cols={[['When', (f: any) => ago(f.created_at)], ['Error', (f: any) => <small className="ad-err">{f.error}</small>], ['Model', (f: any) => <small>{f.model || '—'}</small>]]} />
         </Card>
       </section>
+      <Card title={<><Bot size={16} color="#7C3AED" /> Veda Assist for doctors</>} right={<span className="ad-pill">{num(data?.doctor_assist?.doctors)} doctors · ${Number(data?.doctor_assist?.est_cost_usd || 0).toFixed(2)}</span>}>
+        <Table rows={data?.doctor_assist?.by_kind} empty="Doctors haven't used Veda Assist in this period." cols={[
+          ['Feature', (k: any) => ({ brief: 'Pre-consultation brief', draft: 'Record drafting', rx_suggest: 'Prescription suggestions', rx_check: 'Prescription safety check', care_plan: 'Care plan drafts', reply: 'Chat reply drafts' } as any)[k.kind] || k.kind],
+          ['Uses', (k: any) => num(k.runs), 'r'], ['Applied', (k: any) => k.kind === 'brief' || k.kind === 'rx_check' ? <span className="ad-muted">—</span> : `${num(k.applied)} (${k.runs ? Math.round(k.applied / k.runs * 100) : 0}%)`, 'r'], ['Doctors', (k: any) => num(k.doctors), 'r'],
+        ]} />
+      </Card>
       <div className="ad-mini-note">Cost is an estimate from token counts at published per-token prices; check your Anthropic console for the exact bill.</div>
     </>
   );

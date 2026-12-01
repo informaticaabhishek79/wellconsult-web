@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { ReplyDraft } from './doctor/Assist';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../store';
 import { TokenStorage, api, socketAuth } from '../api';
@@ -191,9 +192,10 @@ export default function ChatPage({ appointmentId, doctorName, onClose }: {
       </main>
 
       <footer className="consult-composer-area">
+        {user?.role === 'doctor' && <ReplyDraft appointmentId={appointmentId} onDraft={t => setInput(t)} />}
         <div className="consult-composer">
           <textarea value={input} onChange={e => handleInputChange(e.target.value)} onKeyDown={handleKeyDown}
-            placeholder={connected ? (user?.role === 'doctor' ? 'Write a message to your patient…' : 'Write a message to your doctor…') : 'Waiting for secure connection…'} rows={1} disabled={!connected} />
+            placeholder={connected ? (user?.role === 'doctor' ? 'Write a message to your patient…' : 'Write a message to your doctor…') : 'Waiting for secure connection…'} rows={Math.min(5, Math.max(1, Math.ceil(input.length / 90)))} disabled={!connected} />
           <input ref={fileInputRef} type="file" className="consult-hidden-file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" onChange={uploadMedia}/>
           <button className="consult-attach" onClick={() => fileInputRef.current?.click()} disabled={uploading || !connected} title="Attach image or video">{uploading ? '◌' : '＋'}</button>
           <button className="consult-send" onClick={sendMessage} disabled={!input.trim() || !connected} aria-label="Send message">↑</button>

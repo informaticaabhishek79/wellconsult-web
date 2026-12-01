@@ -5,6 +5,7 @@ import { ArrowLeft, Plus, Trash2, AlertTriangle, ShieldCheck, CheckCircle2, File
 import { DW, Head, EXTRA_FIELDS, KIND_LABEL, todayYmd, Standing } from './doctor/kit';
 import { Card, Field, Notice, Modal, errText } from './admin/ui';
 import { downloadPrescriptionPdf } from '../utils/rxPdf';
+import { RxAssist } from './doctor/Assist';
 
 type Item = { kind: string; medicine_name: string; dosage: string; frequency: string; duration_days: string; instructions: string; extra: Record<string, string> };
 const FREQ: Record<string, string[]> = {
@@ -126,6 +127,11 @@ export default function WritePrescriptionPage({ appointmentId, patientName, onDo
             {items.map((it, i) => <ItemRow key={i} it={it} i={i} sys={sys} kinds={kinds} onChange={p => upd(i, p)} onRemove={items.length > 1 ? () => setItems(p => p.filter((_, j) => j !== i)) : undefined} />)}
             <div className="dw-chips" style={{ alignItems: 'center' }}><span className="ad-muted" style={{ fontSize: 12.5, marginRight: 2 }}>Add:</span>{kinds.map(k => <button key={k} onClick={() => setItems(p => [...p, blank(k)])}><Plus size={11} /> {KIND_LABEL[k]}</button>)}</div>
           </Card>
+          {appointmentId && <RxAssist appointmentId={appointmentId} diagnosis={diagnosis} items={items} onAdd={(add, adv) => {
+            const ok = add.filter(i => kinds.includes(i.kind));
+            if (ok.length) setItems(p => [...p.filter(x => x.medicine_name.trim()), ...ok]);
+            if (adv) setAdvice(a => (a.trim() ? `${a.trim()}\n${adv}` : adv));
+          }} />}
           <Card title="Advice and follow-up">
             <Field label="Advice for the patient"><textarea className="ad-in" rows={3} value={advice} onChange={e => setAdvice(e.target.value)} placeholder="Lifestyle, what to avoid, warning signs that need urgent care" /></Field>
             <Field label="Follow-up on" hint="Creates a tracked follow-up and reminds the patient"><input type="date" className="ad-in" min={todayYmd(1)} value={follow} onChange={e => setFollow(e.target.value)} style={{ maxWidth: 220 }} /></Field>

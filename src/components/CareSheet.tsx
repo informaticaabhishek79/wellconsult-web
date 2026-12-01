@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, AlertTriangle, ClipboardList, HeartPulse, Pill, History } from 'lucide-react';
+import { CarePlanDraft } from '../pages/doctor/Assist';
 import { api } from '../api';
 import HealthTimeline from './HealthTimeline';
 import { ReadingsPanel } from '../pages/HealthTrackerPage';
@@ -186,6 +187,7 @@ function CarePlanEditor({ id, ctx, onSaved }: { id: string; ctx: any; onSaved: (
   if (!allowed) return <div style={box}>Confirm the appointment first; then you can write the care plan.</div>;
   return (
     <div>
+      <CarePlanDraft appointmentId={id} onDraft={d => { setF((x: any) => ({ ...x, ...d })); setMsg({ ok: true, t: 'Veda drafted the plan below. Review and edit, then save to send it to the patient.' }); }} />
       <label style={lab}>Diagnosis / impression</label>
       <input style={inp} value={f.diagnosis} onChange={e => setF({ ...f, diagnosis: e.target.value })} placeholder="e.g. Acute viral upper respiratory infection" />
       {ta('summary', 'Summary for the patient', 'What you found, in simple words', 2)}
